@@ -1,0 +1,36 @@
+import { expectTypeOf, test } from 'vitest'
+import { api } from '../../src/api/client'
+import type { components } from '../../src/api/generated/schema'
+
+// Checked by tsc. Never execute requests in this suite.
+function contract() {
+  expectTypeOf(api.get('/auth/me')).toEqualTypeOf<Promise<components['schemas']['Session']>>()
+  expectTypeOf(api.post('/auth/logout')).toEqualTypeOf<Promise<void>>()
+  expectTypeOf(api.get('/files/{id}/download', { params: { path: { id: 'test' } } }))
+    .toEqualTypeOf<Promise<Blob>>()
+  // @ts-expect-error unknown path
+  api.get('/unknown')
+  // @ts-expect-error wrong method
+  api.get('/auth/login')
+  // @ts-expect-error no body
+  api.post('/auth/login')
+  // @ts-expect-error incorrect DTO
+  api.post('/auth/login', { body: { login: 1, password: false } })
+  // @ts-expect-error path parameter required
+  api.get('/chats/{id}')
+  // @ts-expect-error required query q
+  api.get('/chats/search', { params: { query: { limit: 1 } } })
+  // @ts-expect-error unsupported query parameter
+  api.get('/chats', { params: { query: { unknown: true } } })
+  // @ts-expect-error CSRF is managed by the client
+  api.post('/auth/logout', { headers: { 'X-CSRF-Token': 'test' } })
+  // @ts-expect-error Idempotency-Key required
+  api.post('/chats/{id}/messages', { params: { path: { id: 'test' } },
+    body: { text: 'test', model: { mode: 'auto' }, file_ids: [], skill_ids: [] } })
+  // @ts-expect-error response type cannot be supplied by caller
+  api.get<number>('/auth/me')
+}
+
+test('type checks are compile-only', () => {
+  expectTypeOf(contract).toBeFunction()
+})
