@@ -146,6 +146,62 @@ namespace Gateway.DataAccess.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Gateway.DataAccess.Entities.Session", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<byte[]>("CsrfDigest")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("csrf_digest");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<byte[]>("TokenDigest")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("token_digest");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sessions");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("sessions_expiry_idx");
+
+                    b.HasIndex("TokenDigest")
+                        .IsUnique()
+                        .HasDatabaseName("sessions_token_digest_key");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("sessions_user_idx")
+                        .HasFilter("revoked_at IS NULL");
+
+                    b.ToTable("sessions", "backend", t =>
+                        {
+                            t.HasCheckConstraint("sessions_expiry_check", "expires_at > created_at");
+                        });
+                });
+
             modelBuilder.Entity("Gateway.DataAccess.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -229,6 +285,18 @@ namespace Gateway.DataAccess.Migrations
                         .HasForeignKey("UpdatedBy")
                         .OnDelete(DeleteBehavior.NoAction)
                         .HasConstraintName("fk_settings_users_updated_by");
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.Session", b =>
+                {
+                    b.HasOne("Gateway.DataAccess.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_sessions_users_user_id");
+
+                    b.Navigation("User");
                 });
 #pragma warning restore 612, 618
         }

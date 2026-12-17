@@ -8,6 +8,7 @@ public sealed class GatewayDbContext(DbContextOptions<GatewayDbContext> options)
     public const string Schema = "backend";
 
     public DbSet<User> Users => Set<User>();
+    public DbSet<Session> Sessions => Set<Session>();
     public DbSet<GatewaySettings> GatewaySettings => Set<GatewaySettings>();
     public DbSet<AccessGate> AccessGates => Set<AccessGate>();
 

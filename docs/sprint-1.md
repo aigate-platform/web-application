@@ -45,3 +45,13 @@ X-Trace-Id: trace-001
 ```json
 {"request_id":"780bc128-f5a4-4747-84a8-39f52065b9f4","deadline_at":"2026-12-17T12:10:00Z"}
 ```
+
+## Проверка сессии на сервере
+
+Вход остаётся анонимным только у действия `POST /api/v1/auth/login` с атрибутом `[AllowAnonymous]`. Остальные контроллеры по умолчанию требуют аутентификацию. Код использует `CurrentUser` из DI после проверки сессии. Права на конкретный объект сервис проверяет отдельно.
+
+Для входа и смены пароля вызови `SessionTokens.Create(userId, out var token)`, сохрани полученную сущность в `db.Sessions`, а после фиксации транзакции вызови `SessionTokens.SetCookie(Response, token, session.ExpiresAt)`. В DTO сессии передай `tokens.CsrfToken(token)`. Для `GET /auth/me` используй токен из проверенной cookie с именем `SessionTokens.CookieName`. Не сохраняй исходные токены в БД или логах. После отзыва сессии при выходе вызови `SessionTokens.ClearCookie(Response)`.
+
+Для браузера нужен HTTPS. Настрой `Session__PublicOrigin` как точный origin интерфейса без завершающего слеша. В Development по умолчанию используется `https://localhost:5173`. Укажи `Session__TrustedProxy` только для фактического IP Nginx C-01. Иначе сервер игнорирует forwarded headers. Для работы после перезапуска укажи `SESSION_HMAC_KEY_FILE` с путём к файлу из 32 случайных байт вне репозитория. При отсутствии файла в Development используется временный ключ. В остальных окружениях ключ обязателен.
+
+Тестовые маршруты входа и выхода в `SessionTests` проверяют только правила доступа. Реальные действия AuthController подключаются отдельно.

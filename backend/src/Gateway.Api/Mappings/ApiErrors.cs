@@ -15,7 +15,7 @@ public static class ApiErrors
             _ => throw new ArgumentOutOfRangeException(nameof(result))
         };
 
-    private static ErrorDefinition FromService(ServiceError error) => error switch
+    internal static ErrorDefinition FromService(ServiceError error) => error switch
     {
         ServiceError.InvalidRequest => FromStatus(400),
         ServiceError.InvalidCredentials => new(401, "INVALID_CREDENTIALS", "Неверный логин или пароль."),
