@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Gateway.Api.Health;
+using Gateway.Api.Mappings;
 using Gateway.Api.Services.Settings;
 using Gateway.DataAccess.Contexts;
 using Gateway.DataAccess.Settings;
@@ -13,8 +14,15 @@ internal static class ServiceCollectionExtensions
     {
         services.AddScoped<SettingsInitializer>();
         services.AddHealthChecks().AddCheck<PostgresHealthCheck>("postgresql");
-        services.AddControllers().AddJsonOptions(options =>
-            options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower);
+        services.AddControllers()
+            .ConfigureApiBehaviorOptions(options =>
+            {
+                options.SuppressMapClientErrors = true;
+                options.InvalidModelStateResponseFactory = action =>
+                    ApiErrors.FromStatus(400).Result(action.HttpContext);
+            })
+            .AddJsonOptions(options =>
+                options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower);
         services.AddSwaggerGen(options => options.IncludeXmlComments(
             Path.Combine(AppContext.BaseDirectory, "Gateway.Api.xml")));
         return services;

@@ -5,6 +5,7 @@ const string seedArgument = "--seed-settings";
 var seedSettings = args.Contains(seedArgument, StringComparer.Ordinal);
 var builder = WebApplication.CreateBuilder(args.Where(argument => argument != seedArgument).ToArray());
 
+builder.Services.AddGatewayLogging();
 builder.Services.AddDataAccess(builder.Configuration);
 builder.Services.AddGatewayApi();
 
@@ -25,6 +26,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UsePublicApi();
 app.MapControllers();
 
 await app.RunAsync();
