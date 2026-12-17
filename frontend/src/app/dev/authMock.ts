@@ -1,3 +1,4 @@
+import { createChatsMock } from './chatsMock'
 import type { Session } from '../../features/auth/api/authApi'
 
 type Account = Session['account']
@@ -8,6 +9,7 @@ const accounts: Record<string, Account['role']> = {
 
 export function createMock() {
   let session: Session | undefined
+  const chats = createChatsMock()
   let first = true
   const passwords = new Map([['demo_first', 'First-Access-2026-01']])
   const passwordFor = (login: string) => passwords.get(login) ?? 'Demo-Access-2026'
@@ -40,6 +42,14 @@ export function createMock() {
         is_primary_admin: login === 'demo_primary', status: 'active', blocked_at: null,
         created_at: '2026-01-01T00:00:00Z', must_change_password: first && login === 'demo_first',
       })
+    }
+    if (/^\/api\/v1\/chats(?:\/[^/]+)?$/.test(url.pathname)) {
+      if (!session || Date.parse(session.expires_at) <= Date.now()) return error(401, 'AUTH_REQUIRED')
+      if (session.account.must_change_password) return error(403, 'PASSWORD_CHANGE_REQUIRED')
+      if (init.method !== 'GET' && new Headers(init.headers).get('X-CSRF-Token') !== session.csrf_token) {
+        return error(403, 'CSRF_INVALID')
+      }
+      return chats(session.account.user_id, url, init)
     }
     if (!['GET /api/v1/auth/me', 'POST /api/v1/auth/logout', 'POST /api/v1/auth/password'].includes(route)) {
       throw new TypeError('Нет локального обработчика')

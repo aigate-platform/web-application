@@ -1,0 +1,1 @@
+.page { height: calc(100dvh - 98px); overflow: auto; display: grid; place-items: center; }

@@ -1,0 +1,77 @@
+import type { Chat, Hit } from '../../features/chats/api/chatsApi'
+import { validTitle } from '../../features/chats/model/chatKeys'
+
+function seed(user: string) {
+  const titles = ['Перенос встречи', 'Итоги спринта', 'Письмо команде', 'Подготовка презентации', 'Обсуждение требований']
+  const rows: Chat[] = Array.from({ length: 64 }, (_, i) => {
+    const date = new Date(Date.now() - i * 86400000).toISOString()
+    return {
+      chat_id: user + '-' + i, title: titles[i] ?? (i === 5 ? 'Подробный план подготовки материалов к обсуждению результатов квартала'
+        : i < 44 ? 'Планирование задач ' + i : 'Проектная заметка ' + i),
+      created_at: date, updated_at: date, project_id: i < 44 ? null : 'project',
+      active_request_id: i === 4 ? 'active' : null, can_write: true,
+    }
+  })
+  const messages = new Map([[user + '-1', 'Обсудили перенос встречи и проектную заметку'],
+    [user + '-2', 'Проектная заметка для обсуждения']])
+  return { rows, messages }
+}
+
+export function createChatsMock() {
+  const users = new Map<string, ReturnType<typeof seed>>()
+  return (user: string, url: URL, init: RequestInit) => {
+    const data = users.get(user) ?? seed(user)
+    users.set(user, data)
+    const { rows, messages } = data
+    const id = decodeURIComponent(url.pathname.split('/')[4] ?? '')
+    const error = (status: number, code: string) =>
+      Response.json({ code, message: 'Синтетический ответ', trace_id: 'mock-chat' }, { status })
+    if (init.method === 'GET' && (!id || id === 'search')) {
+      const q = url.searchParams.get('q')?.toLowerCase()
+      const offset = Number(url.searchParams.get('cursor'))
+      const limit = Number(url.searchParams.get('limit') ?? 20)
+      if (!Number.isInteger(offset) || offset < 0 || !Number.isInteger(limit) || limit < 1 || limit > 100)
+        return error(422, 'VALIDATION_ERROR')
+      const items: (Chat | Hit)[] = []
+      if (!id) items.push(...rows.filter(row => row.project_id === null))
+      else {
+        if (!q) return error(422, 'VALIDATION_ERROR')
+        // Project hits first exercise a fully filtered first page.
+        for (const { chat_id, title, project_id } of [...rows].reverse()) {
+          const snippet = messages.get(chat_id)
+          if (title.toLowerCase().includes(q)) items.push({ chat_id, title, project_id, snippet: '', message_id: null })
+          if (snippet?.toLowerCase().includes(q)) items.push({ chat_id, title, project_id, snippet, message_id: chat_id + '-msg' })
+        }
+      }
+      return Response.json({ items: items.slice(offset, offset + limit),
+        next_cursor: offset + limit < items.length ? String(offset + limit) : undefined })
+    }
+    const now = new Date().toISOString()
+    const title = typeof init.body === 'string' ? JSON.parse(init.body).title : undefined
+    if (init.method === 'POST' || init.method === 'PATCH') {
+      if (typeof title !== 'string' || !validTitle(title)) return error(422, 'VALIDATION_ERROR')
+    }
+    if (!id && init.method === 'POST') {
+      const chat: Chat = { chat_id: crypto.randomUUID(), title, created_at: now, updated_at: now,
+        project_id: null, active_request_id: null, can_write: true }
+      rows.unshift(chat)
+      return Response.json(chat, { status: 201 })
+    }
+    const index = rows.findIndex(row => row.chat_id === id)
+    const chat = rows[index]
+    if (!chat) return error(404, 'NOT_FOUND')
+    if (init.method === 'GET') return Response.json(chat)
+    if (chat.project_id !== null) return error(403, 'FORBIDDEN')
+    if (init.method === 'PATCH') {
+      rows.splice(index, 1)
+      rows.unshift({ ...chat, title, updated_at: now })
+      return Response.json(rows[0])
+    }
+    if (init.method === 'DELETE') {
+      rows.splice(index, 1)
+      messages.delete(id)
+      return Response.json({ id, deleted_at: now, purge_after: null })
+    }
+    throw new TypeError('Нет локального обработчика')
+  }
+}

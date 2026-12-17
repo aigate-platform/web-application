@@ -56,7 +56,12 @@ export function profileReturnPath(role: Role, from: unknown) {
   return role === 'administrator' ? management.home : work.home
 }
 
+export function isChatPath(path: unknown): path is string {
+  return typeof path === 'string' && /^\/chats\/[^/?#\\]+$/.test(path)
+    && !/^\/chats\/(?:\.|%2e){1,2}$/i.test(path)
+}
+
 export function activeCabinet(role: Role, pathname: string) {
   const path = pathname.replace(/\/+$/, '')
-  return cabinets[role].find(cabinet => cabinet.sections.some(section => section.path === path))
+  return cabinets[role].find(cabinet => cabinet.sections.some(section => section.path === (isChatPath(path) ? '/chats' : path)))
 }

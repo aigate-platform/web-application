@@ -2,12 +2,13 @@ import { useState, type ReactNode } from 'react'
 import { Button, Dropdown, Layout, Menu, theme } from 'antd'
 import { DownOutlined, MenuFoldOutlined, MenuUnfoldOutlined, SwapOutlined } from '@ant-design/icons'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
-import type { Cabinet } from '../router/navigation'
+import { isChatPath, type Cabinet } from '../router/navigation'
 import { sidebar } from '../theme/theme'
 import { UserMenu, type UserInfo } from './UserMenu'
 import styles from './AppLayout.module.css'
 
 interface LayoutProps {
+  children?: ReactNode
   cabinet: Cabinet
   cabinets: Cabinet[]
   user: UserInfo
@@ -18,13 +19,14 @@ interface LayoutProps {
 }
 
 export function AppLayout({
-  cabinet, cabinets, user, pageTitle, sectionPanel, notifications, headerExtra,
+  children, cabinet, cabinets, user, pageTitle, sectionPanel, notifications, headerExtra,
 }: LayoutProps) {
   const { sections } = cabinet
   const navigate = useNavigate()
   const [collapsed, setCollapsed] = useState(false)
   const { token } = theme.useToken()
-  const path = useLocation().pathname.replace(/\/$/, '')
+  const pathname = useLocation().pathname.replace(/\/$/, '')
+  const path = isChatPath(pathname) ? '/chats' : pathname
   const current = sections.find(section => section.path === path)
   const toggle = collapsed ? 'Развернуть меню' : 'Свернуть меню'
 
@@ -81,13 +83,13 @@ export function AppLayout({
       {sectionPanel}
       <Layout className={styles.workspace}>
         <Layout.Header className={styles.header}>
-          <h1>{pageTitle ?? current?.title}</h1>
+          <h1 title={pageTitle}>{pageTitle ?? current?.title}</h1>
           {headerExtra}
           {notifications}
           <UserMenu user={user} />
         </Layout.Header>
         <Layout.Content className={styles.content}>
-          <Outlet />
+          {children ?? <Outlet />}
         </Layout.Content>
       </Layout>
     </Layout>

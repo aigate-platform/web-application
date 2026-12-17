@@ -1,0 +1,25 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 0 0 clamp(230px, 22vw, 292px);
+  min-width: 0;
+  height: 100dvh;
+  background: #fffdff;
+  border-right: 1px solid #dfd5e7;
+  padding: 0 16px;
+  box-sizing: border-box;
+}
+.panel h2 { margin: 0; font-size: 20px; line-height: 50px; }
+.panel > button, .panel > span { min-height: 36px; border-radius: 9px; }
+.label { color: #595169; text-transform: uppercase; letter-spacing: .06em; font-size: 12px; font-weight: 600; margin-top: 8px; }
+.scroll { overflow-y: auto; padding-bottom: 16px; margin: -4px -6px 0; }
+.scroll ul { padding: 0; margin: 0; list-style: none; }
+.scroll li { display: flex; align-items: center; padding-right: 8px; border-radius: 10px; margin-bottom: 4px; }
+.scroll li:hover, .scroll li:focus-within { background: #f8f3fa; }
+.scroll li.active { background: #f2e7f0; color: #822644; }
+.scroll a { display: grid; gap: 2px; min-width: 0; flex: 1; padding: 9px 10px; color: inherit; }
+.scroll strong, .scroll small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.scroll strong { font-weight: 600; }
+.scroll small, .scroll p { color: #595169; font-size: 12px; }
+.scroll p { text-align: center; }

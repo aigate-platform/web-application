@@ -4,6 +4,13 @@ import type { components } from '../../src/api/generated/schema'
 
 // Checked by tsc. Never execute requests in this suite.
 function contract() {
+  type Chat = components['schemas']['Chat']
+  const params = { path: { id: 'test' } }
+  const body = { title: 'Новый чат' }
+  expectTypeOf(api.get('/chats/{id}', { params })).toEqualTypeOf<Promise<Chat>>()
+  expectTypeOf(api.post('/chats', { body })).toEqualTypeOf<Promise<Chat>>()
+  expectTypeOf(api.patch('/chats/{id}', { params, body })).toEqualTypeOf<Promise<Chat>>()
+  expectTypeOf(api.delete('/chats/{id}', { params })).toEqualTypeOf<Promise<components['schemas']['Deleted']>>()
   expectTypeOf(api.get('/auth/me')).toEqualTypeOf<Promise<components['schemas']['Session']>>()
   expectTypeOf(api.post('/auth/logout')).toEqualTypeOf<Promise<void>>()
   expectTypeOf(api.get('/files/{id}/download', { params: { path: { id: 'test' } } }))

@@ -1,0 +1,4 @@
+.welcome { text-align: center; }
+.welcome .robot { color: #822644; background: #eae0ed; font-size: 26px; padding: 12px; border-radius: 16px; }
+.welcome h2 { font-size: 26px; line-height: 1.25; margin: 16px 0 6px; }
+.welcome p { color: #595169; margin: 0; font-size: 16px; }

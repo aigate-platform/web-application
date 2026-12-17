@@ -1,5 +1,10 @@
+import { useState } from 'react'
+import type { Session } from '../../features/auth/api/authApi'
+import { ChatSidebar } from '../../features/chats/components/ChatSidebar'
+import { PersonalChatsPage } from '../../features/chats/pages/PersonalChatsPage'
+import { useChat } from '../../features/chats/model/useChat'
 import { Button, Result, Spin } from 'antd'
-import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router'
+import { createBrowserRouter, Navigate, Outlet, useLocation, useParams } from 'react-router'
 import { AuthLayout } from '../../features/auth/components/AuthLayout'
 import { ChangePasswordPage } from '../../features/auth/pages/ChangePasswordPage'
 import { LoginPage } from '../../features/auth/pages/LoginPage'
@@ -7,7 +12,7 @@ import { useAuth } from '../../features/auth/model/AuthProvider'
 import { AppLayout } from '../layout/AppLayout'
 import { ProfilePage } from '../../features/auth/pages/ProfilePage'
 import { roleLabels } from '../../features/auth/model/account'
-import { activeCabinet, cabinets, profileReturnPath, sections } from './navigation'
+import { activeCabinet, isChatPath, cabinets, profileReturnPath, sections } from './navigation'
 
 const denied = <Result status="403" title="403" subTitle="Раздел недоступен" />
 const destinations = [...sections.map(section => section.path), '/profile']
@@ -26,7 +31,7 @@ function SessionGate() {
         <Button onClick={restore}>Проверить сессию</Button>
       </>} />
   }
-  const target = destinations.includes(path) ? path : location.state?.from
+  const target = destinations.includes(path) || isChatPath(path) ? path : location.state?.from
   if (state.status === 'anonymous') {
     return path === '/login' ? <Outlet /> : <Navigate replace to="/login" state={{ from: state.signedOut ? undefined : target }} />
   }
@@ -37,7 +42,7 @@ function SessionGate() {
   if (state.status !== 'authenticated') return denied
   const admin = state.info.account.role === 'administrator'
   if (!path || path === '/login' || path === '/change-password') {
-    const next = destinations.find(destination => destination === target)
+    const next = isChatPath(target) ? target : destinations.find(destination => destination === target)
     return <Navigate replace to={next ?? (admin ? '/admin/usage' : '/chats')} />
   }
   return <Outlet />
@@ -49,16 +54,30 @@ function Cabinet() {
   const path = location.pathname.replace(/\/+$/, '')
   if (state.status !== 'authenticated') return denied
   const { account } = state.info
+  return <Workspace key={account.user_id} account={account} path={path} from={location.state?.from} />
+}
+
+function Workspace({ account, path, from }: {
+  account: Session['account'], path: string, from: unknown
+}) {
+  const { chatId } = useParams()
+  const [created, setCreated] = useState<string>()
+  const chats = path === '/chats' || isChatPath(path)
+  const chat = useChat(account.user_id, chatId)
+  const chatTitle = chat.isSuccess ? chat.data.title : chatId ? 'Мои чаты' : 'Новый чат'
   const profile = path === '/profile'
-  const cabinet = activeCabinet(account.role, profile ? profileReturnPath(account.role, location.state?.from) : path)
+  const cabinet = activeCabinet(account.role, profile ? profileReturnPath(account.role, from) : path)
   if (!cabinet) return denied
   return <AppLayout
     cabinet={cabinet}
     cabinets={cabinets[account.role]}
     user={{ name: account.display_name, role: roleLabels[account.role] }}
-    pageTitle={profile ? 'Мой профиль' : undefined}
+    sectionPanel={chats && <ChatSidebar user={account.user_id} id={chatId} onCreated={setCreated} />}
+    pageTitle={chats ? chatTitle : profile ? 'Мой профиль' : undefined}
     headerExtra={import.meta.env.DEV && import.meta.env.MODE === 'mock' && <small>Локальный мок</small>}
-  />
+  >
+    {chats ? <PersonalChatsPage chat={chat} welcome={!chatId || created === chatId} /> : undefined}
+  </AppLayout>
 }
 
 export const router = createBrowserRouter([
@@ -72,7 +91,8 @@ export const router = createBrowserRouter([
       ] },
       { element: <Cabinet />, children: [
         { path: '/profile', caseSensitive: true, element: <ProfilePage /> },
-        ...sections.map(({ path, title }) => ({
+        { path: '/chats/:chatId?', caseSensitive: true, element: null },
+        ...sections.filter(section => section.path !== '/chats').map(({ path, title }) => ({
           path, caseSensitive: true, element: <section aria-label={title}>Раздел в разработке</section>,
         })),
       ] },
