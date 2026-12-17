@@ -4,6 +4,15 @@ import type { components } from '../../src/api/generated/schema'
 
 // Checked by tsc. Never execute requests in this suite.
 function contract() {
+  const headers = { 'Idempotency-Key': 'test' }
+  const bodyForSend: components['schemas']['MessageSend'] = {
+    text: 'test', model: { mode: 'manual', model_id: 'test' }, file_ids: [], skill_ids: [],
+  }
+  expectTypeOf(api.post('/chats/{id}/messages', { params: { path: { id: 'a' } }, headers, body: bodyForSend }))
+    .resolves.toEqualTypeOf<components['schemas']['Accepted']>()
+  expectTypeOf(api.get('/requests/{id}', { params: { path: { id: 'a' } } }))
+    .resolves.toEqualTypeOf<components['schemas']['RequestState']>()
+  expectTypeOf(api.get('/models')).resolves.toMatchTypeOf<{ auto_available: boolean, items: components['schemas']['PublicModel'][] }>()
   type Message = components['schemas']['Message']
   expectTypeOf(api.get('/chats/{id}/messages', { params: { path: { id: 'test' }, query: { cursor: 'old', limit: 20 } } }))
     .resolves.toMatchTypeOf<{ items: Message[], next_cursor?: string }>()

@@ -1,8 +1,10 @@
 import { useLayoutEffect, useRef } from 'react'
 
-export function useMessageScroll() {
+export function useMessageScroll(lastId?: string, submittedId?: string) {
   const ref = useRef<HTMLDivElement>(null)
   const anchor = useRef<{ node: HTMLElement, offset: number } | null>(null)
+  const last = useRef(lastId)
+  const submitted = useRef(submittedId)
   const atBottom = useRef(true)
 
   function remember() {
@@ -32,13 +34,22 @@ export function useMessageScroll() {
       remember()
     })
     observer.observe(box)
+    if (box.firstElementChild) observer.observe(box.firstElementChild)
     return () => observer.disconnect()
   }, [])
 
   useLayoutEffect(() => {
     const box = ref.current!
     const saved = anchor.current
-    if (saved && box.contains(saved.node)) {
+    const appended = last.current !== lastId
+    last.current = lastId
+    // Jump to our own newly accepted prompt once. Subsequent status
+    // updates must not pull the reader away from older messages.
+    const accepted = submittedId && submitted.current !== submittedId
+    submitted.current = submittedId
+    if (accepted || (appended && atBottom.current)) {
+      box.scrollTop = box.scrollHeight
+    } else if (saved && box.contains(saved.node)) {
       box.scrollTop += saved.node.getBoundingClientRect().top - box.getBoundingClientRect().top - saved.offset
     } else if (atBottom.current) {
       box.scrollTop = box.scrollHeight

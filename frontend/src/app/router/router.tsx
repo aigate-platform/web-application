@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { historyKey } from '../../features/chats/model/chatKeys'
 import type { Session } from '../../features/auth/api/authApi'
+import { ChatGenerationProvider } from '../../features/chats/model/ChatGenerationProvider'
 import { ChatSidebar } from '../../features/chats/components/ChatSidebar'
 import { PersonalChatsPage } from '../../features/chats/pages/PersonalChatsPage'
 import { useChat } from '../../features/chats/model/useChat'
@@ -55,7 +56,9 @@ function Cabinet() {
   const path = location.pathname.replace(/\/+$/, '')
   if (state.status !== 'authenticated') return denied
   const { account } = state.info
-  return <Workspace key={account.user_id} account={account} path={path} from={location.state?.from} />
+  return <ChatGenerationProvider key={account.user_id} user={account.user_id}>
+    <Workspace account={account} path={path} from={location.state?.from} />
+  </ChatGenerationProvider>
 }
 
 function Workspace({ account, path, from }: {

@@ -1,3 +1,4 @@
+import { generationMock } from './generationMock'
 import { seedMessages } from './chatMessages.fixtures'
 import type { Chat, Hit } from '../../features/chats/api/chatsApi'
 import { validTitle } from '../../features/chats/model/chatKeys'
@@ -14,7 +15,7 @@ function seed(user: string) {
     }
   })
   const messages = new Map(rows.map((chat, i) => [chat.chat_id, seedMessages(chat, user, i)]))
-  return { rows, messages }
+  return { rows, messages, generation: generationMock(user, rows, messages) }
 }
 
 export function createChatsMock() {
@@ -22,6 +23,8 @@ export function createChatsMock() {
   return (user: string, url: URL, init: RequestInit) => {
     const data = users.get(user) ?? seed(user)
     users.set(user, data)
+    const response = data.generation(url, init)
+    if (response) return response
     const { rows, messages } = data
     const id = decodeURIComponent(url.pathname.split('/')[4] ?? '')
     const error = (status: number, code: string) =>

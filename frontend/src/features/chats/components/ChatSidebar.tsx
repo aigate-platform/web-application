@@ -4,6 +4,7 @@ import { Alert, App, Button, Input, Modal, Skeleton } from 'antd'
 import { useNavigate } from 'react-router'
 import type { Chat, Hit } from '../api/chatsApi'
 import { chatPath, validTitle } from '../model/chatKeys'
+import { useChatGeneration } from '../model/ChatGenerationProvider'
 import { useChatList } from '../model/useChatList'
 import { useChatMutations } from '../model/useChatMutations'
 import { ChatListItem } from './ChatListItem'
@@ -22,7 +23,13 @@ export function ChatSidebar({ user, id, onCreated }: {
   const [editing, setEditing] = useState<Chat | Hit>()
   const [deleting, setDeleting] = useState<Chat | Hit>()
   const [title, setTitle] = useState('')
+  const store = useChatGeneration()
   const list = useChatList(user, q)
+  useEffect(() => {
+    for (const row of list.rows) {
+      if ('active_request_id' in row) store.resume(row.chat_id, row.active_request_id)
+    }
+  }, [store, list.rows])
   const { create, rename, remove } = useChatMutations(user)
   useEffect(() => {
     const timer = setTimeout(() => setQ(input.trim()), input.trim() ? 350 : 0)
@@ -50,6 +57,7 @@ export function ChatSidebar({ user, id, onCreated }: {
     if (!deleting || remove.isPending) return
     remove.mutate(deleting.chat_id, {
       onSuccess: (_, removed) => {
+        store.stop(removed)
         setDeleting(undefined)
         if (id === removed) navigate('/chats', { replace: true })
       },
