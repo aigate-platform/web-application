@@ -15,6 +15,29 @@
 
 Ошибка содержит `code`, `message`, `trace_id` и при наличии `request_id`. Клиент показывает безопасное сообщение и сохраняет идентификатор трассировки для разбора ошибки.
 
+## Как вернуть ошибку из контроллера
+
+Для публичных маршрутов `/api/v1` сервис возвращает `ServiceResult<T>`. Например, при неверном логине или пароле сервис входа возвращает `new ServiceResult<SessionDto>.Failure(ServiceError.InvalidCredentials)`. Здесь `SessionDto` обозначает будущий DTO сессии.
+
+В контроллере подключить `Gateway.Api.Mappings` и передать результат в `return result.ToActionResult(HttpContext, Ok);`. Для успеха без тела можно передать `_ => NoContent()`. Сервис выбирает причину ошибки, а `ApiErrors` задаёт HTTP-статус, код и безопасный текст. При необходимости передать ID запроса генерации вторым аргументом `Failure`.
+
+Пример ответа при неверных учётных данных
+
+```http
+HTTP/1.1 401 Unauthorized
+Content-Type: application/json; charset=utf-8
+Cache-Control: no-store
+X-Trace-Id: trace-001
+
+{"code":"INVALID_CREDENTIALS","message":"Неверный логин или пароль.","trace_id":"trace-001"}
+```
+
+При отсутствии сессии возвращается `401 AUTH_REQUIRED`, при истечении — `401 SESSION_EXPIRED`. Для запрета доступа, обязательной смены пароля и неверного CSRF-токена предусмотрены `403 FORBIDDEN`, `403 PASSWORD_CHANGE_REQUIRED` и `403 CSRF_INVALID`. Проверки сессии, прав и CSRF подключаются отдельно.
+
+Для поиска ошибки использовать поле `TraceId` в логах Serilog. В логи запроса можно передавать шаблон маршрута, статус и тип исключения. Исключить значения параметров пути, строки запроса, cookie, заголовки авторизации, тела запросов и сообщения исключений.
+
+Проверить контракт можно командой `dotnet test backend/Gateway.slnx --filter FullyQualifiedName~PublicApiTests`. Контроллер с примерами работает только в тестовом сервере.
+
 ## Передача задания на генерацию
 
 В следующем спринте Backend публикует задание в Redis Stream `jobs:generation`. Группа потребителей — `routing-workers`. Единственное поле `payload` содержит JSON в UTF-8 размером до 4096 байт. В него входят UUID запроса и дедлайн UTC. Данные запроса остаются в PostgreSQL.
