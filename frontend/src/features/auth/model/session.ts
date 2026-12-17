@@ -90,6 +90,7 @@ export function createSessionStore(client: QueryClient) {
       setCsrfToken(session.csrf_token)
       client.setQueryData(['session'], info)
       accept(info)
+      return true
     } catch (error) {
       if (current !== version) return
       if (error instanceof ApiError && error.status === 401 && (logout ||
@@ -119,7 +120,7 @@ export function createSessionStore(client: QueryClient) {
     snapshot: () => state,
     restore,
     dispose: reset,
-    login: (values: Login) => submit(() => authApi.login(values)),
+    login: async (values: Login) => { await submit(() => authApi.login(values)) },
     changePassword: (values: PasswordChange) => submit(() => authApi.changePassword(values)),
     logout: () => submit(authApi.logout, true),
   }

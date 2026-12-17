@@ -1,5 +1,6 @@
 import { Button, Dropdown, theme } from 'antd'
-import { LockOutlined, LogoutOutlined, MoreOutlined } from '@ant-design/icons'
+import { useLocation, useNavigate } from 'react-router'
+import { UserOutlined, LogoutOutlined, MoreOutlined } from '@ant-design/icons'
 import { useAuth } from '../../features/auth/model/AuthProvider'
 import styles from './AppLayout.module.css'
 
@@ -10,6 +11,8 @@ export interface UserInfo {
 
 export function UserMenu({ user }: { user: UserInfo }) {
   const { logout } = useAuth()
+  const navigate = useNavigate()
+  const from = useLocation().pathname.replace(/\/+$/, '')
   const { token } = theme.useToken()
   return (
     <>
@@ -28,7 +31,12 @@ export function UserMenu({ user }: { user: UserInfo }) {
               </div>
             ) },
             { type: 'divider' },
-            { key: 'password', icon: <LockOutlined />, label: 'Сменить пароль', disabled: true },
+            {
+              key: 'profile', icon: <UserOutlined />, label: 'Мой профиль',
+              onClick: () => {
+                if (from !== '/profile') void navigate('/profile', { state: { from } })
+              },
+            },
             { type: 'divider' },
             { key: 'logout', icon: <LogoutOutlined />, label: 'Выйти', onClick: () => void logout() },
           ],

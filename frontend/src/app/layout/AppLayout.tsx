@@ -11,13 +11,14 @@ interface LayoutProps {
   cabinet: Cabinet
   cabinets: Cabinet[]
   user: UserInfo
+  pageTitle?: string
   sectionPanel?: ReactNode
   notifications?: ReactNode
   headerExtra?: ReactNode
 }
 
 export function AppLayout({
-  cabinet, cabinets, user, sectionPanel, notifications, headerExtra,
+  cabinet, cabinets, user, pageTitle, sectionPanel, notifications, headerExtra,
 }: LayoutProps) {
   const { sections } = cabinet
   const navigate = useNavigate()
@@ -80,7 +81,7 @@ export function AppLayout({
       {sectionPanel}
       <Layout className={styles.workspace}>
         <Layout.Header className={styles.header}>
-          <h1>{current?.title}</h1>
+          <h1>{pageTitle ?? current?.title}</h1>
           {headerExtra}
           {notifications}
           <UserMenu user={user} />

@@ -2,14 +2,15 @@ import type { Session } from '../../features/auth/api/authApi'
 
 type Account = Session['account']
 const accounts: Record<string, Account['role']> = {
-  demo_user: 'user', demo_admin: 'administrator', demo_mod: 'moderator',
+  demo_user: 'user', demo_admin: 'administrator', demo_primary: 'administrator', demo_mod: 'moderator',
   demo_first: 'user', demo_blocked: 'user',
 }
 
 export function createMock() {
   let session: Session | undefined
   let first = true
-  let password = 'First-Access-2026-01'
+  const passwords = new Map([['demo_first', 'First-Access-2026-01']])
+  const passwordFor = (login: string) => passwords.get(login) ?? 'Demo-Access-2026'
   const error = (status: number, code: string) =>
     Response.json({ code, message: 'Синтетический ответ', trace_id: 'mock' }, { status })
   function issue(account: Account) {
@@ -28,7 +29,7 @@ export function createMock() {
       const login = body.login
       const role = accounts[login]
       if (!role || !Object.hasOwn(accounts, login) ||
-          body.password !== (login === 'demo_first' ? password : 'Demo-Access-2026')) {
+          body.password !== passwordFor(login)) {
         return error(401, 'INVALID_CREDENTIALS')
       }
       if (login === 'demo_blocked') return error(403, 'FORBIDDEN')
@@ -36,7 +37,7 @@ export function createMock() {
         login, role, user_id: login, display_name: {
           user: 'Анна Орлова', administrator: 'Дмитрий Соколов', moderator: 'Мария Белова',
         }[role],
-        is_primary_admin: false, status: 'active', blocked_at: null,
+        is_primary_admin: login === 'demo_primary', status: 'active', blocked_at: null,
         created_at: '2026-01-01T00:00:00Z', must_change_password: first && login === 'demo_first',
       })
     }
@@ -51,12 +52,16 @@ export function createMock() {
       session = undefined
       return new Response(null, { status: 204 })
     }
-    if (route === 'POST /api/v1/auth/password' && session.account.login === 'demo_first') {
-      if (body.current_password !== password || [...body.new_password].length < 12) {
+    if (route === 'POST /api/v1/auth/password') {
+      const { login } = session.account
+      if (body.current_password !== passwordFor(login)) {
+        return error(401, 'INVALID_CREDENTIALS')
+      }
+      if ([...body.new_password].length < 12) {
         return error(422, 'VALIDATION_ERROR')
       }
-      password = body.new_password
-      first = false
+      passwords.set(login, body.new_password)
+      if (login === 'demo_first') first = false
       return issue({ ...session.account, must_change_password: false })
     }
     throw new TypeError('Нет локального обработчика')

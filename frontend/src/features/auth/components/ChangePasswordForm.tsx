@@ -1,20 +1,36 @@
-import { theme, Alert, Button, Form, Input, Typography } from 'antd'
+import { theme, Alert, Button, Flex, Form, Input, Typography } from 'antd'
 import { LockOutlined } from '@ant-design/icons'
 import { useAuth } from '../model/AuthProvider'
+import { passwordMessage } from '../model/authErrors'
 import { useSubmission } from '../model/useSubmission'
 import type { PasswordChange } from '../api/authApi'
 
 type Values = PasswordChange & { confirmPassword: string }
 
-export function ChangePasswordForm({ required = false }: { required?: boolean }) {
+type Props = { required: true } | {
+  required?: false
+  onCancel: () => void
+  onSaving: (saving: boolean) => void
+  onSuccess: () => void
+}
+
+export function ChangePasswordForm(props: Props) {
+  const { required } = props
   const { token } = theme.useToken()
   const { changePassword, logout } = useAuth()
-  const { loading, error, onFinish } = useSubmission<Values>(({ current_password, new_password }) =>
-    changePassword({ current_password, new_password }))
+  const { loading, error, onFinish } = useSubmission<Values>(async ({ current_password, new_password }) => {
+    if (!required) props.onSaving(true)
+    try {
+      const updated = await changePassword({ current_password, new_password })
+      if (updated && !required) props.onSuccess()
+    } finally {
+      if (!required) props.onSaving(false)
+    }
+  }, passwordMessage)
   return (
     <Form<Values> clearOnDestroy layout="vertical" requiredMark={false} onFinish={onFinish} disabled={loading}>
-      <h1>Задайте новый пароль</h1>
       {required && <>
+        <h1>Задайте новый пароль</h1>
         <p style={{ color: token.colorTextSecondary }}><Typography.Text type="secondary">При первом входе текущий пароль — временный.</Typography.Text></p>
         <Alert type="warning" showIcon icon={<LockOutlined />} title="До смены пароля кабинет недоступен." />
       </>}
@@ -35,8 +51,15 @@ export function ChangePasswordForm({ required = false }: { required?: boolean })
             ? Promise.resolve() : Promise.reject(new Error('Пароли не совпадают')) })]}>
         <Input.Password size="large" autoComplete="new-password" placeholder="Введите новый пароль ещё раз" />
       </Form.Item>
-      <Button block type="primary" size="large" htmlType="submit" loading={loading}>Сохранить пароль</Button>
-      {required && <Button block type="link" onClick={logout}>Выйти</Button>}
+      {required ? <>
+        <Button block type="primary" size="large" htmlType="submit" loading={loading}>Сохранить пароль</Button>
+        <Button block type="link" onClick={logout}>Выйти</Button>
+      </> : (
+        <Flex justify="end" gap={8}>
+          <Button onClick={props.onCancel}>Отмена</Button>
+          <Button type="primary" htmlType="submit" loading={loading}>Сохранить пароль</Button>
+        </Flex>
+      )}
     </Form>
   )
 }

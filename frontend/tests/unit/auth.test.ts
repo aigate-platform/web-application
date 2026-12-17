@@ -7,6 +7,7 @@ import { api } from '../../src/api/client'
 
 const login = { login: 'demo_user', password: 'Demo-Access-2026' }
 const first = { login: 'demo_first', password: 'First-Access-2026-01' }
+
 const client = new QueryClient()
 let store: ReturnType<typeof createSessionStore>
 let transport = vi.fn(createMock())
@@ -49,7 +50,7 @@ test('temporary credential requires change and rotates CSRF', async () => {
   await store.restore()
   expect(store.snapshot().status).toBe('required')
   await expect(store.changePassword({ current_password: 'wrong', new_password: '123456789012' }))
-    .rejects.toMatchObject({ status: 422 })
+    .rejects.toMatchObject({ status: 401, dto: { code: 'INVALID_CREDENTIALS' } })
   await store.changePassword({ current_password: first.password, new_password: '123456789012' })
   expect(store.snapshot().status).toBe('authenticated')
   expect(getCsrfToken()).not.toBe(token)
@@ -133,4 +134,29 @@ test('coalesce double submit and expire at seven days without renewal', async ()
   await store.restore()
   expect(store.snapshot().status).toBe('anonymous')
   expect(getCsrfToken()).toBeUndefined()
+})
+
+test.each(['user', 'mod', 'admin', 'primary'])('voluntary password change for %s', async role => {
+  const credentials = { ...login, login: 'demo_' + role }
+  await store.login(credentials)
+  const token = getCsrfToken()
+  const newPassword = 'Test-only-123'
+  const change = { current_password: login.password, new_password: newPassword }
+  await expect(store.changePassword({ ...change, current_password: 'wrong' }))
+    .rejects.toMatchObject({ status: 401, dto: { code: 'INVALID_CREDENTIALS' } })
+  expect(getCsrfToken()).toBe(token)
+  expect(store.snapshot().status).toBe('authenticated')
+  const count = transport.mock.calls.length
+  await Promise.all([store.changePassword(change), store.changePassword(change)])
+  expect(transport).toHaveBeenCalledTimes(count + 1)
+  expect(getCsrfToken()).not.toBe(token)
+  expect(store.snapshot()).toMatchObject({
+    status: 'authenticated',
+    info: { account: { login: credentials.login, is_primary_admin: role === 'primary' } },
+  })
+  expect(JSON.stringify(client.getQueryData(['session']))).not.toContain(newPassword)
+  await store.logout()
+  await expect(store.login(credentials)).rejects.toMatchObject({ status: 401 })
+  await store.login({ ...credentials, password: newPassword })
+  expect(store.snapshot().status).toBe('authenticated')
 })

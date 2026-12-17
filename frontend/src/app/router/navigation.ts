@@ -50,6 +50,12 @@ export const cabinets = {
   administrator: [work, management],
 } satisfies Record<Role, Cabinet[]>
 
+export function profileReturnPath(role: Role, from: unknown) {
+  const section = sections.find(item => item.path === from)
+  if (section && activeCabinet(role, section.path)) return section.path
+  return role === 'administrator' ? management.home : work.home
+}
+
 export function activeCabinet(role: Role, pathname: string) {
   const path = pathname.replace(/\/+$/, '')
   return cabinets[role].find(cabinet => cabinet.sections.some(section => section.path === path))

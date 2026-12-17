@@ -1,5 +1,13 @@
 import { expect, test } from 'vitest'
-import { activeCabinet, cabinets, sections } from '../../src/app/router/navigation'
+import { activeCabinet, cabinets, profileReturnPath, sections } from '../../src/app/router/navigation'
+
+test('профиль возвращает только в доступный раздел', () => {
+  expect(profileReturnPath('moderator', '/security/incidents')).toBe('/security/incidents')
+  expect(profileReturnPath('administrator', '/projects')).toBe('/projects')
+  expect(profileReturnPath('administrator', undefined)).toBe('/admin/usage')
+  expect(profileReturnPath('user', '/admin/users')).toBe('/chats')
+  expect(profileReturnPath('moderator', 'https://example.test')).toBe('/chats')
+})
 
 test('рабочий кабинет доступен всем, у пользователя нет второго кабинета', () => {
   expect(cabinets.user).toHaveLength(1)
