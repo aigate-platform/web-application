@@ -1,0 +1,12 @@
+.list {
+  grid-row: 1 / -1;
+  --clearance: calc(var(--composer-height, 0px) + var(--bottom-gap) + 12px);
+  scroll-padding-bottom: var(--clearance);
+  min-height: 0; min-width: 0; overflow-y: auto; scrollbar-gutter: stable both-edges; overflow-anchor: none; overscroll-behavior: contain;
+  padding: 24px 0 var(--clearance);
+}
+.column {
+  width: var(--content-width); margin-inline: auto;
+}
+.column > article + article { margin-top: 22px; }
+.column > button { display: flex; max-width: 100%; white-space: normal; height: auto; margin: 0 auto 16px; }

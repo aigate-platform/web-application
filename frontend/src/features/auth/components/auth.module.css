@@ -1,0 +1,111 @@
+.layout {
+  display: grid;
+  grid-template-columns: 34.5% 1fr;
+  min-height: 100dvh;
+}
+
+.layout aside {
+  padding: 44px 9%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.layout aside::after {
+  content: '';
+  border-bottom: 1px solid currentColor;
+  opacity: .1;
+  margin-top: auto;
+  margin-bottom: 54px;
+}
+
+.layout strong {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 18px;
+}
+
+.layout strong span {
+  color: white;
+  padding: 8px;
+  border-radius: 6px;
+  font-size: 16px;
+}
+
+.layout aside div {
+  margin-top: 64px;
+  font-size: clamp(30px, 3.5vw, 42px);
+  line-height: 1.19;
+  font-weight: 600;
+}
+
+.layout aside p {
+  font-size: 18px;
+  line-height: 26px;
+}
+
+.layout section {
+  padding: 24px;
+  display: grid;
+  place-items: center;
+}
+
+.layout form {
+  width: min(100%, 440px);
+}
+
+.layout h1 {
+  margin: 0 0 8px;
+  font-weight: 600;
+  font-size: 32px;
+  line-height: 40px;
+}
+
+.layout form p {
+  font-size: 15px;
+  line-height: 24px;
+  margin: 0 0 20px;
+}
+
+.layout form p :global(.ant-typography), .footer :global(.ant-typography) {
+  font-size: inherit;
+  color: inherit;
+}
+
+.layout form :global(.ant-input-lg:not(.ant-input-affix-wrapper input)),
+.layout form :global(.ant-input-affix-wrapper-lg) {
+  min-height: 40px;
+}
+
+.layout form input {
+  font-size: 14px;
+}
+
+.layout form label {
+  font-weight: 600;
+}
+
+.layout form :global(.ant-form-item) {
+  margin-bottom: 16px;
+}
+
+.layout form :global(.ant-alert) {
+  margin-bottom: 16px;
+}
+
+.layout form :global(.ant-btn-primary) {
+  justify-content: flex-start;
+}
+
+.footer {
+  margin-top: 20px;
+  font-size: 13px;
+}
+
+@media (max-width: 800px) {
+  .layout { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .layout aside { padding: 16px 24px; }
+  .layout aside div, .layout aside p, .layout aside::after { display: none; }
+  .layout section { padding: 24px 16px; }
+}

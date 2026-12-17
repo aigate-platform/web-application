@@ -1,0 +1,21 @@
+/* Only the personal chat route owns the entire viewport. */
+:global(.ant-layout-has-sider):has(.page) {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+:global(.ant-layout-content):has(> .page) {
+  display: flex;
+  padding: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.page {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+}

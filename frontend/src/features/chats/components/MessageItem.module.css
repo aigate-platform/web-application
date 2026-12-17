@@ -1,0 +1,17 @@
+.user, .assistant { min-width: 0; overflow-wrap: anywhere; }
+.assistant { width: 100%; }
+.user { margin-left: auto; width: fit-content; max-width: 80%; }
+.user header, .assistant header {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  margin-bottom: 7px; color: #595169; font-size: 12px;
+}
+.user header { justify-content: flex-end; }
+.assistant strong, .user strong { font-weight: 600; color: #282231; font-size: 14px; }
+.bubble {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; background: #fffdff; border-radius: 14px;
+  padding: 14px 18px; font-size: 15px; line-height: 1.6;
+}
+.user .bubble { background: #eadfea; border-radius: 16px; padding: 11px 16px; }
+.text { white-space: pre-wrap; }
+.sources { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; font-size: 13px; }
+.sources a { color: #822644; text-decoration: underline; text-underline-offset: 3px; }
