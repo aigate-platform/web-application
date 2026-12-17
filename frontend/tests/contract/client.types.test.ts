@@ -4,6 +4,11 @@ import type { components } from '../../src/api/generated/schema'
 
 // Checked by tsc. Never execute requests in this suite.
 function contract() {
+  type Message = components['schemas']['Message']
+  expectTypeOf(api.get('/chats/{id}/messages', { params: { path: { id: 'test' }, query: { cursor: 'old', limit: 20 } } }))
+    .resolves.toMatchTypeOf<{ items: Message[], next_cursor?: string }>()
+  // @ts-expect-error History always requires a chat ID.
+  api.get('/chats/{id}/messages')
   type Chat = components['schemas']['Chat']
   const params = { path: { id: 'test' } }
   const body = { title: 'Новый чат' }

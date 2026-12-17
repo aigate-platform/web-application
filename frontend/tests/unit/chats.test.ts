@@ -26,6 +26,18 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+test('history follows the chat lifetime and user permissions', async () => {
+  const { chat_id } = await chatsApi.create()
+  expect(await chatsApi.messages(chat_id)).toEqual({ items: [] })
+  await login('demo_mod')
+  await expect(chatsApi.messages(chat_id)).rejects.toMatchObject({ status: 404 })
+  await login('demo_user')
+  await chatsApi.remove(chat_id)
+  await expect(chatsApi.messages(chat_id)).rejects.toMatchObject({ status: 404 })
+  expect((await chatsApi.get('demo_user-6')).can_write).toBe(false)
+  expect((await chatsApi.messages('demo_user-6')).items.length).toBeGreaterThan(0)
+})
+
 test('personal CRUD, title and message hits, soft delete', async () => {
   const chat = await chatsApi.create()
   expect(chat).toMatchObject({ title: 'Новый чат', project_id: null })

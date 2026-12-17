@@ -10,10 +10,19 @@
   padding: 0 16px;
   box-sizing: border-box;
 }
+.heading { display: flex; align-items: center; justify-content: space-between; min-height: 50px; }
+.panel[data-collapsed="true"] { flex-basis: 44px; padding: 0; }
+.panel[data-collapsed="true"] .heading { justify-content: center; }
+.panel[data-collapsed="true"] > :not(.heading) { display: none; }
 .panel h2 { margin: 0; font-size: 20px; line-height: 50px; }
 .panel > button, .panel > span { min-height: 36px; border-radius: 9px; }
 .label { color: #595169; text-transform: uppercase; letter-spacing: .06em; font-size: 12px; font-weight: 600; margin-top: 8px; }
-.scroll { overflow-y: auto; padding-bottom: 16px; margin: -4px -6px 0; }
+.scroll {
+  min-height: 0; overscroll-behavior: contain; overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding: 0 8px 16px 0;
+  margin: -4px -14px 0 -6px;
+}
 .scroll ul { padding: 0; margin: 0; list-style: none; }
 .scroll li { display: flex; align-items: center; padding-right: 8px; border-radius: 10px; margin-bottom: 4px; }
 .scroll li:hover, .scroll li:focus-within { background: #f8f3fa; }

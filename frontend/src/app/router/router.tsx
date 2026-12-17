@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { historyKey } from '../../features/chats/model/chatKeys'
 import type { Session } from '../../features/auth/api/authApi'
 import { ChatSidebar } from '../../features/chats/components/ChatSidebar'
 import { PersonalChatsPage } from '../../features/chats/pages/PersonalChatsPage'
@@ -61,7 +62,7 @@ function Workspace({ account, path, from }: {
   account: Session['account'], path: string, from: unknown
 }) {
   const { chatId } = useParams()
-  const [created, setCreated] = useState<string>()
+  const client = useQueryClient()
   const chats = path === '/chats' || isChatPath(path)
   const chat = useChat(account.user_id, chatId)
   const chatTitle = chat.isSuccess ? chat.data.title : chatId ? 'Мои чаты' : 'Новый чат'
@@ -72,11 +73,11 @@ function Workspace({ account, path, from }: {
     cabinet={cabinet}
     cabinets={cabinets[account.role]}
     user={{ name: account.display_name, role: roleLabels[account.role] }}
-    sectionPanel={chats && <ChatSidebar user={account.user_id} id={chatId} onCreated={setCreated} />}
+    sectionPanel={chats && <ChatSidebar user={account.user_id} id={chatId} onCreated={id => client.removeQueries({ queryKey: historyKey(account.user_id, id) })} />}
     pageTitle={chats ? chatTitle : profile ? 'Мой профиль' : undefined}
     headerExtra={import.meta.env.DEV && import.meta.env.MODE === 'mock' && <small>Локальный мок</small>}
   >
-    {chats ? <PersonalChatsPage chat={chat} welcome={!chatId || created === chatId} /> : undefined}
+    {chats ? <PersonalChatsPage chat={chat} currentUserId={account.user_id} /> : undefined}
   </AppLayout>
 }
 

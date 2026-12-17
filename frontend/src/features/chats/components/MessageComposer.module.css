@@ -1,0 +1,26 @@
+.composer {
+  grid-area: 2 / 1;
+  z-index: 1;
+  width: min(var(--column), 100% - 2 * var(--gutter));
+  box-sizing: border-box; justify-self: center; container-type: inline-size;
+  padding: 10px 12px; background: #fffdff; border-radius: 20px;
+  box-shadow: 0 2px 10px #38254209, 0 0 0 1px #dfd5e7;
+}
+.composer textarea { max-height: 35dvh !important; overflow-y: auto; }
+.composer textarea:focus,
+.composer textarea:focus-visible {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+}
+@container (max-width: 385px) {
+  .tools button:not(:last-child) > span:not(:global(.ant-btn-icon), :global(.anticon)) { display: none; }
+}
+.composer:focus-within { box-shadow: 0 0 0 1px #822644; }
+@media (forced-colors: active) {
+  .composer:focus-within { outline: 2px solid Highlight; }
+}
+.tools { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.tools button:disabled { color: #71677c; padding-inline: 9px; }
+.tools button:last-child { margin-left: auto; width: 36px; height: 36px; background: #e8dee9; }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { PlusOutlined, SearchOutlined } from '@ant-design/icons'
+import { LeftOutlined, PlusOutlined, RightOutlined, SearchOutlined } from '@ant-design/icons'
 import { Alert, App, Button, Input, Modal, Skeleton } from 'antd'
 import { useNavigate } from 'react-router'
 import type { Chat, Hit } from '../api/chatsApi'
@@ -7,11 +7,14 @@ import { chatPath, validTitle } from '../model/chatKeys'
 import { useChatList } from '../model/useChatList'
 import { useChatMutations } from '../model/useChatMutations'
 import { ChatListItem } from './ChatListItem'
+import scrollStyles from './ChatScrollbar.module.css'
 import styles from './ChatSidebar.module.css'
 
 export function ChatSidebar({ user, id, onCreated }: {
   user: string, id?: string, onCreated: (id: string) => void
 }) {
+  const [collapsed, setCollapsed] = useState(false)
+  const toggleLabel = collapsed ? 'Развернуть панель чатов' : 'Свернуть панель чатов'
   const navigate = useNavigate()
   const { message } = App.useApp()
   const [input, setInput] = useState('')
@@ -53,13 +56,17 @@ export function ChatSidebar({ user, id, onCreated }: {
     })
   }
   const loading = list.isPending || input.trim() !== q
-  return <aside className={styles.panel} aria-label="Мои чаты">
-    <h2>Мои чаты</h2>
+  return <aside className={styles.panel} data-collapsed={collapsed} aria-label="Мои чаты">
+    <div className={styles.heading}>
+      {!collapsed && <h2>Мои чаты</h2>}
+      <Button type="text" title={toggleLabel} aria-label={toggleLabel} aria-expanded={!collapsed}
+        icon={collapsed ? <RightOutlined /> : <LeftOutlined />} onClick={() => setCollapsed(!collapsed)} />
+    </div>
     <Button type="primary" icon={<PlusOutlined />} loading={create.isPending} onClick={newChat}>Новый чат</Button>
     <Input prefix={<SearchOutlined />} allowClear placeholder="Поиск чатов" aria-label="Поиск чатов"
       value={input} onChange={event => setInput(event.target.value)} />
     <div className={styles.label}>{input.trim() ? 'Результаты поиска' : 'Недавние'}</div>
-    <div className={styles.scroll} key={q}>
+    <div className={styles.scroll + ' ' + scrollStyles.scrollbar} key={q}>
       {loading ? <Skeleton active /> : <>
         <ul>{list.rows.map(item => <ChatListItem
           key={JSON.stringify([item.chat_id, 'message_id' in item && item.message_id])}

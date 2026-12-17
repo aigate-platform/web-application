@@ -43,7 +43,7 @@ export function createMock() {
         created_at: '2026-01-01T00:00:00Z', must_change_password: first && login === 'demo_first',
       })
     }
-    if (/^\/api\/v1\/chats(?:\/[^/]+)?$/.test(url.pathname)) {
+    if (/^\/api\/v1\/chats(?:\/[^/]+(?:\/messages)?)?$/.test(url.pathname)) {
       if (!session || Date.parse(session.expires_at) <= Date.now()) return error(401, 'AUTH_REQUIRED')
       if (session.account.must_change_password) return error(403, 'PASSWORD_CHANGE_REQUIRED')
       if (init.method !== 'GET' && new Headers(init.headers).get('X-CSRF-Token') !== session.csrf_token) {

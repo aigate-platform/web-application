@@ -1,3 +1,4 @@
+import { seedMessages } from './chatMessages.fixtures'
 import type { Chat, Hit } from '../../features/chats/api/chatsApi'
 import { validTitle } from '../../features/chats/model/chatKeys'
 
@@ -9,11 +10,10 @@ function seed(user: string) {
       chat_id: user + '-' + i, title: titles[i] ?? (i === 5 ? 'Подробный план подготовки материалов к обсуждению результатов квартала'
         : i < 44 ? 'Планирование задач ' + i : 'Проектная заметка ' + i),
       created_at: date, updated_at: date, project_id: i < 44 ? null : 'project',
-      active_request_id: i === 4 ? 'active' : null, can_write: true,
+      active_request_id: i === 4 ? 'active' : null, can_write: i !== 6,
     }
   })
-  const messages = new Map([[user + '-1', 'Обсудили перенос встречи и проектную заметку'],
-    [user + '-2', 'Проектная заметка для обсуждения']])
+  const messages = new Map(rows.map((chat, i) => [chat.chat_id, seedMessages(chat, user, i)]))
   return { rows, messages }
 }
 
@@ -26,26 +26,36 @@ export function createChatsMock() {
     const id = decodeURIComponent(url.pathname.split('/')[4] ?? '')
     const error = (status: number, code: string) =>
       Response.json({ code, message: 'Синтетический ответ', trace_id: 'mock-chat' }, { status })
-    if (init.method === 'GET' && (!id || id === 'search')) {
+    const history = url.pathname.split('/')[5] === 'messages'
+    if (init.method === 'GET' && (history || !id || id === 'search')) {
       const q = url.searchParams.get('q')?.toLowerCase()
       const offset = Number(url.searchParams.get('cursor'))
       const limit = Number(url.searchParams.get('limit') ?? 20)
       if (!Number.isInteger(offset) || offset < 0 || !Number.isInteger(limit) || limit < 1 || limit > 100)
         return error(422, 'VALIDATION_ERROR')
+      if (history) {
+        const all = messages.get(id)
+        if (!all) return error(404, 'NOT_FOUND')
+        const end = Math.max(0, all.length - offset)
+        return Response.json({ items: all.slice(Math.max(0, end - limit), end),
+          next_cursor: end > limit ? String(offset + limit) : undefined })
+      }
       const items: (Chat | Hit)[] = []
       if (!id) items.push(...rows.filter(row => row.project_id === null))
       else {
         if (!q) return error(422, 'VALIDATION_ERROR')
         // Project hits first exercise a fully filtered first page.
         for (const { chat_id, title, project_id } of [...rows].reverse()) {
-          const snippet = messages.get(chat_id)
           if (title.toLowerCase().includes(q)) items.push({ chat_id, title, project_id, snippet: '', message_id: null })
-          if (snippet?.toLowerCase().includes(q)) items.push({ chat_id, title, project_id, snippet, message_id: chat_id + '-msg' })
+          for (const { text, message_id } of messages.get(chat_id) ?? []) {
+            if (text.toLowerCase().includes(q)) items.push({ chat_id, title, project_id, snippet: text, message_id })
+          }
         }
       }
       return Response.json({ items: items.slice(offset, offset + limit),
         next_cursor: offset + limit < items.length ? String(offset + limit) : undefined })
     }
+    if (history) throw new TypeError('Нет локального обработчика')
     const now = new Date().toISOString()
     const title = typeof init.body === 'string' ? JSON.parse(init.body).title : undefined
     if (init.method === 'POST' || init.method === 'PATCH') {
@@ -54,6 +64,7 @@ export function createChatsMock() {
     if (!id && init.method === 'POST') {
       const chat: Chat = { chat_id: crypto.randomUUID(), title, created_at: now, updated_at: now,
         project_id: null, active_request_id: null, can_write: true }
+      messages.set(chat.chat_id, [])
       rows.unshift(chat)
       return Response.json(chat, { status: 201 })
     }
@@ -61,7 +72,7 @@ export function createChatsMock() {
     const chat = rows[index]
     if (!chat) return error(404, 'NOT_FOUND')
     if (init.method === 'GET') return Response.json(chat)
-    if (chat.project_id !== null) return error(403, 'FORBIDDEN')
+    if (chat.project_id !== null || !chat.can_write) return error(403, 'FORBIDDEN')
     if (init.method === 'PATCH') {
       rows.splice(index, 1)
       rows.unshift({ ...chat, title, updated_at: now })
