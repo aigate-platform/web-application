@@ -9,7 +9,7 @@
 pwsh -File ./Start-Local.ps1
 ```
 
-Скрипт копирует `.env.example` в `.env`, если файла ещё нет. Затем запускает PostgreSQL 16, применяет миграции EF Core, создаёт стартовые настройки и проверяет готовность API. Повторный запуск сохраняет данные и настройки администратора. Пароли в примере подходят только для локальной разработки. Порты можно изменить в `.env` до запуска.
+Скрипт копирует `.env.example` в `.env`, если файла ещё нет. Затем запускает PostgreSQL 16 и Redis 7.4, применяет миграции EF Core, создаёт стартовые настройки и проверяет готовность API. Повторный запуск сохраняет данные и настройки администратора. Пароли в примере подходят только для локальной разработки. Порты можно изменить в `.env` до запуска.
 
 | Адрес по умолчанию | Что проверяет |
 |---|---|
@@ -34,7 +34,7 @@ docker compose exec -T postgres psql -U postgres -d gateway -v ON_ERROR_STOP=1 -
 - [Gateway.DataAccess](backend/src/Gateway.DataAccess) содержит сущности, конфигурации EF Core, контекст и миграции. В первой миграции есть `users`, `settings` и `access_gate`. Удалённая учётная запись освобождает логин. Главного администратора нельзя заблокировать или понизить в роли.
 - [Gateway.Api](backend/src/Gateway.Api) регистрирует сервисы, обслуживает HTTP и выполняет отдельную команду `--seed-settings`. Настройки подключения задаются секцией [Database](backend/src/Gateway.Api/appsettings.example.json) или переменными `Database__*`.
 - [Скрипт PostgreSQL](database/00_backend_bootstrap.sql) создаёт роли, пустую схему и права при первом запуске тома. Таблицы создаёт EF от имени `gateway_backend_owner`. API подключается как `gateway_backend`. Реквизиты миграции передаются отдельно через `GATEWAY_MIGRATION_USER` и `GATEWAY_MIGRATION_PASSWORD`.
-- [Gateway.Tests](backend/tests/Gateway.Tests) запускает отдельную PostgreSQL в Docker. Тесты не меняют базу разработки.
+- [Gateway.Tests](backend/tests/Gateway.Tests) запускает изолированные PostgreSQL и Redis в Docker. Тесты не меняют базу разработки.
 
 ```powershell
 dotnet build backend/Gateway.slnx
@@ -48,4 +48,4 @@ dotnet ef migrations script @ef
 
 ## Следующий этап
 
-Для входа ещё нужны таблица сессий, создание первого администратора и методы авторизации. [Контракт для React и API](docs/sprint-1.md) описывает ожидаемые запросы и ответы.
+Для входа ещё нужны создание первого администратора и методы авторизации. [Генерация и квоты](docs/generation.md) описывает реализованные операции, настройки и зависимости сервисов. [Контракт для React и API](docs/sprint-1.md) описывает ожидаемые запросы и ответы.

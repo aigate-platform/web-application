@@ -45,6 +45,198 @@ namespace Gateway.DataAccess.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Gateway.DataAccess.Entities.Chat", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("deleted_by");
+
+                    b.Property<Guid?>("PersonalOwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("personal_owner_id");
+
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<DateTime?>("PurgeAfter")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("purge_after");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("Id")
+                        .HasName("pk_chats");
+
+                    b.HasIndex("CreatedBy")
+                        .HasDatabaseName("ix_chats_created_by");
+
+                    b.HasIndex("DeletedBy")
+                        .HasDatabaseName("ix_chats_deleted_by");
+
+                    b.HasIndex("PurgeAfter")
+                        .HasDatabaseName("chats_purge_idx")
+                        .HasFilter("deleted_at IS NOT NULL");
+
+                    b.HasIndex("PersonalOwnerId", "UpdatedAt", "Id")
+                        .IsDescending(false, true, false)
+                        .HasDatabaseName("chats_personal_idx")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.HasIndex("ProjectId", "UpdatedAt", "Id")
+                        .IsDescending(false, true, false)
+                        .HasDatabaseName("chats_project_idx")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.ToTable("chats", "backend", t =>
+                        {
+                            t.HasCheckConstraint("chats_check_1", "(project_id IS NULL) <> (personal_owner_id IS NULL)");
+
+                            t.HasCheckConstraint("chats_check_2", "(deleted_at IS NULL AND purge_after IS NULL AND deleted_by IS NULL) OR (deleted_at IS NOT NULL AND purge_after >= deleted_at AND purge_after IS NOT NULL AND deleted_by IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.DlpCheck", b =>
+                {
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<string>("CheckId")
+                        .HasColumnType("text")
+                        .HasColumnName("check_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("EntityCounts")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("entity_counts")
+                        .HasDefaultValueSql("'{}'");
+
+                    b.Property<string>("ErrorCode")
+                        .HasColumnType("text")
+                        .HasColumnName("error_code");
+
+                    b.Property<byte[]>("EventFingerprint")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("event_fingerprint");
+
+                    b.Property<Guid>("ModelId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("model_id");
+
+                    b.Property<string>("PayloadSha256")
+                        .HasColumnType("text")
+                        .HasColumnName("payload_sha256");
+
+                    b.Property<long>("ReplacementCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("replacement_count")
+                        .HasDefaultValueSql("0");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.PrimitiveCollection<string[]>("TriggeredRuleIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("triggered_rule_ids")
+                        .HasDefaultValueSql("'{}'");
+
+                    b.HasKey("RequestId", "CheckId")
+                        .HasName("pk_dlp_checks");
+
+                    b.HasIndex("ModelId")
+                        .HasDatabaseName("ix_dlp_checks_model_id");
+
+                    b.ToTable("dlp_checks", "backend", t =>
+                        {
+                            t.HasCheckConstraint("dlp_checks_check_1", "status IN ('done','failed')");
+
+                            t.HasCheckConstraint("dlp_checks_check_2", "payload_sha256 ~ '^[0-9a-f]{64}$'");
+
+                            t.HasCheckConstraint("dlp_checks_check_3", "replacement_count >= 0");
+
+                            t.HasCheckConstraint("dlp_checks_check_4", "status <> 'done' OR payload_sha256 IS NOT NULL");
+
+                            t.HasCheckConstraint("dlp_checks_check_5", "status <> 'failed' OR error_code IS NOT NULL");
+                        });
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.FileAccessRevocation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid?>("ChatId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("chat_id");
+
+                    b.Property<Guid>("FileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("file_id");
+
+                    b.Property<DateTime>("RevokedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("Id")
+                        .HasName("pk_file_access_revocations");
+
+                    b.HasIndex("FileId", "ChatId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_file_access_revocations_file_id_chat_id");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("FileId", "ChatId"), false);
+
+                    b.ToTable("file_access_revocations", "backend");
+                });
+
             modelBuilder.Entity("Gateway.DataAccess.Entities.GatewaySettings", b =>
                 {
                     b.Property<bool>("Singleton")
@@ -143,6 +335,950 @@ namespace Gateway.DataAccess.Migrations
                             t.HasCheckConstraint("settings_singleton_check", "singleton");
 
                             t.HasCheckConstraint("settings_version_check", "config_version > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.GenerationRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ChatId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("chat_id");
+
+                    b.Property<DateTime>("DeadlineAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deadline_at");
+
+                    b.Property<string>("Delivery")
+                        .HasColumnType("text")
+                        .HasColumnName("delivery");
+
+                    b.Property<DateTime?>("DispatchAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("dispatch_at");
+
+                    b.Property<string>("DispatchCheckId")
+                        .HasColumnType("text")
+                        .HasColumnName("dispatch_check_id");
+
+                    b.Property<Guid?>("DispatchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dispatch_id");
+
+                    b.Property<string>("ErrorCode")
+                        .HasColumnType("text")
+                        .HasColumnName("error_code");
+
+                    b.Property<Guid?>("ExecutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("execution_id");
+
+                    b.Property<byte[]>("FinalizeFingerprint")
+                        .HasColumnType("bytea")
+                        .HasColumnName("finalize_fingerprint");
+
+                    b.Property<string>("ProcessingConfig")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("processing_config");
+
+                    b.Property<Guid?>("SelectedModelId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("selected_model_id");
+
+                    b.PrimitiveCollection<Guid[]>("SelectedSkillIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("selected_skill_ids")
+                        .HasDefaultValueSql("'{}'");
+
+                    b.Property<string>("SelectionMode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("selection_mode");
+
+                    b.Property<string>("Stage")
+                        .HasColumnType("text")
+                        .HasColumnName("stage");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Warnings")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("warnings")
+                        .HasDefaultValueSql("'[]'");
+
+                    b.Property<string>("WorkerId")
+                        .HasColumnType("text")
+                        .HasColumnName("worker_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_requests");
+
+                    b.HasAlternateKey("Id", "ChatId")
+                        .HasName("ak_requests_id_chat_id");
+
+                    b.HasIndex("ChatId")
+                        .HasDatabaseName("requests_chat_idx");
+
+                    b.HasIndex("DeadlineAt")
+                        .HasDatabaseName("requests_deadline_idx")
+                        .HasFilter("status IN ('queued','processing')");
+
+                    b.HasIndex("DispatchId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_requests_dispatch_id");
+
+                    b.HasIndex("ExecutionId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_requests_execution_id");
+
+                    b.HasIndex("SelectedModelId")
+                        .HasDatabaseName("ix_requests_selected_model_id");
+
+                    b.HasIndex(new[] { "ChatId" }, "requests_one_active_chat")
+                        .IsUnique()
+                        .HasDatabaseName("requests_one_active_chat")
+                        .HasFilter("status IN ('queued','processing')");
+
+                    b.ToTable("requests", "backend", t =>
+                        {
+                            t.HasCheckConstraint("requests_check_1", "status IN ('queued','processing','completed','failed')");
+
+                            t.HasCheckConstraint("requests_check_10", "status <> 'failed' OR error_code IS NOT NULL");
+
+                            t.HasCheckConstraint("requests_check_2", "stage IN ('preparing','extracting','retrieving','compressing','masking','checking_quota','generating','restoring')");
+
+                            t.HasCheckConstraint("requests_check_3", "selection_mode IN ('auto','manual')");
+
+                            t.HasCheckConstraint("requests_check_4", "delivery IN ('not_sent','attempted_unknown','provider_responded')");
+
+                            t.HasCheckConstraint("requests_check_5", "(selection_mode = 'manual') = (selected_model_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("requests_check_6", "(dispatch_id IS NULL) = (dispatch_at IS NULL)");
+
+                            t.HasCheckConstraint("requests_check_7", "(dispatch_id IS NULL) = (dispatch_check_id IS NULL)");
+
+                            t.HasCheckConstraint("requests_check_8", "delivery IS NULL OR dispatch_id IS NOT NULL");
+
+                            t.HasCheckConstraint("requests_check_9", "status <> 'completed' OR dispatch_id IS NOT NULL");
+                        });
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.Incident", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("ErrorCode")
+                        .HasColumnType("text")
+                        .HasColumnName("error_code");
+
+                    b.Property<string>("EventKey")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("event_key");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid?>("ModelId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("model_id");
+
+                    b.Property<long>("ReplacementCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("replacement_count")
+                        .HasDefaultValueSql("0");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.PrimitiveCollection<string[]>("RuleIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("rule_ids")
+                        .HasDefaultValueSql("'{}'");
+
+                    b.HasKey("Id")
+                        .HasName("pk_incidents");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_incidents_expires_at");
+
+                    b.HasIndex("ModelId")
+                        .HasDatabaseName("ix_incidents_model_id");
+
+                    b.HasIndex("RequestId")
+                        .IsUnique()
+                        .HasDatabaseName("incidents_one_detection")
+                        .HasFilter("kind = 'dlp_detection'");
+
+                    b.HasIndex("RuleIds")
+                        .HasDatabaseName("ix_incidents_rule_ids");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("RuleIds"), "gin");
+
+                    b.HasIndex("CreatedAt", "Id")
+                        .IsDescending(true, false)
+                        .HasDatabaseName("ix_incidents_created_at_id");
+
+                    b.HasIndex("ActorId", "ModelId", "CreatedAt")
+                        .IsDescending(false, false, true)
+                        .HasDatabaseName("ix_incidents_actor_id_model_id_created_at");
+
+                    b.HasIndex("RequestId", "Kind", "EventKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_incidents_request_id_kind_event_key");
+
+                    b.ToTable("incidents", "backend", t =>
+                        {
+                            t.HasCheckConstraint("incidents_kind_check", "kind IN ('dlp_detection','technical_error')");
+
+                            t.HasCheckConstraint("incidents_replacements_check", "replacement_count >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.Message", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid?>("AuthorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_id");
+
+                    b.Property<string>("AuthorLabel")
+                        .HasColumnType("text")
+                        .HasColumnName("author_label");
+
+                    b.Property<Guid>("ChatId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("chat_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTime?>("IndexDeadlineAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("index_deadline_at");
+
+                    b.Property<string>("IndexErrorCode")
+                        .HasColumnType("text")
+                        .HasColumnName("index_error_code");
+
+                    b.Property<Guid?>("IndexJobId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("index_job_id");
+
+                    b.Property<string>("IndexStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasColumnName("index_status")
+                        .HasDefaultValueSql("'not_started'");
+
+                    b.Property<Guid?>("ModelId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("model_id");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("role");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasColumnName("version")
+                        .HasDefaultValueSql("'v1'");
+
+                    b.HasKey("Id")
+                        .HasName("pk_messages");
+
+                    b.HasIndex("AuthorId")
+                        .HasDatabaseName("ix_messages_author_id");
+
+                    b.HasIndex("IndexDeadlineAt")
+                        .HasDatabaseName("messages_index_deadline_idx")
+                        .HasFilter("index_status IN ('queued','processing')");
+
+                    b.HasIndex("IndexJobId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_messages_index_job_id");
+
+                    b.HasIndex("ModelId")
+                        .HasDatabaseName("ix_messages_model_id");
+
+                    b.HasIndex("RequestId", "ChatId")
+                        .HasDatabaseName("ix_messages_request_id_chat_id");
+
+                    b.HasIndex("RequestId", "Role")
+                        .IsUnique()
+                        .HasDatabaseName("ix_messages_request_id_role");
+
+                    b.HasIndex("ChatId", "CreatedAt", "Id")
+                        .HasDatabaseName("messages_history_idx");
+
+                    b.ToTable("messages", "backend", t =>
+                        {
+                            t.HasCheckConstraint("messages_check_1", "role IN ('user','assistant')");
+
+                            t.HasCheckConstraint("messages_check_2", "index_status IN ('not_started','queued','processing','indexed','failed')");
+
+                            t.HasCheckConstraint("messages_check_3", "(role = 'user' AND author_id IS NOT NULL AND author_label IS NOT NULL AND model_id IS NULL) OR (role = 'assistant' AND author_id IS NULL AND model_id IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.Model", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<byte[]>("ApiKeyCiphertext")
+                        .HasColumnType("bytea")
+                        .HasColumnName("api_key_ciphertext");
+
+                    b.Property<string>("ApiKeyKeyVersion")
+                        .HasColumnType("text")
+                        .HasColumnName("api_key_key_version");
+
+                    b.Property<DateTime?>("AvailabilityCheckedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("availability_checked_at");
+
+                    b.Property<bool>("Available")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasColumnName("available")
+                        .HasDefaultValueSql("false");
+
+                    b.Property<string>("BaseUrl")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("base_url");
+
+                    b.Property<long>("ConfigVersion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("config_version")
+                        .HasDefaultValueSql("1");
+
+                    b.Property<int>("ContextWindow")
+                        .HasColumnType("integer")
+                        .HasColumnName("context_window");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("DeploymentType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("deployment_type");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("display_name");
+
+                    b.Property<bool>("Enabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasColumnName("enabled")
+                        .HasDefaultValueSql("true");
+
+                    b.Property<string>("GenerationParameters")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("generation_parameters")
+                        .HasDefaultValueSql("'{}'");
+
+                    b.Property<int>("MaxInputTokens")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_input_tokens");
+
+                    b.Property<int>("MaxOutputTokens")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_output_tokens");
+
+                    b.Property<decimal>("PriceRubPerToken")
+                        .HasPrecision(15, 8)
+                        .HasColumnType("numeric(15,8)")
+                        .HasColumnName("price_rub_per_token");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("provider");
+
+                    b.Property<string>("ProviderModelId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("provider_model_id");
+
+                    b.Property<string>("TokenizerProfile")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("tokenizer_profile");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("Id")
+                        .HasName("pk_models");
+
+                    b.ToTable("models", "backend", t =>
+                        {
+                            t.HasCheckConstraint("models_check_1", "char_length(btrim(provider)) BETWEEN 1 AND 128");
+
+                            t.HasCheckConstraint("models_check_10", "(api_key_ciphertext IS NULL) = (api_key_key_version IS NULL)");
+
+                            t.HasCheckConstraint("models_check_11", "deployment_type = 'local' OR api_key_ciphertext IS NOT NULL");
+
+                            t.HasCheckConstraint("models_check_12", "max_input_tokens <= context_window AND max_output_tokens <= context_window");
+
+                            t.HasCheckConstraint("models_check_2", "deployment_type IN ('external','local')");
+
+                            t.HasCheckConstraint("models_check_3", "char_length(btrim(tokenizer_profile)) BETWEEN 1 AND 128");
+
+                            t.HasCheckConstraint("models_check_4", "context_window > 0");
+
+                            t.HasCheckConstraint("models_check_5", "max_input_tokens > 0");
+
+                            t.HasCheckConstraint("models_check_6", "max_output_tokens > 0");
+
+                            t.HasCheckConstraint("models_check_7", "price_rub_per_token >= 0 AND price_rub_per_token <= 1000000");
+
+                            t.HasCheckConstraint("models_check_8", "jsonb_typeof(generation_parameters) = 'object'");
+
+                            t.HasCheckConstraint("models_check_9", "config_version > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.Project", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("deleted_by");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("Id")
+                        .HasName("pk_projects");
+
+                    b.HasIndex("DeletedBy")
+                        .HasDatabaseName("ix_projects_deleted_by");
+
+                    b.HasIndex("OwnerId")
+                        .HasDatabaseName("projects_owner_idx")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.ToTable("projects", "backend", t =>
+                        {
+                            t.HasCheckConstraint("projects_check_1", "deleted_at IS NULL OR deleted_by IS NOT NULL");
+                        });
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.ProjectMember", b =>
+                {
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTime>("JoinedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("joined_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("role");
+
+                    b.HasKey("ProjectId", "UserId")
+                        .HasName("pk_project_members");
+
+                    b.HasIndex("UserId", "ProjectId")
+                        .HasDatabaseName("project_members_user_idx");
+
+                    b.ToTable("project_members", "backend", t =>
+                        {
+                            t.HasCheckConstraint("project_members_check_1", "role IN ('editor','viewer')");
+                        });
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.QuotaBucket", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTime>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<DateTime?>("LastResetAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_reset_at");
+
+                    b.Property<Guid>("ModelId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("model_id");
+
+                    b.Property<string>("Period")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("period");
+
+                    b.Property<long>("ReservedTokens")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("reserved_tokens")
+                        .HasDefaultValueSql("0");
+
+                    b.Property<DateTime>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<long>("UsedTokens")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("used_tokens")
+                        .HasDefaultValueSql("0");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_quota_buckets");
+
+                    b.HasIndex("UserId", "ModelId", "Period", "StartsAt")
+                        .IsUnique()
+                        .HasDatabaseName("ix_quota_buckets_user_id_model_id_period_starts_at");
+
+                    b.ToTable("quota_buckets", "backend", t =>
+                        {
+                            t.HasCheckConstraint("quota_buckets_check_1", "period IN ('hour','day','week')");
+
+                            t.HasCheckConstraint("quota_buckets_check_2", "used_tokens >= 0");
+
+                            t.HasCheckConstraint("quota_buckets_check_3", "reserved_tokens >= 0");
+
+                            t.HasCheckConstraint("quota_buckets_check_4", "ends_at > starts_at");
+                        });
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.QuotaLimit", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("ModelId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("model_id");
+
+                    b.Property<long>("DayLimit")
+                        .HasColumnType("bigint")
+                        .HasColumnName("day_limit");
+
+                    b.Property<long>("HourLimit")
+                        .HasColumnType("bigint")
+                        .HasColumnName("hour_limit");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<long>("WeekLimit")
+                        .HasColumnType("bigint")
+                        .HasColumnName("week_limit");
+
+                    b.HasKey("UserId", "ModelId")
+                        .HasName("pk_quota_limits");
+
+                    b.HasIndex("ModelId")
+                        .HasDatabaseName("ix_quota_limits_model_id");
+
+                    b.ToTable("quota_limits", "backend", t =>
+                        {
+                            t.HasCheckConstraint("quota_limits_check_1", "hour_limit >= 0");
+
+                            t.HasCheckConstraint("quota_limits_check_2", "day_limit >= 0");
+
+                            t.HasCheckConstraint("quota_limits_check_3", "week_limit >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.QuotaReservation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<long>("InputEstimate")
+                        .HasColumnType("bigint")
+                        .HasColumnName("input_estimate");
+
+                    b.Property<Guid>("ModelId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("model_id");
+
+                    b.Property<long>("OutputEstimate")
+                        .HasColumnType("bigint")
+                        .HasColumnName("output_estimate");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("state");
+
+                    b.HasKey("Id")
+                        .HasName("pk_quota_reservations");
+
+                    b.HasIndex("ModelId")
+                        .HasDatabaseName("ix_quota_reservations_model_id");
+
+                    b.HasIndex("RequestId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_quota_reservations_request_id");
+
+                    b.ToTable("quota_reservations", "backend", t =>
+                        {
+                            t.HasCheckConstraint("quota_reservations_check_1", "input_estimate >= 0");
+
+                            t.HasCheckConstraint("quota_reservations_check_2", "output_estimate >= 0");
+
+                            t.HasCheckConstraint("quota_reservations_check_3", "state IN ('active','settled','released')");
+
+                            t.HasCheckConstraint("quota_reservations_check_4", "(state = 'active') = (closed_at IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.QuotaReservationItem", b =>
+                {
+                    b.Property<Guid>("ReservationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reservation_id");
+
+                    b.Property<Guid>("BucketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bucket_id");
+
+                    b.Property<long>("ReservedTokens")
+                        .HasColumnType("bigint")
+                        .HasColumnName("reserved_tokens");
+
+                    b.HasKey("ReservationId", "BucketId")
+                        .HasName("pk_quota_reservation_items");
+
+                    b.HasIndex("BucketId")
+                        .HasDatabaseName("quota_items_bucket_idx");
+
+                    b.ToTable("quota_reservation_items", "backend", t =>
+                        {
+                            t.HasCheckConstraint("quota_reservation_items_check_1", "reserved_tokens >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.RequestAccounting", b =>
+                {
+                    b.Property<Guid>("RequestId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTime>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("accepted_at");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<bool>("Attempted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasColumnName("attempted")
+                        .HasDefaultValueSql("false");
+
+                    b.Property<long>("ChargedTokens")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("charged_tokens")
+                        .HasDefaultValueSql("0");
+
+                    b.Property<DateTime?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<byte[]>("IdempotencyDigest")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("idempotency_digest");
+
+                    b.Property<long?>("InputTokens")
+                        .HasColumnType("bigint")
+                        .HasColumnName("input_tokens");
+
+                    b.Property<Guid?>("ModelId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("model_id");
+
+                    b.Property<long?>("OutputTokens")
+                        .HasColumnType("bigint")
+                        .HasColumnName("output_tokens");
+
+                    b.Property<byte[]>("PayloadFingerprint")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("payload_fingerprint");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<string>("UsageKind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasColumnName("usage_kind")
+                        .HasDefaultValueSql("'unknown'");
+
+                    b.HasKey("RequestId")
+                        .HasName("pk_request_accounting");
+
+                    b.HasIndex("ModelId")
+                        .HasDatabaseName("ix_request_accounting_model_id");
+
+                    b.HasIndex("AcceptedAt", "ModelId")
+                        .HasDatabaseName("accounting_time_idx");
+
+                    b.HasIndex("ActorId", "IdempotencyDigest")
+                        .IsUnique()
+                        .HasDatabaseName("ix_request_accounting_actor_id_idempotency_digest");
+
+                    b.HasIndex("ActorId", "AcceptedAt", "ModelId")
+                        .HasDatabaseName("accounting_user_time_idx");
+
+                    b.ToTable("request_accounting", "backend", t =>
+                        {
+                            t.HasCheckConstraint("request_accounting_check_1", "status IN ('queued','processing','completed','failed')");
+
+                            t.HasCheckConstraint("request_accounting_check_2", "usage_kind IN ('actual','estimated','unknown')");
+
+                            t.HasCheckConstraint("request_accounting_check_3", "input_tokens >= 0");
+
+                            t.HasCheckConstraint("request_accounting_check_4", "output_tokens >= 0");
+
+                            t.HasCheckConstraint("request_accounting_check_5", "charged_tokens >= 0");
+
+                            t.HasCheckConstraint("request_accounting_check_6", "(status IN ('completed','failed')) = (finished_at IS NOT NULL)");
+
+                            t.HasCheckConstraint("request_accounting_check_7", "usage_kind = 'unknown' OR (input_tokens IS NOT NULL AND output_tokens IS NOT NULL)");
+
+                            t.HasCheckConstraint("request_accounting_check_8", "status <> 'completed' OR (model_id IS NOT NULL AND usage_kind <> 'unknown' AND charged_tokens = input_tokens + output_tokens)");
+
+                            t.HasCheckConstraint("request_accounting_check_9", "status = 'completed' OR charged_tokens = 0");
+                        });
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.RequestFile", b =>
+                {
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<Guid>("FileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("file_id");
+
+                    b.Property<int>("Ordinal")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordinal");
+
+                    b.HasKey("RequestId", "FileId")
+                        .HasName("pk_request_files");
+
+                    b.HasIndex("FileId")
+                        .HasDatabaseName("request_files_file_idx");
+
+                    b.HasIndex("RequestId", "Ordinal")
+                        .IsUnique()
+                        .HasDatabaseName("ix_request_files_request_id_ordinal");
+
+                    b.ToTable("request_files", "backend", t =>
+                        {
+                            t.HasCheckConstraint("request_files_check_1", "ordinal >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.RequestSource", b =>
+                {
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<int>("Ordinal")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordinal");
+
+                    b.Property<Guid?>("ChatId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("chat_id");
+
+                    b.Property<string>("Locator")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("locator");
+
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_id");
+
+                    b.Property<string>("SourceKind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source_kind");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("version");
+
+                    b.HasKey("RequestId", "Ordinal")
+                        .HasName("pk_request_sources");
+
+                    b.HasIndex("SourceKind", "SourceId")
+                        .HasDatabaseName("request_sources_reverse_idx");
+
+                    b.ToTable("request_sources", "backend", t =>
+                        {
+                            t.HasCheckConstraint("request_sources_check_1", "ordinal >= 0");
+
+                            t.HasCheckConstraint("request_sources_check_2", "source_kind IN ('message','file')");
                         });
                 });
 
@@ -278,6 +1414,51 @@ namespace Gateway.DataAccess.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Gateway.DataAccess.Entities.Chat", b =>
+                {
+                    b.HasOne("Gateway.DataAccess.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_chats_users_created_by");
+
+                    b.HasOne("Gateway.DataAccess.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("DeletedBy")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_chats_users_deleted_by");
+
+                    b.HasOne("Gateway.DataAccess.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("PersonalOwnerId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_chats_users_personal_owner_id");
+
+                    b.HasOne("Gateway.DataAccess.Entities.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_chats_projects_project_id");
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.DlpCheck", b =>
+                {
+                    b.HasOne("Gateway.DataAccess.Entities.Model", null)
+                        .WithMany()
+                        .HasForeignKey("ModelId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_dlp_checks_models_model_id");
+
+                    b.HasOne("Gateway.DataAccess.Entities.GenerationRequest", null)
+                        .WithMany()
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_dlp_checks_requests_request_id");
+                });
+
             modelBuilder.Entity("Gateway.DataAccess.Entities.GatewaySettings", b =>
                 {
                     b.HasOne("Gateway.DataAccess.Entities.User", null)
@@ -285,6 +1466,205 @@ namespace Gateway.DataAccess.Migrations
                         .HasForeignKey("UpdatedBy")
                         .OnDelete(DeleteBehavior.NoAction)
                         .HasConstraintName("fk_settings_users_updated_by");
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.GenerationRequest", b =>
+                {
+                    b.HasOne("Gateway.DataAccess.Entities.Chat", null)
+                        .WithMany()
+                        .HasForeignKey("ChatId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_requests_chats_chat_id");
+
+                    b.HasOne("Gateway.DataAccess.Entities.RequestAccounting", null)
+                        .WithMany()
+                        .HasForeignKey("Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_requests_request_accounting_id");
+
+                    b.HasOne("Gateway.DataAccess.Entities.Model", null)
+                        .WithMany()
+                        .HasForeignKey("SelectedModelId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_requests_models_selected_model_id");
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.Incident", b =>
+                {
+                    b.HasOne("Gateway.DataAccess.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_incidents_users_actor_id");
+
+                    b.HasOne("Gateway.DataAccess.Entities.Model", null)
+                        .WithMany()
+                        .HasForeignKey("ModelId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_incidents_models_model_id");
+
+                    b.HasOne("Gateway.DataAccess.Entities.GenerationRequest", null)
+                        .WithMany()
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_incidents_requests_request_id");
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.Message", b =>
+                {
+                    b.HasOne("Gateway.DataAccess.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_messages_users_author_id");
+
+                    b.HasOne("Gateway.DataAccess.Entities.Model", null)
+                        .WithMany()
+                        .HasForeignKey("ModelId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_messages_models_model_id");
+
+                    b.HasOne("Gateway.DataAccess.Entities.GenerationRequest", null)
+                        .WithMany()
+                        .HasForeignKey("RequestId", "ChatId")
+                        .HasPrincipalKey("Id", "ChatId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_messages_requests_request_id_chat_id");
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.Project", b =>
+                {
+                    b.HasOne("Gateway.DataAccess.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("DeletedBy")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_projects_users_deleted_by");
+
+                    b.HasOne("Gateway.DataAccess.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_projects_users_owner_id");
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.ProjectMember", b =>
+                {
+                    b.HasOne("Gateway.DataAccess.Entities.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_members_projects_project_id");
+
+                    b.HasOne("Gateway.DataAccess.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_members_users_user_id");
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.QuotaBucket", b =>
+                {
+                    b.HasOne("Gateway.DataAccess.Entities.QuotaLimit", null)
+                        .WithMany()
+                        .HasForeignKey("UserId", "ModelId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_quota_buckets_quota_limits_user_id_model_id");
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.QuotaLimit", b =>
+                {
+                    b.HasOne("Gateway.DataAccess.Entities.Model", null)
+                        .WithMany()
+                        .HasForeignKey("ModelId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_quota_limits_models_model_id");
+
+                    b.HasOne("Gateway.DataAccess.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_quota_limits_users_user_id");
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.QuotaReservation", b =>
+                {
+                    b.HasOne("Gateway.DataAccess.Entities.Model", null)
+                        .WithMany()
+                        .HasForeignKey("ModelId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_quota_reservations_models_model_id");
+
+                    b.HasOne("Gateway.DataAccess.Entities.RequestAccounting", null)
+                        .WithMany()
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_quota_reservations_request_accounting_request_id");
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.QuotaReservationItem", b =>
+                {
+                    b.HasOne("Gateway.DataAccess.Entities.QuotaBucket", null)
+                        .WithMany()
+                        .HasForeignKey("BucketId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_quota_reservation_items_quota_buckets_bucket_id");
+
+                    b.HasOne("Gateway.DataAccess.Entities.QuotaReservation", null)
+                        .WithMany()
+                        .HasForeignKey("ReservationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_quota_reservation_items_quota_reservations_reservation_id");
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.RequestAccounting", b =>
+                {
+                    b.HasOne("Gateway.DataAccess.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_request_accounting_users_actor_id");
+
+                    b.HasOne("Gateway.DataAccess.Entities.Model", null)
+                        .WithMany()
+                        .HasForeignKey("ModelId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_request_accounting_models_model_id");
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.RequestFile", b =>
+                {
+                    b.HasOne("Gateway.DataAccess.Entities.GenerationRequest", null)
+                        .WithMany()
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_request_files_requests_request_id");
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.RequestSource", b =>
+                {
+                    b.HasOne("Gateway.DataAccess.Entities.GenerationRequest", null)
+                        .WithMany()
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_request_sources_requests_request_id");
                 });
 
             modelBuilder.Entity("Gateway.DataAccess.Entities.Session", b =>

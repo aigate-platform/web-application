@@ -7,9 +7,21 @@ try {
     if (-not (Test-Path -LiteralPath .env)) {
         Copy-Item -LiteralPath .env.example -Destination .env
     }
+    [void][IO.Directory]::CreateDirectory((Join-Path $PSScriptRoot '.secrets/dev'))
+    foreach ($key in 'session', 'backend') {
+        $path = Join-Path $PSScriptRoot ".secrets/dev/$key"
+        if (-not (Test-Path -LiteralPath $path)) {
+            $stream = [IO.File]::Open($path, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
+            try { $stream.Write([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)) }
+            finally { $stream.Dispose() }
+        }
+        if ((Get-Item -LiteralPath $path).Length -ne 32) { throw "Invalid local key file $path" }
+    }
     dotnet tool restore
     dotnet build backend/src/Gateway.Api/Gateway.Api.csproj
-    docker compose up -d --wait postgres
+    docker compose up -d --wait postgres redis
+    $group = docker compose exec -T redis redis-cli XGROUP CREATE jobs:generation routing-workers 0 MKSTREAM
+    if ($group -ne 'OK' -and $group -notmatch '^BUSYGROUP') { throw "Cannot initialize Q1 group" }
     $postgres = (docker compose config --format json | ConvertFrom-Json).services.postgres.environment
     $address = docker compose port postgres 5432
     if ($address -notmatch '^127\.0\.0\.1:(\d+)$') { throw "Unexpected PostgreSQL address: $address" }

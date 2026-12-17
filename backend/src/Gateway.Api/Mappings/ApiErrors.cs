@@ -25,6 +25,9 @@ public static class ApiErrors
         ServiceError.CsrfInvalid => new(403, "CSRF_INVALID", "Обновите страницу и повторите действие."),
         ServiceError.NotFound => FromStatus(404),
         ServiceError.StateConflict => FromStatus(409),
+        ServiceError.ChatBusy => new(409, "CHAT_BUSY", "В чате уже выполняется запрос."),
+        ServiceError.IdempotencyConflict => new(409, "IDEMPOTENCY_CONFLICT", "Ключ уже использован для другого запроса."),
+        ServiceError.DependencyUnavailable => FromStatus(503),
         ServiceError.ValidationError => FromStatus(422),
         _ => throw new ArgumentOutOfRangeException(nameof(error))
     };

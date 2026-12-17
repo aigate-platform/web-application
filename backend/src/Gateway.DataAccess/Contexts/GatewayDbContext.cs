@@ -10,6 +10,22 @@ public sealed class GatewayDbContext(DbContextOptions<GatewayDbContext> options)
     public DbSet<User> Users => Set<User>();
     public DbSet<Session> Sessions => Set<Session>();
     public DbSet<GatewaySettings> GatewaySettings => Set<GatewaySettings>();
+    public DbSet<Project> Projects => Set<Project>();
+    public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
+    public DbSet<Chat> Chats => Set<Chat>();
+    public DbSet<Model> Models => Set<Model>();
+    public DbSet<RequestAccounting> RequestAccounting => Set<RequestAccounting>();
+    public DbSet<GenerationRequest> Requests => Set<GenerationRequest>();
+    public DbSet<Message> Messages => Set<Message>();
+    public DbSet<FileAccessRevocation> FileAccessRevocations => Set<FileAccessRevocation>();
+    public DbSet<RequestFile> RequestFiles => Set<RequestFile>();
+    public DbSet<RequestSource> RequestSources => Set<RequestSource>();
+    public DbSet<QuotaLimit> QuotaLimits => Set<QuotaLimit>();
+    public DbSet<QuotaBucket> QuotaBuckets => Set<QuotaBucket>();
+    public DbSet<QuotaReservation> QuotaReservations => Set<QuotaReservation>();
+    public DbSet<QuotaReservationItem> QuotaReservationItems => Set<QuotaReservationItem>();
+    public DbSet<Incident> Incidents => Set<Incident>();
+    public DbSet<DlpCheck> DlpChecks => Set<DlpCheck>();
     public DbSet<AccessGate> AccessGates => Set<AccessGate>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
