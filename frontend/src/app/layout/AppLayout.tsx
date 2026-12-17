@@ -1,14 +1,15 @@
 import { useState, type ReactNode } from 'react'
-import { Button, Layout, Menu, theme } from 'antd'
-import { MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons'
-import { Link, Outlet, useLocation } from 'react-router'
-import type { Section } from '../router/navigation'
+import { Button, Dropdown, Layout, Menu, theme } from 'antd'
+import { DownOutlined, MenuFoldOutlined, MenuUnfoldOutlined, SwapOutlined } from '@ant-design/icons'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router'
+import type { Cabinet } from '../router/navigation'
 import { sidebar } from '../theme/theme'
 import { UserMenu, type UserInfo } from './UserMenu'
 import styles from './AppLayout.module.css'
 
 interface LayoutProps {
-  sections: Section[]
+  cabinet: Cabinet
+  cabinets: Cabinet[]
   user: UserInfo
   sectionPanel?: ReactNode
   notifications?: ReactNode
@@ -16,8 +17,10 @@ interface LayoutProps {
 }
 
 export function AppLayout({
-  sections, user, sectionPanel, notifications, headerExtra,
+  cabinet, cabinets, user, sectionPanel, notifications, headerExtra,
 }: LayoutProps) {
+  const { sections } = cabinet
+  const navigate = useNavigate()
   const [collapsed, setCollapsed] = useState(false)
   const { token } = theme.useToken()
   const path = useLocation().pathname.replace(/\/$/, '')
@@ -36,6 +39,29 @@ export function AppLayout({
             onClick={() => setCollapsed(!collapsed)}
           />
         </div>
+        {cabinets.length > 1 && (
+          <div className={styles.switcher}>
+            <Dropdown trigger={['click']} menu={{
+              selectable: true,
+              selectedKeys: [cabinet.home],
+              items: cabinets.map(item => ({ key: item.home, label: <span>{item.title}</span> })),
+              onClick: ({ key }) => {
+                if (key !== cabinet.home) void navigate(key)
+              },
+            }}>
+              <Button
+                block={!collapsed}
+                className={collapsed ? undefined : styles.switchButton}
+                aria-label={`Сменить кабинет: ${cabinet.title}`}
+                title={cabinet.title}
+                icon={collapsed ? <SwapOutlined /> : undefined}
+              >
+                {!collapsed && <span className={styles.switchLabel}>{cabinet.title}</span>}
+                {!collapsed && <DownOutlined />}
+              </Button>
+            </Dropdown>
+          </div>
+        )}
         <nav aria-label="Основная навигация">
           <Menu
             mode="inline"

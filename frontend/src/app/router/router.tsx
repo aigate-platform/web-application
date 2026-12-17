@@ -5,9 +5,8 @@ import { ChangePasswordPage } from '../../features/auth/pages/ChangePasswordPage
 import { LoginPage } from '../../features/auth/pages/LoginPage'
 import { useAuth } from '../../features/auth/model/AuthProvider'
 import { AppLayout } from '../layout/AppLayout'
-import { administration, workspace } from './navigation'
+import { activeCabinet, cabinets, sections } from './navigation'
 
-const sections = [...workspace, ...administration]
 const denied = <Result status="403" title="403" subTitle="Раздел недоступен" />
 const roles = { user: 'пользователь', moderator: 'модератор', administrator: 'администратор' }
 
@@ -36,8 +35,7 @@ function SessionGate() {
   if (state.status !== 'authenticated') return denied
   const admin = state.info.account.role === 'administrator'
   if (!path || path === '/login' || path === '/change-password') {
-    const allowed = admin ? sections : workspace
-    const next = allowed.find(section => section.path === target)?.path
+    const next = sections.find(section => section.path === target)?.path
     return <Navigate replace to={next ?? (admin ? '/admin/usage' : '/chats')} />
   }
   return <Outlet />
@@ -48,10 +46,11 @@ function Cabinet() {
   const path = useLocation().pathname
   if (state.status !== 'authenticated') return denied
   const { account } = state.info
-  const adminArea = path.startsWith('/admin/')
-  if (adminArea && account.role !== 'administrator') return denied
+  const cabinet = activeCabinet(account.role, path)
+  if (!cabinet) return denied
   return <AppLayout
-    sections={adminArea ? administration : workspace}
+    cabinet={cabinet}
+    cabinets={cabinets[account.role]}
     user={{ name: account.display_name, role: roles[account.role] }}
     headerExtra={import.meta.env.DEV && import.meta.env.MODE === 'mock' && <small>Локальный мок</small>}
   />
