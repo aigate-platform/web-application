@@ -1,7 +1,7 @@
 import type { ThemeConfig } from 'antd'
 
 const primary = '#822644'
-const navigation = '#E7DFEE'
+export const navigation = '#E7DFEE'
 const selected = '#F8F3FA'
 const surface = '#FFFDFF'
 

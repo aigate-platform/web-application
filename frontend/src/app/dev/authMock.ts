@@ -1,0 +1,66 @@
+import type { Session } from '../../features/auth/api/authApi'
+
+type Account = Session['account']
+const accounts: Record<string, Account['role']> = {
+  demo_user: 'user', demo_admin: 'administrator', demo_mod: 'moderator',
+  demo_first: 'user', demo_blocked: 'user',
+}
+
+export function createMock() {
+  let session: Session | undefined
+  let first = true
+  let password = 'First-Access-2026-01'
+  const error = (status: number, code: string) =>
+    Response.json({ code, message: 'Синтетический ответ', trace_id: 'mock' }, { status })
+  function issue(account: Account) {
+    session = {
+      account, csrf_token: crypto.randomUUID(),
+      expires_at: new Date(Date.now() + 604800000).toISOString(),
+    }
+    return Response.json(session)
+  }
+
+  return async (url: URL, init: RequestInit) => {
+    init.signal?.throwIfAborted()
+    const route = init.method + ' ' + url.pathname
+    const body = typeof init.body === 'string' ? JSON.parse(init.body) : {}
+    if (route === 'POST /api/v1/auth/login') {
+      const login = body.login
+      const role = accounts[login]
+      if (!role || !Object.hasOwn(accounts, login) ||
+          body.password !== (login === 'demo_first' ? password : 'Demo-Access-2026')) {
+        return error(401, 'INVALID_CREDENTIALS')
+      }
+      if (login === 'demo_blocked') return error(403, 'FORBIDDEN')
+      return issue({
+        login, role, user_id: login, display_name: {
+          user: 'Анна Орлова', administrator: 'Дмитрий Соколов', moderator: 'Мария Белова',
+        }[role],
+        is_primary_admin: false, status: 'active', blocked_at: null,
+        created_at: '2026-01-01T00:00:00Z', must_change_password: first && login === 'demo_first',
+      })
+    }
+    if (!['GET /api/v1/auth/me', 'POST /api/v1/auth/logout', 'POST /api/v1/auth/password'].includes(route)) {
+      throw new TypeError('Нет локального обработчика')
+    }
+    if (!session) return error(401, 'AUTH_REQUIRED')
+    if (Date.parse(session.expires_at) <= Date.now()) return error(401, 'SESSION_EXPIRED')
+    if (route === 'GET /api/v1/auth/me') return Response.json(session)
+    if (new Headers(init.headers).get('X-CSRF-Token') !== session.csrf_token) return error(403, 'CSRF_INVALID')
+    if (route === 'POST /api/v1/auth/logout') {
+      session = undefined
+      return new Response(null, { status: 204 })
+    }
+    if (route === 'POST /api/v1/auth/password' && session.account.login === 'demo_first') {
+      if (body.current_password !== password || [...body.new_password].length < 12) {
+        return error(422, 'VALIDATION_ERROR')
+      }
+      password = body.new_password
+      first = false
+      return issue({ ...session.account, must_change_password: false })
+    }
+    throw new TypeError('Нет локального обработчика')
+  }
+}
+
+export const mockFetch = createMock()

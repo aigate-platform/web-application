@@ -3,6 +3,12 @@ import { ApiError, isPublicError, isRecord, isSession } from './errors'
 import { routes } from './generated/routes'
 import type { Args, Method, Path, Result } from './types'
 
+// Capture the handler at dispatch so a previous session cannot invalidate a newer one.
+let onSessionError: ((error: ApiError) => void) | undefined
+export function setSessionErrorHandler(handler?: (error: ApiError) => void) {
+  onSessionError = handler
+}
+
 const defaultTimeoutMs = 30_000
 interface Rule {
   headers: readonly string[]
@@ -108,6 +114,7 @@ function method<M extends Method>(verb: M) {
       if (error instanceof ApiError) throw error
       invalid()
     }
+    const notify = onSessionError
     const controller = new AbortController()
     const cancel = () => controller.abort('aborted')
     const signal = options.signal
@@ -115,7 +122,10 @@ function method<M extends Method>(verb: M) {
     signal?.addEventListener('abort', cancel, { once: true })
     const timer = setTimeout(() => controller.abort('timeout'), timeout)
     try {
-      const response = await fetch(url, {
+      const transport = import.meta.env.DEV && import.meta.env.MODE === 'mock'
+        ? (await import('../app/dev/authMock')).mockFetch
+        : fetch
+      const response = await transport(url, {
         ...init, method, signal: controller.signal,
         mode: 'same-origin', credentials: 'same-origin', redirect: 'error', cache: 'no-store',
       })
@@ -124,7 +134,10 @@ function method<M extends Method>(verb: M) {
       if (controller.signal.aborted) {
         throw new ApiError(controller.signal.reason === 'timeout' ? 'timeout' : 'aborted')
       }
-      if (error instanceof ApiError) throw error
+      if (error instanceof ApiError) {
+        if (!path.startsWith('/auth/') && (error.status === 401 || error.status === 403)) notify?.(error)
+        throw error
+      }
       throw new ApiError(error instanceof SyntaxError ? 'invalid-response' : 'network')
     } finally {
       clearTimeout(timer)

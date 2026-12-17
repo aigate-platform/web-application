@@ -1,5 +1,6 @@
 import { Button, Dropdown, theme } from 'antd'
 import { LockOutlined, LogoutOutlined, MoreOutlined } from '@ant-design/icons'
+import { useAuth } from '../../features/auth/model/AuthProvider'
 import styles from './AppLayout.module.css'
 
 export interface UserInfo {
@@ -8,6 +9,7 @@ export interface UserInfo {
 }
 
 export function UserMenu({ user }: { user: UserInfo }) {
+  const { logout } = useAuth()
   const { token } = theme.useToken()
   return (
     <>
@@ -28,7 +30,7 @@ export function UserMenu({ user }: { user: UserInfo }) {
             { type: 'divider' },
             { key: 'password', icon: <LockOutlined />, label: 'Сменить пароль', disabled: true },
             { type: 'divider' },
-            { key: 'logout', icon: <LogoutOutlined />, label: 'Выйти', disabled: true },
+            { key: 'logout', icon: <LogoutOutlined />, label: 'Выйти', onClick: () => void logout() },
           ],
         }}
       >

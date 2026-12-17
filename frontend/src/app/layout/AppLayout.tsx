@@ -13,11 +13,10 @@ interface LayoutProps {
   sectionPanel?: ReactNode
   notifications?: ReactNode
   headerExtra?: ReactNode
-  linkSearch?: string
 }
 
 export function AppLayout({
-  sections, user, sectionPanel, notifications, headerExtra, linkSearch,
+  sections, user, sectionPanel, notifications, headerExtra,
 }: LayoutProps) {
   const [collapsed, setCollapsed] = useState(false)
   const { token } = theme.useToken()
@@ -46,7 +45,7 @@ export function AppLayout({
               key, title,
               className: title.length > 20 ? styles.longLabel : undefined,
               icon: <Icon />,
-              label: <Link to={{ pathname: key, search: linkSearch }}
+              label: <Link to={key}
                 aria-current={key === path ? 'page' : undefined}>{title}</Link>,
             }))}
           />
