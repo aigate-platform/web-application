@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/Gateway.Api/Gateway.Api.csproj" />
+  <Project Path="src/Gateway.DataAccess/Gateway.DataAccess.csproj" />
+  <Project Path="tests/Gateway.Tests/Gateway.Tests.csproj" />
+</Solution>

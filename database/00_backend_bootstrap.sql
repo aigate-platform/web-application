@@ -1,0 +1,12 @@
+\getenv local_backend_password GATEWAY_BACKEND_PASSWORD
+
+BEGIN;
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+
+CREATE ROLE gateway_backend_owner NOLOGIN;
+CREATE ROLE gateway_backend LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD :'local_backend_password';
+CREATE SCHEMA backend AUTHORIZATION gateway_backend_owner;
+GRANT USAGE ON SCHEMA backend TO gateway_backend;
+ALTER DEFAULT PRIVILEGES FOR ROLE gateway_backend_owner IN SCHEMA backend
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO gateway_backend;
+COMMIT;

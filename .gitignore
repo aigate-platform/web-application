@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+**/appsettings.*.local.json
+**/bin/
+**/obj/
+.vs/
+*.user
+**/TestResults/
