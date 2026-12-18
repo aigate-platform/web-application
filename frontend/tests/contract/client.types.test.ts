@@ -20,6 +20,14 @@ function contract() {
   api.get('/chats/{id}/messages')
   type Chat = components['schemas']['Chat']
   const params = { path: { id: 'test' } }
+  type FileInfo = components['schemas']['FileInfo']
+  expectTypeOf(api.get('/settings/client')).resolves.toEqualTypeOf<components['schemas']['ClientSettings']>()
+  expectTypeOf(api.post('/files', { body: { file: new Blob(), metadata: { chat_id: 'test' } } }))
+    .resolves.toEqualTypeOf<FileInfo>()
+  expectTypeOf(api.get('/files/{id}', { params })).resolves.toEqualTypeOf<FileInfo>()
+  expectTypeOf(api.get('/files/{id}/preview', { params })).resolves.toEqualTypeOf<string>()
+  // @ts-expect-error A binary upload must target an existing chat.
+  api.post('/files', { body: { file: new Blob(), metadata: {} } })
   const body = { title: 'Новый чат' }
   expectTypeOf(api.get('/chats/{id}', { params })).toEqualTypeOf<Promise<Chat>>()
   expectTypeOf(api.post('/chats', { body })).toEqualTypeOf<Promise<Chat>>()

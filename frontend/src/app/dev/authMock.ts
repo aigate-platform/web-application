@@ -1,4 +1,5 @@
 import { createChatsMock } from './chatsMock'
+import { createKnowledgeMock } from './knowledgeMock'
 import type { Session } from '../../features/auth/api/authApi'
 
 type Account = Session['account']
@@ -10,6 +11,7 @@ const accounts: Record<string, Account['role']> = {
 export function createMock() {
   let session: Session | undefined
   const chats = createChatsMock()
+  const knowledge = createKnowledgeMock()
   let first = true
   const passwords = new Map([['demo_first', 'First-Access-2026-01']])
   const passwordFor = (login: string) => passwords.get(login) ?? 'Demo-Access-2026'
@@ -43,13 +45,15 @@ export function createMock() {
         created_at: '2026-01-01T00:00:00Z', must_change_password: first && login === 'demo_first',
       })
     }
-    if (/^\/api\/v1\/(?:models|requests\/[^/]+|chats(?:\/[^/]+(?:\/messages)?)?)$/.test(url.pathname)) {
+    const knowledgePath = /^\/api\/v1\/(?:knowledge(?:\/[^/]+(?:\/download)?)?|admin\/knowledge(?:\/[^/]+)?)$/.test(url.pathname)
+    if (knowledgePath || route === 'GET /api/v1/projects' || /^\/api\/v1\/(?:settings\/client|files(?:\/[^/]+(?:\/(?:preview|download))?)?|models|requests\/[^/]+|chats(?:\/[^/]+(?:\/messages)?)?)$/.test(url.pathname)) {
       if (!session || Date.parse(session.expires_at) <= Date.now()) return error(401, 'AUTH_REQUIRED')
       if (session.account.must_change_password) return error(403, 'PASSWORD_CHANGE_REQUIRED')
       if (init.method !== 'GET' && new Headers(init.headers).get('X-CSRF-Token') !== session.csrf_token) {
         return error(403, 'CSRF_INVALID')
       }
-      return chats(session.account.user_id, url, init)
+      return knowledgePath ? knowledge(url, init, session.account.role === 'administrator') :
+        chats(session.account.user_id, url, init)
     }
     if (!['GET /api/v1/auth/me', 'POST /api/v1/auth/logout', 'POST /api/v1/auth/password'].includes(route)) {
       throw new TypeError('Нет локального обработчика')

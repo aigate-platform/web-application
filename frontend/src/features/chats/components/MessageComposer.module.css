@@ -14,11 +14,20 @@
 @supports not selector(::-webkit-scrollbar) {
   .composer textarea { scrollbar-width: thin; scrollbar-color: #bab3c3 transparent; }
 }
-.hint { color: #595169; font-size: 13px; padding: 2px 10px; }
+.hint { max-height: 12dvh; overflow-y: auto; overflow-wrap: anywhere; color: #595169; font-size: 13px; padding: 2px 10px; }
+.requestError { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; }
+.requestError button:global(.ant-btn-link) {
+  --ant-btn-color-base: #822644;
+  --ant-btn-color-hover: #822644;
+  --ant-btn-color-active: #822644;
+  padding-inline: 4px;
+}
+.requestError button:global(.ant-btn-link):is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+.requestError button:global(.ant-btn-link):focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 .option { max-width: 260px; overflow-wrap: anywhere; }
 .option small { display: block; color: inherit; opacity: .8; }
-.tools .model { min-width: 0; max-width: 46%; }
-.tools .model > span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .composer textarea:focus,
 .composer textarea:focus-visible {
   border: 0;
@@ -26,15 +35,42 @@
   box-shadow: none;
   background: transparent;
 }
-@container (max-width: 385px) {
-  .tools button:not(:last-child, .model) > span:not(:global(.ant-btn-icon), :global(.anticon)) { display: none; }
-  .tools .model { flex: 1; padding-inline: 4px; }
-}
 .composer:focus-within { box-shadow: 0 0 0 1px #822644; }
 @media (forced-colors: active) {
   .composer:focus-within { outline: 2px solid Highlight; }
 }
-.tools { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
-.tools button:disabled { color: #71677c; padding-inline: 9px; }
-.tools button:last-child { margin-left: auto; width: 36px; height: 36px; }
-.tools button:last-child:disabled { background: #e8dee9; }
+.tools {
+  display: flex;
+  align-items: center;
+  margin-top: 6px;
+  gap: 4px;
+}
+.tools > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+}
+.tools > button:not(:last-child) { color: #594f66; background: transparent; }
+.composer .tools > button:global(.ant-btn) :global(.anticon) { font-size: 19px; flex: none; }
+.composer .tools > button.model {
+  --ant-btn-border-width: 0px;
+  margin-left: auto;
+  width: auto;
+  min-width: 0;
+  max-width: 50%;
+  flex: 0 1 auto;
+  gap: 6px;
+  padding-inline: 8px;
+}
+.composer .tools > button.model :global(.anticon) { font-size: 12px; }
+.composer .tools > button:last-child :global(.anticon) { font-size: 16px; }
+.modelName { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tools > button:not(:last-child):not(:disabled):hover { background: #f2eaf5; color: #822644; }
+.tools > button:not(:disabled):is(:active, :global(.ant-dropdown-open)):not(:last-child) { color: #822644; }
+.composer .tools > button:disabled { color: #8b8096; }
+.tools > button:last-child:disabled { background: #e8dee9; }

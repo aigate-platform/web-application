@@ -11,7 +11,7 @@ export function ModelSelector({ catalog, choice, disabled, select, refresh }: {
   select: (model: Choice) => void
   refresh: () => void
 }) {
-  const title = !choice ? 'Выбрать модель' : choice.mode === 'auto' ? 'Авто' : modelName(catalog, choice.model_id)
+  const title = !choice ? 'Выбрать модель' : choice.mode === 'auto' ? 'Auto' : modelName(catalog, choice.model_id)
   const key = choice?.mode === 'auto' ? 'auto' : choice ? 'manual:' + choice.model_id : ''
   return <Dropdown trigger={['click']} placement="topLeft" disabled={disabled}
     onOpenChange={open => { if (open) refresh() }}
@@ -28,8 +28,8 @@ export function ModelSelector({ catalog, choice, disabled, select, refresh }: {
         onClick: () => select({ mode: 'manual', model_id: item.model_id }),
       })),
     ] }}>
-    <Button className={styles.model} disabled={disabled} type="text" title={title} aria-label={'Модель: ' + title}>
-      <span>{choice ? 'Модель: ' : ''}{title}</span> <DownOutlined />
+    <Button className={styles.model} disabled={disabled} type="text" title="Выбрать модель" aria-label={'Модель: ' + title}>
+      <span className={styles.modelName}>{title}</span> <DownOutlined />
     </Button>
   </Dropdown>
 }

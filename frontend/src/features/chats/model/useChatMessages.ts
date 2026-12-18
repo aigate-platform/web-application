@@ -1,7 +1,7 @@
 import { infiniteQueryOptions, useInfiniteQuery, type InfiniteData } from '@tanstack/react-query'
 import { ApiError } from '../../../api/errors'
 import { chatsApi, type Message, type RequestState } from '../api/chatsApi'
-import { orderedMessages } from '../lib/messageHistory'
+import { includePrompt, orderedMessages } from '../lib/messageHistory'
 import { historyKey } from './chatKeys'
 
 type History = InfiniteData<Awaited<ReturnType<typeof chatsApi.messages>>>
@@ -33,16 +33,28 @@ function retainHistory(previous: History | undefined, fresh: History): History {
   return { ...fresh, pages }
 }
 
-// Commit the completed answer before another POST can replace the active job.
-export function withAnswer(history: History | undefined, result: RequestState) {
+export function completedAnswer(result: RequestState) {
   const answer = result.answer
-  if (!history?.pages.length || result.status !== 'completed' || !answer ||
-      answer.chat_id !== result.chat_id || answer.request_id !== result.request_id) return history
+  if (result.status !== 'completed' || !answer ||
+      answer.chat_id !== result.chat_id || answer.request_id !== result.request_id) return
   const warnings = [...answer.warnings]
   for (const warning of result.warnings) {
     if (!warnings.some(w => w.code === warning.code && w.message === warning.message)) warnings.push(warning)
   }
-  const final = { ...answer, model_id: answer.model_id ?? result.model_id, warnings }
+  return { ...answer, model_id: answer.model_id ?? result.model_id, warnings }
+}
+
+export function withPrompt(history: History | undefined, prompt: Message) {
+  const page = history?.pages[0]
+  if (!page || orderedMessages(history.pages).some(row => row.message_id === prompt.message_id)) return history
+  const items = includePrompt(page.items, prompt)
+  return { ...history, pages: [{ ...page, items }, ...history.pages.slice(1)] }
+}
+
+// Commit the completed answer before another POST can replace the active job.
+export function withAnswer(history: History | undefined, result: RequestState) {
+  const final = completedAnswer(result)
+  if (!history?.pages.length || !final) return history
   const pages = [...history.pages]
   const page = pages[0]!
   const items = page.items.filter(row => row.message_id !== final.message_id)

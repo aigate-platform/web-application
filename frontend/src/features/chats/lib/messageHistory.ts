@@ -14,6 +14,13 @@ export function orderedMessages(pages: readonly { items: Message[] }[]) {
   return [...unique.values()]
 }
 
+export function includePrompt(messages: Message[], prompt: Message) {
+  if (messages.some(row => row.message_id === prompt.message_id)) return messages
+  const answer = messages.findIndex(row => row.role === 'assistant' && row.request_id === prompt.request_id)
+  if (answer < 0) return [...messages, prompt]
+  return [...messages.slice(0, answer), prompt, ...messages.slice(answer)]
+}
+
 export function sourceHref(href: string) {
   if (!/^\/(?!\/)/.test(href) || /[\\\u0000-\u001f]/.test(href)) return
   try {

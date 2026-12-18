@@ -1,12 +1,27 @@
 import { ExclamationCircleOutlined } from '@ant-design/icons'
+import { useEffect, useState } from 'react'
 import { Spin, theme } from 'antd'
 import { Link } from 'react-router'
 import { failureText, stages } from '../lib/generation'
 import type { Generation } from '../model/generationStore'
 import styles from './GenerationFeedback.module.css'
 
-export function GenerationFeedback({ job, repeat, edit, check }: {
+function GenerationProgress({ label, at }: { label: string, at: number }) {
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setVisible(true), Math.max(0, at - Date.now()))
+    return () => clearTimeout(timer)
+  }, [at])
+  if (!visible) return null
+  return <div className={styles.feedback} role="status">
+    <strong>ИИ Шлюз</strong>
+    <div><Spin size="small" /> {label}</div>
+  </div>
+}
+
+export function GenerationFeedback({ job, progress, repeat, edit, check }: {
   job: Generation
+  progress: boolean
   repeat?: () => void
   edit?: () => void
   check?: () => void
@@ -17,10 +32,8 @@ export function GenerationFeedback({ job, repeat, edit, check }: {
   const working = phase === 'tracking' || phase === 'posting'
   const label = job.offline ? 'Восстанавливаем связь…' :
     status && status !== 'completed' && status !== 'failed' ? stages[status] : 'Обработка запроса…'
-  if (working) return <div className={styles.feedback} role="status">
-    <strong>ИИ Шлюз</strong>
-    <div><Spin size="small" /> {label}</div>
-  </div>
+  if (working) return progress && job.progressAt !== undefined ?
+    <GenerationProgress label={label} at={job.progressAt} /> : null
 
   const unknown = phase === 'uncertain'
   const quota = error?.code === 'QUOTA_EXCEEDED'
@@ -32,7 +45,7 @@ export function GenerationFeedback({ job, repeat, edit, check }: {
       error && failureText(error)
   const editAction = edit && <button type="button" onClick={edit}>
     {quota || ['NO_ELIGIBLE_MODEL', 'MODEL_UNAVAILABLE', 'CONFIG_CHANGED'].includes(error?.code ?? '')
-      ? 'Изменить запрос или модель' : 'Изменить запрос'}
+      ? 'Изменить запрос или модель' : error?.code === 'FILE_EXTRACTION_FAILED' ? 'Изменить вложения' : 'Изменить запрос'}
   </button>
   const retryAction = repeat && <button type="button" onClick={repeat}>
     {unknown ? 'Проверить отправку' : 'Повторить отправку'}

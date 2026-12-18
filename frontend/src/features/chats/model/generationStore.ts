@@ -1,7 +1,9 @@
+import { createDrafts } from '../../files/model/attachmentDrafts'
+import { fileKey } from '../../files/api/filesApi'
 import type { QueryClient } from '@tanstack/react-query'
-import { messageOptions, withAnswer } from './useChatMessages'
+import { messageOptions, withAnswer, withPrompt } from './useChatMessages'
 import { ApiError } from '../../../api/errors'
-import { chatsApi, type Choice, type Failure, type RequestState, type Send } from '../api/chatsApi'
+import { chatsApi, type Choice, type Failure, type Message, type RequestState, type Send } from '../api/chatsApi'
 import { available, uncertain } from '../lib/generation'
 import { accessLost } from '../lib/messageHistory'
 import { detail, historyKey, lists, modelsKey, requestKey } from './chatKeys'
@@ -12,6 +14,8 @@ export interface Generation {
   attempt?: Attempt
   requestId?: string
   messageId?: string
+  prompt?: Message
+  progressAt?: number
   status?: RequestState['status']
   error?: Failure
   result?: RequestState
@@ -37,6 +41,8 @@ export function createGenerationStore(client: QueryClient, user: string) {
     listeners.forEach(fn => fn())
   }
 
+  const drafts = createDrafts(client, user, emit, stop)
+
   function put(id: string, job: Generation) {
     jobs.set(id, job)
     emit()
@@ -54,6 +60,7 @@ export function createGenerationStore(client: QueryClient, user: string) {
     posts.get(id)?.abort()
     posts.delete(id)
     client.removeQueries({ queryKey: requestKey(user, id) })
+    drafts.clear(id)
     choices.delete(id)
     put(id, { phase: 'denied' })
     void client.invalidateQueries({ queryKey: lists(user) })
@@ -83,10 +90,11 @@ export function createGenerationStore(client: QueryClient, user: string) {
       const next = { ...job, messageId: result.message_id, status: result.status, offline: false }
       if (result.status === 'completed' || result.status === 'failed') {
         finished.add(request)
+        void client.invalidateQueries({ queryKey: fileKey(user, id) })
         timers.delete(id)
         if (result.status === 'completed') {
           client.setQueryData(messageOptions(user, id).queryKey, history => withAnswer(history, result))
-          put(id, { phase: 'completed', result, requestId: request })
+          put(id, { phase: 'completed', result, requestId: request, prompt: job.prompt })
         } else {
           put(id, { ...next, phase: 'failed', error: result.error ?? { code: 'FAILED', message: '' } })
         }
@@ -109,7 +117,7 @@ export function createGenerationStore(client: QueryClient, user: string) {
     const current = jobs.get(id)
     if (!request || finished.has(request) || current?.phase === 'denied' ||
         (running(current) && current?.phase !== 'busy')) return
-    const job: Generation = { phase: 'tracking', requestId: request }
+    const job: Generation = { phase: 'tracking', requestId: request, progressAt: Date.now() + 350 }
     put(id, job)
     void poll(id, job)
   }
@@ -134,7 +142,15 @@ export function createGenerationStore(client: QueryClient, user: string) {
   }
 
   async function post(id: string, attempt: Attempt, technical = false) {
-    const job: Generation = { phase: 'posting', attempt }
+    const prompt: Message = {
+      message_id: attempt.key, request_id: attempt.key, chat_id: id, role: 'user',
+      text: attempt.body.text, created_at: new Date().toISOString(),
+      author: { user_id: user, display_name: '', deleted: false },
+      file_ids: attempt.body.file_ids, model_id: null, sources: [], warnings: [],
+    }
+    // Reconciliation may be confirming a prompt already present in history.
+    const job: Generation = { phase: 'posting', attempt, prompt: technical ? undefined : prompt,
+      progressAt: Date.parse(prompt.created_at) + 350 }
     const controller = new AbortController()
     posts.set(id, controller)
     put(id, job)
@@ -142,8 +158,12 @@ export function createGenerationStore(client: QueryClient, user: string) {
       const accepted = await chatsApi.send(id, attempt.body, attempt.key, controller.signal)
       if (jobs.get(id) !== job) return false
       if (accepted.chat_id !== id || !accepted.request_id || !accepted.message_id) throw new ApiError('invalid-response')
-      const next: Generation = { phase: 'tracking', attempt, requestId: accepted.request_id,
+      const confirmed = { ...prompt, message_id: accepted.message_id, request_id: accepted.request_id,
+        created_at: accepted.accepted_at }
+      const next: Generation = { ...job, phase: 'tracking', requestId: accepted.request_id, prompt: confirmed,
         messageId: accepted.message_id, status: accepted.status }
+      client.setQueryData(messageOptions(user, id).queryKey, history => withPrompt(history, confirmed))
+      drafts.accepted(id, attempt.body.file_ids, attempt.body.text)
       put(id, next)
       refresh(id)
       if (accepted.status === 'completed' || accepted.status === 'failed') void poll(id, next)
@@ -182,7 +202,11 @@ export function createGenerationStore(client: QueryClient, user: string) {
     snapshot: () => version,
     job: (id: string) => jobs.get(id),
     choice: (id: string) => choices.get(id),
-    choose, resume, stop, checkBusy,
+    moveChoice(target: string, choice: Choice) {
+      choices.delete('')
+      choose(target, choice)
+    },
+    drafts, choose, resume, stop, checkBusy,
     finished: (request: string) => finished.has(request),
     reset(id: string) {
       if (jobs.get(id)?.phase === 'denied') {
@@ -192,7 +216,7 @@ export function createGenerationStore(client: QueryClient, user: string) {
     },
     send(id: string, body: Send, writable: boolean) {
       const job = jobs.get(id)
-      if (!id || !writable || !body.text.trim() || running(job) || job?.phase === 'denied' ||
+      if (!id || !writable || body.file_ids.some(drafts.removed) || !body.text.trim() || running(job) || job?.phase === 'denied' ||
           !available(client.getQueryData(modelsKey(user)), body.model)) return Promise.resolve(false)
       return post(id, { key: crypto.randomUUID(), body: structuredClone(body) })
     },
@@ -202,6 +226,7 @@ export function createGenerationStore(client: QueryClient, user: string) {
       return post(id, job.attempt, true)
     },
     dispose() {
+      drafts.dispose()
       jobs.clear()
       choices.clear()
       finished.clear()

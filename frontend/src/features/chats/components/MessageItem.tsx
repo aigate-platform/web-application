@@ -1,3 +1,4 @@
+import { MessageAttachments } from '../../files/components/MessageAttachments'
 import { Alert } from 'antd'
 import { modelName } from '../lib/generation'
 import type { Catalog, Message } from '../api/chatsApi'
@@ -6,7 +7,7 @@ import { authorName } from '../lib/messageHistory'
 import { MessageSources } from './MessageSources'
 import styles from './MessageItem.module.css'
 
-export function MessageItem({ message, user, catalog }: { message: Message, user: string, catalog?: Catalog }) {
+export function MessageItem({ message, user, catalog, tracking }: { tracking?: boolean, message: Message, user: string, catalog?: Catalog }) {
   const assistant = message.role === 'assistant'
   return <article className={assistant ? styles.assistant : styles.user} data-message={message.message_id}>
     <header>
@@ -16,6 +17,8 @@ export function MessageItem({ message, user, catalog }: { message: Message, user
         {formatMessageTime(message.created_at)}
       </time>
     </header>
+    {!assistant && message.file_ids.length > 0 &&
+        <MessageAttachments user={user} chat={message.chat_id} ids={message.file_ids} tracking={!!tracking} />}
     <div className={styles.bubble}>
       <div className={styles.text}>{message.text}</div>
       <MessageSources sources={message.sources} />

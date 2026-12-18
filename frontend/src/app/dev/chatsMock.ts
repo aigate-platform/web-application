@@ -1,3 +1,4 @@
+import { filesMock } from './filesMock'
 import { generationMock } from './generationMock'
 import { seedMessages } from './chatMessages.fixtures'
 import type { Chat, Hit } from '../../features/chats/api/chatsApi'
@@ -15,7 +16,8 @@ function seed(user: string) {
     }
   })
   const messages = new Map(rows.map((chat, i) => [chat.chat_id, seedMessages(chat, user, i)]))
-  return { rows, messages, generation: generationMock(user, rows, messages) }
+  const files = filesMock(rows, user)
+  return { rows, messages, files, generation: generationMock(user, rows, messages, files) }
 }
 
 export function createChatsMock() {
@@ -23,6 +25,8 @@ export function createChatsMock() {
   return (user: string, url: URL, init: RequestInit) => {
     const data = users.get(user) ?? seed(user)
     users.set(user, data)
+    if (url.pathname === '/api/v1/projects' || url.pathname.startsWith('/api/v1/files') || url.pathname === '/api/v1/settings/client')
+      return data.files.handle(url, init)
     const response = data.generation(url, init)
     if (response) return response
     const { rows, messages } = data
@@ -75,7 +79,7 @@ export function createChatsMock() {
     const chat = rows[index]
     if (!chat) return error(404, 'NOT_FOUND')
     if (init.method === 'GET') return Response.json(chat)
-    if (chat.project_id !== null || !chat.can_write) return error(403, 'FORBIDDEN')
+    if (chat.project_id !== null) return error(403, 'FORBIDDEN')
     if (init.method === 'PATCH') {
       rows.splice(index, 1)
       rows.unshift({ ...chat, title, updated_at: now })
