@@ -1,5 +1,5 @@
 .user, .assistant { min-width: 0; overflow-wrap: anywhere; }
-.assistant { width: 100%; }
+.assistant { max-width: 100%; }
 .user { margin-left: auto; width: fit-content; max-width: 80%; }
 .user header, .assistant header {
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
@@ -8,10 +8,11 @@
 .user header { justify-content: flex-end; }
 .assistant strong, .user strong { font-weight: 600; color: #282231; font-size: 14px; }
 .bubble {
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; background: #fffdff; border-radius: 14px;
-  padding: 14px 18px; font-size: 15px; line-height: 1.6;
+  display: grid; grid-template-columns: minmax(0, 1fr); width: fit-content; max-width: 100%; box-sizing: border-box; gap: 7px; background: #fffdff; border-radius: 14px;
+  padding: 9px 14px; font-size: 15px; line-height: 1.6;
 }
-.user .bubble { background: #eadfea; border-radius: 16px; padding: 11px 16px; }
+.user > div:not(.bubble) { justify-content: flex-end; margin-bottom: 6px; }
+.user .bubble { margin-left: auto; background: #eadfea; border-radius: 16px; padding: 8px 13px; }
 .text { white-space: pre-wrap; }
 .sources { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; font-size: 13px; }
 .sources a { color: #822644; text-decoration: underline; text-underline-offset: 3px; }

@@ -1,4 +1,4 @@
-import { Alert, Button } from 'antd'
+import { LoadError } from '../../../app/components/LoadError'
 import { useEffect, useRef } from 'react'
 import { useChatGeneration } from '../model/ChatGenerationProvider'
 import { useChatMutations } from '../model/useChatMutations'
@@ -30,19 +30,19 @@ export function PersonalChatsPage({ chat, currentUserId }: {
     let created
     try {
       created = await create.mutateAsync()
-      if (!creating.current || !created.can_write) return ''
+      if (!created.can_write) return ''
+      if (creating.current) void navigate(chatPath(created.chat_id))
     } finally {
       creating.current = false
     }
-    void navigate(chatPath(created.chat_id))
     return created.chat_id
   }
   return <section className={styles.page} aria-label="Область чата">
-    {chat.isError ? <Alert type="error" showIcon
-      title={unavailable ? 'Чат недоступен' : 'Не удалось открыть чат'}
-      action={<Button onClick={() => { if (chatId) store.reset(chatId); void chat.refetch() }}>Повторить</Button>} />
+    {chat.isError ? <LoadError denied={unavailable} title={unavailable ? 'Чат недоступен' : 'Не удалось открыть чат'}
+      description={unavailable ? 'Чат удалён или у вас нет доступа к нему.' : undefined}
+      busy={chat.isFetching} retry={() => chat.refetch()} back={() => navigate('/chats')} />
       : <ChatConversation currentUserId={currentUserId} chatId={chatId} loadingChat={chat.isLoading}
-          createChat={createChat} activeRequestId={chat.data?.active_request_id}
+          onBack={() => navigate('/chats')} createChat={createChat} activeRequestId={chat.data?.active_request_id}
           canWrite={chat.data?.can_write ?? true} />}
   </section>
 }

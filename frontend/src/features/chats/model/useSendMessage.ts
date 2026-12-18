@@ -1,5 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
-import { App } from 'antd'
+import { useEffect, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { ApiError } from '../../../api/errors'
+import { filesApi } from '../../files/api/filesApi'
+import { inScope, validate } from '../../files/lib/files'
+import { skillsApi, type SkillChoice } from '../../skills/api/skillsApi'
+import { skillInfoKey } from '../../skills/model/useSkillCatalog'
 import { useChatGeneration } from './ChatGenerationProvider'
 import { useModels } from './useModels'
 import { running } from './generationStore'
@@ -13,47 +18,89 @@ export interface SendOptions {
   loadingChat?: boolean
   activeRequestId?: string | null
   createChat?: () => Promise<string>
-  fileIds?: Send['file_ids']
+  projectId?: string | null
   skillIds?: Send['skill_ids']
 }
 
 export function useSendMessage(props: SendOptions) {
   const { currentUserId, chatId, canWrite, loadingChat, activeRequestId, createChat } = props
   const store = useChatGeneration()
+  const client = useQueryClient()
   const models = useModels(currentUserId)
-  const { message } = App.useApp()
+  const drafts = store.drafts
   const id = chatId ?? ''
   const job = store.job(id)
-  const [initial, setInitial] = useState<Choice>()
-  const mounted = useRef(true)
+  const draft = drafts.get(id)
+  const [skillError, setSkillError] = useState('')
+  const skillIds = [...new Set(props.skillIds ?? draft.skills.map(skill => skill.skill_id))]
+  const unavailableSkill = skillIds.some(drafts.skillUnavailable)
+  const settings = useQuery({
+    queryKey: ['clientSettings', currentUserId],
+    queryFn: ({ signal }) => filesApi.settings(signal),
+    enabled: canWrite && !loadingChat, staleTime: 60_000, retry: false,
+  })
   useEffect(() => {
-    mounted.current = true
-    return () => { mounted.current = false }
-  }, [])
-  useEffect(() => {
+    if (id && !loadingChat && !canWrite && draft.pending) drafts.clear(id)
     if (id) store.resume(id, activeRequestId)
-  }, [store, id, activeRequestId])
-  const choice: Choice | undefined = (id ? store.choice(id) : initial) ??
+  }, [store, id, activeRequestId, loadingChat, canWrite, draft, drafts])
+  const choice: Choice | undefined = store.choice(id) ??
     (models.data?.auto_available ? { mode: 'auto' } : undefined)
-  const select = (value: Choice) => id ? store.choose(id, value) : setInitial(value)
-  const busy = running(job) || (!!activeRequestId && !store.finished(activeRequestId))
+  const select = (value: Choice) => store.choose(id, value)
+  const busy = !!draft.pending || running(job) || (!!activeRequestId && !store.finished(activeRequestId))
   const writable = canWrite && !loadingChat && job?.phase !== 'denied'
-  const ready = writable && !!(id || createChat) && !busy && !models.isError && available(models.data, choice)
+  const modelReady = writable && !!(id || createChat) && !busy && !models.isError && available(models.data, choice)
+  const limits = settings.isError ? undefined : settings.data
+  const filesError = limits && draft.items.length ?
+    validate(draft.items.flatMap(i => i.file ? [i.file] : []), draft.items.filter(i => i.info).length, limits) : undefined
+  const ready = modelReady && !filesError && !unavailableSkill && (!draft.items.length || (!!limits &&
+    draft.items.every(i => !i.error && (!id || (i.info && inScope(i.info, id, props.projectId, true))))))
+  const add = (files: File[]) => {
+    if (writable && !busy && limits) drafts.add(id, files, limits, props.projectId)
+  }
   async function submit(text: string) {
     if (!ready || !choice || !text.trim()) return false
-    const body = { text, model: choice, file_ids: [...(props.fileIds ?? [])], skill_ids: [...(props.skillIds ?? [])] }
-    let target = id
-    if (!target && createChat) {
-      try {
-        target = await createChat()
-      } catch {
-        if (mounted.current) void message.error('Не удалось создать чат')
-        return false
-      }
+    setSkillError('')
+    if (skillIds.length) {
+      const results = await Promise.allSettled(skillIds.map(skillId => client.fetchQuery({
+        queryKey: skillInfoKey(currentUserId, skillId), retry: false,
+        queryFn: async ({ signal }) => {
+          const skill = await skillsApi.info(skillId, signal)
+          if (skill.skill_id !== skillId) throw new ApiError('invalid-response')
+          return skill
+        },
+      })))
+      let failed = false
+      results.forEach((result, index) => {
+        if (result.status === 'fulfilled') return
+        const error: unknown = result.reason
+        if (error instanceof ApiError && (error.status === 403 || error.status === 404))
+          drafts.forgetSkill(skillIds[index]!)
+        else failed = true
+      })
+      if (failed) setSkillError('Не удалось проверить выбранные скиллы. Повторите отправку.')
+      if (failed || skillIds.some(drafts.skillUnavailable) || drafts.get(id) !== draft) return false
     }
-    if (!target) return false
-    store.choose(target, choice)
-    return store.send(target, body, writable)
+    const prepared = await drafts.prepare(id, createChat && (async () => {
+      const target = await createChat()
+      if (target) store.moveChoice(target, choice)
+      return target
+    }))
+    if (!prepared) return false
+    const { target, ids } = prepared
+    if (id) store.choose(target, choice)
+    return store.send(target, { text, model: choice, file_ids: ids, skill_ids: skillIds }, writable)
   }
-  return { job, store, models, choice, select, busy, writable, ready, submit, id }
+  const chooseSkills = (skills: SkillChoice[]) => {
+    if (!writable || busy || props.skillIds) return
+    setSkillError('')
+    drafts.setSkills(id, skills)
+  }
+  const restore = (body: Send) => drafts.restore(id, body.file_ids, body.text, props.projectId, body.skill_ids.map(skill_id => ({
+    skill_id,
+    name: client.getQueryData<SkillChoice>(skillInfoKey(currentUserId, skill_id))?.name ??
+      draft.skills.find(skill => skill.skill_id === skill_id)?.name ?? 'Скилл',
+  })))
+  return { job, store, models, choice, select, busy, writable, ready, submit, id, modelReady,
+    draft, settings, limits, filesError, add, currentUserId, projectId: props.projectId, restore, chooseSkills,
+    managedSkills: props.skillIds === undefined, skillError, unavailableSkill }
 }

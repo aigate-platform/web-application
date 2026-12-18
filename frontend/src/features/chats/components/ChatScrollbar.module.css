@@ -1,11 +1,18 @@
-.scrollbar {
-  --thumb: #bab3c3;
-  --thumb-hover: #91889e;
-  scrollbar-width: thin;
-  scrollbar-color: var(--thumb) transparent;
+@property --chat-thumb {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #bab3c3;
 }
 
-.scrollbar:hover { scrollbar-color: var(--thumb-hover) transparent; }
+.scrollbar {
+  --chat-thumb: #bab3c3;
+  transition: --chat-thumb 160ms ease;
+  --thumb-hover: #91889e;
+  scrollbar-width: thin;
+  scrollbar-color: var(--chat-thumb) transparent;
+}
+
+.scrollbar:hover { --chat-thumb: var(--thumb-hover); }
 
 @supports selector(::-webkit-scrollbar) {
   .scrollbar, .scrollbar:hover {
@@ -16,9 +23,7 @@
   .scrollbar::-webkit-scrollbar-track { background: transparent; }
   .scrollbar::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
   .scrollbar::-webkit-scrollbar-thumb {
-    background: var(--thumb);
+    background: var(--chat-thumb);
     border-radius: 6px;
   }
-  .scrollbar::-webkit-scrollbar-thumb:hover,
-  .scrollbar::-webkit-scrollbar-thumb:active { background: var(--thumb-hover); }
 }

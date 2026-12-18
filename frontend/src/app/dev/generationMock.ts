@@ -1,3 +1,4 @@
+import type { filesMock } from './filesMock'
 import type { Chat, Message, Send, Catalog, RequestState } from '../../features/chats/api/chatsApi'
 import { available } from '../../features/chats/lib/generation'
 
@@ -9,7 +10,9 @@ const errors: Record<string, string> = {
 const phases = ['preparing', 'extracting', 'retrieving', 'compressing', 'masking', 'checking_quota',
   'generating', 'restoring'] as const
 
-export function generationMock(user: string, rows: Chat[], history: Map<string, Message[]>) {
+export function generationMock(user: string, rows: Chat[], history: Map<string, Message[]>,
+  files: ReturnType<typeof filesMock>, ownsSkill: (id: string) => boolean,
+) {
   const models: Catalog = {
     auto_available: true,
     items: ['А', 'Б', 'В'].map((name, i) => ({
@@ -20,8 +23,8 @@ export function generationMock(user: string, rows: Chat[], history: Map<string, 
   }
   const jobs = new Map<string, { state: RequestState, body: Send }>()
   const keys = new Map<string, string>()
-  const error = (status: number, code: string) =>
-    Response.json({ code, message: 'Синтетический ответ', trace_id: 'mock-generation' }, { status })
+  const error = (status: number, code: string, message = 'Синтетический ответ') =>
+    Response.json({ code, message, trace_id: 'mock-generation' }, { status })
 
   function register(chat: Chat, body: Send, request_id: string = crypto.randomUUID()) {
     const accepted_at = new Date().toISOString()
@@ -56,7 +59,7 @@ export function generationMock(user: string, rows: Chat[], history: Map<string, 
       }
       chat.active_request_id = null
       chat.updated_at = state.updated_at
-      const code = Object.hasOwn(errors, cmd) ? errors[cmd] : undefined
+      const code = files.failed(body.file_ids) ? 'FILE_EXTRACTION_FAILED' : Object.hasOwn(errors, cmd) ? errors[cmd] : undefined
       if (code) {
         state.status = 'failed'
         state.error = { code, message: 'Синтетическая ошибка' }
@@ -109,6 +112,14 @@ export function generationMock(user: string, rows: Chat[], history: Map<string, 
     if (prior && JSON.stringify(prior.body) !== JSON.stringify(body)) return error(409, 'IDEMPOTENCY_CONFLICT')
     if (!prior && chat.active_request_id) return error(409, 'CHAT_BUSY')
     if (!prior && !available(models, body.model)) return error(422, 'MODEL_UNAVAILABLE')
+    if (!prior) {
+      if (new Set(body.skill_ids).size !== body.skill_ids.length ||
+        body.skill_ids.some(id => typeof id !== 'string' || !id || !ownsSkill(id))) {
+        return error(422, 'VALIDATION_ERROR', 'Проверьте выбранные скиллы. Один из них недоступен или выбран дважды.')
+      }
+      const rejected = files.begin(chat, body.file_ids)
+      if (rejected) return rejected
+    }
     const state = prior?.state ?? register(chat, body)
     keys.set(compound, state.request_id)
     if (!prior) {

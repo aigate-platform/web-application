@@ -1,0 +1,17 @@
+.state {
+  box-sizing: border-box; max-width: min(100%, 410px); max-height: 100%; overflow: auto;
+  margin: auto; padding: 18px; text-align: center; color: #665c71; font-size: 14px;
+  line-height: 1.5; overflow-wrap: anywhere;
+}
+.icon {
+  display: inline-grid; place-items: center; width: 60px; height: 60px;
+  background: #eae3f0; border-radius: 50%; font-size: 26px; margin-bottom: 12px;
+}
+.title { font-weight: 600; color: #302836; font-size: 19px; margin-bottom: 4px; }
+.actions { display: flex; justify-content: center; flex-wrap: wrap; }
+.actions:not(:empty) { margin-top: 10px; }
+.actions button:not(:disabled) { color: #822644; }
+.actions button:not(:disabled):hover { background: #f2e7f0; color: #681932; }
+.state[data-compact=true] { padding: 14px 6px; font-size: 13px; }
+.state[data-compact=true] .title { font-size: 15px; }
+.state[data-compact=true] .icon { width: auto; height: auto; background: transparent; font-size: 22px; margin-bottom: 6px; }

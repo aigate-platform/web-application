@@ -20,12 +20,25 @@ function contract() {
   api.get('/chats/{id}/messages')
   type Chat = components['schemas']['Chat']
   const params = { path: { id: 'test' } }
+  type FileInfo = components['schemas']['FileInfo']
+  expectTypeOf(api.get('/settings/client')).resolves.toEqualTypeOf<components['schemas']['ClientSettings']>()
+  expectTypeOf(api.post('/files', { body: { file: new Blob(), metadata: { chat_id: 'test' } } }))
+    .resolves.toEqualTypeOf<FileInfo>()
+  expectTypeOf(api.get('/files/{id}', { params })).resolves.toEqualTypeOf<FileInfo>()
+  expectTypeOf(api.get('/files/{id}/preview', { params })).resolves.toEqualTypeOf<string>()
+  // @ts-expect-error A binary upload must target an existing chat.
+  api.post('/files', { body: { file: new Blob(), metadata: {} } })
   const body = { title: 'Новый чат' }
   expectTypeOf(api.get('/chats/{id}', { params })).toEqualTypeOf<Promise<Chat>>()
   expectTypeOf(api.post('/chats', { body })).toEqualTypeOf<Promise<Chat>>()
   expectTypeOf(api.patch('/chats/{id}', { params, body })).toEqualTypeOf<Promise<Chat>>()
   expectTypeOf(api.delete('/chats/{id}', { params })).toEqualTypeOf<Promise<components['schemas']['Deleted']>>()
   expectTypeOf(api.get('/auth/me')).toEqualTypeOf<Promise<components['schemas']['Session']>>()
+  expectTypeOf(api.post('/skills', { body: { name: 'Навык', text: '' } })).toEqualTypeOf<Promise<components['schemas']['Skill']>>()
+  expectTypeOf(api.patch('/skills/{id}', { params, body: { text: 'Инструкция' } }))
+    .toEqualTypeOf<Promise<components['schemas']['Skill']>>()
+  // @ts-expect-error skill input requires text
+  api.post('/skills', { body: { name: 'Навык' } })
   expectTypeOf(api.post('/auth/logout')).toEqualTypeOf<Promise<void>>()
   expectTypeOf(api.get('/files/{id}/download', { params: { path: { id: 'test' } } }))
     .toEqualTypeOf<Promise<Blob>>()

@@ -1,3 +1,4 @@
+import { personalChatActions } from '../model/useChatList'
 import { DeleteOutlined, EditOutlined, MoreOutlined } from '@ant-design/icons'
 import { Button, Dropdown, Spin } from 'antd'
 import { Link } from 'react-router'
@@ -15,6 +16,11 @@ export function ChatListItem({ item, active, rename, remove }: {
   remove: () => void
 }) {
   const job = useChatGeneration().job(item.chat_id)
+  const actions = {
+    rename: { key: 'rename', label: 'Переименовать', icon: <EditOutlined />, onClick: rename },
+    remove: { key: 'remove', label: 'Удалить', danger: true, icon: <DeleteOutlined />, onClick: remove },
+  }
+  const items = personalChatActions(item).map(key => actions[key])
   return <li className={active ? styles.active : undefined}>
     <Link to={chatPath(item.chat_id)} aria-current={active ? 'page' : undefined}>
       <strong title={item.title}>{item.title}</strong>
@@ -22,11 +28,8 @@ export function ChatListItem({ item, active, rename, remove }: {
         : item.message_id ? item.snippet : 'Совпало название'}</small>
     </Link>
     {running(job) && <Spin size="small" aria-label="Активный запрос" />}
-    {(!('can_write' in item) || item.can_write) &&
-      <Dropdown trigger={['click']} menu={{ items: [
-        { key: 'rename', label: 'Переименовать', icon: <EditOutlined />, onClick: rename },
-        { key: 'remove', label: 'Удалить', danger: true, icon: <DeleteOutlined />, onClick: remove },
-      ] }}>
+    {items.length > 0 &&
+      <Dropdown trigger={['click']} menu={{ items }}>
         <Button type="text" size="small" aria-label={'Действия чата ' + item.title} icon={<MoreOutlined />} />
       </Dropdown>}
   </li>

@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { ApiError } from '../../src/api/errors'
 import { createChatsMock } from '../../src/app/dev/chatsMock'
+import { createSkillsMock } from '../../src/app/dev/skillsMock'
 import { chatsApi } from '../../src/features/chats/api/chatsApi'
 import { authorName, accessLost, orderedMessages, sourceHref } from '../../src/features/chats/lib/messageHistory'
 import { historyKey } from '../../src/features/chats/model/chatKeys'
@@ -8,7 +9,7 @@ import { historyKey } from '../../src/features/chats/model/chatKeys'
 afterEach(() => vi.unstubAllGlobals())
 
 function setup() {
-  const mock = createChatsMock()
+  const mock = createChatsMock(createSkillsMock().owns)
   const transport = vi.fn((url: URL, init: RequestInit) => mock('user', url, init))
   vi.stubGlobal('location', { origin: 'https://ui.test' })
   vi.stubGlobal('fetch', transport)

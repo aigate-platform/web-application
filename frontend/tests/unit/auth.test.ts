@@ -110,7 +110,7 @@ test('expired server session clears user and CSRF', async () => {
 
 test('mock never forwards unknown routes', async () => {
   await store.login(login)
-  await expect(api.get('/projects')).rejects.toMatchObject({ kind: 'network' })
+  await expect(api.get('/me/quotas')).rejects.toMatchObject({ kind: 'network' })
   expect(store.snapshot().status).toBe('authenticated')
 })
 

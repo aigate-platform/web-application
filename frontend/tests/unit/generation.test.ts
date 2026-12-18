@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { filesApi } from '../../src/features/files/api/filesApi'
+import { skillsApi } from '../../src/features/skills/api/skillsApi'
 import { messageOptions } from '../../src/features/chats/model/useChatMessages'
 import { orderedMessages } from '../../src/features/chats/lib/messageHistory'
 import { InfiniteQueryObserver, QueryClient } from '@tanstack/react-query'
 import { createMock } from '../../src/app/dev/authMock'
 import { clearCsrfToken, setCsrfToken } from '../../src/api/csrf'
 import { chatsApi, type Send } from '../../src/features/chats/api/chatsApi'
-import { available, failureText, modelName, stages } from '../../src/features/chats/lib/generation'
+import { available, failureText, modelName, progressAnchor, stages } from '../../src/features/chats/lib/generation'
 import { createGenerationStore } from '../../src/features/chats/model/generationStore'
 import { modelsKey } from '../../src/features/chats/model/chatKeys'
 
@@ -68,6 +70,56 @@ test('one synchronous lock per chat, independent polling, CSRF and UUID', async 
   expect(posts()).toHaveLength(2)
 })
 
+test('a submitted prompt is available before POST resolves, then uses its canonical ID once', async () => {
+  const history = messageOptions(user, b)
+  const observer = new InfiniteQueryObserver(client, history)
+  const unsubscribe = observer.subscribe(() => {})
+  try {
+    await observer.refetch()
+    const draft = store.drafts.get(b)
+    draft.text = 'optimistic prompt'
+    const send = store.send(b, body(draft.text), true)
+    const posting = store.job(b)
+    expect(posts()).toHaveLength(1)
+    expect(posting?.phase).toBe('posting')
+    expect(posting?.progressAt).toBe(Date.now() + 350)
+    expect(posting?.prompt?.text).toBe(draft.text)
+    expect(draft.text).toBe('optimistic prompt')
+    expect(progressAnchor([], posting)).toBeUndefined()
+    expect(progressAnchor([posting!.prompt!], posting)).toBe(posting!.prompt!.message_id)
+
+    expect(await send).toBe(true)
+    const accepted = store.job(b)
+    expect(draft.text).toBe('')
+    expect(accepted?.prompt?.message_id).toBe(accepted?.messageId)
+    expect(accepted?.prompt?.message_id).not.toBe(posting?.prompt?.message_id)
+    expect(accepted?.progressAt).toBe(posting?.progressAt)
+    const rows = () => orderedMessages(client.getQueryData(history.queryKey)?.pages ?? [])
+    expect(rows().filter(row => row.text === 'optimistic prompt')).toHaveLength(1)
+    expect(progressAnchor(rows(), accepted)).toBe(accepted?.messageId)
+    await observer.refetch()
+    expect(rows().filter(row => row.text === 'optimistic prompt')).toHaveLength(1)
+    await advance(6000)
+    expect(progressAnchor(rows(), accepted)).toBeUndefined()
+    expect(progressAnchor(rows(), store.job(b))).toBeUndefined()
+    expect(rows().filter(row => row.request_id === accepted?.requestId).map(row => row.role)).toEqual(['user', 'assistant'])
+  } finally { unsubscribe() }
+})
+
+test('a rejected POST drops the optimistic prompt and retains the draft', async () => {
+  const draft = store.drafts.get(b)
+  draft.text = 'rejected prompt'
+  vi.stubGlobal('fetch', (url: URL, init: RequestInit) => init.method === 'POST'
+    ? Promise.resolve(Response.json({ code: 'MODEL_UNAVAILABLE', message: 'Model unavailable', trace_id: 'test' }, { status: 422 }))
+    : transport(url, init))
+  const send = store.send(b, body(draft.text), true)
+  expect(store.job(b)?.prompt?.text).toBe(draft.text)
+  expect(await send).toBe(false)
+  expect(store.job(b)).toMatchObject({ phase: 'failed' })
+  expect(store.job(b)?.prompt).toBeUndefined()
+  expect(draft.text).toBe('rejected prompt')
+})
+
 test('no text, no write access or unavailable model prevents POST', async () => {
   expect(await store.send(a, body('  '), true)).toBe(false)
   expect(await store.send(a, body('x'), false)).toBe(false)
@@ -91,10 +143,15 @@ test('choice persists per chat, unavailable model is never replaced', async () =
 })
 
 test('uncertain POST preserves immutable body, key and ordering until explicit reconciliation', async () => {
-  const original = { ...body('/uncertain'), skill_ids: ['s2', 's1'], file_ids: ['f'] }
+  const { file_id } = await filesApi.upload(a, new File(['x'], 'demo.txt'))
+  const skill = await skillsApi.create({ name: 'Инструкция', text: 'Текст скилла' })
+  calls.length = 0
+  const original = { ...body('/uncertain'), skill_ids: [skill.skill_id, user + '-skill-1'], file_ids: [file_id] }
   await store.send(a, original, true)
   original.skill_ids.reverse()
   expect(store.job(a)?.phase).toBe('uncertain')
+  await skillsApi.remove(skill.skill_id)
+  store.drafts.forgetSkill(skill.skill_id)
   await advance(8000)
   expect(await store.send(a, body('new'), true)).toBe(false)
   expect(posts()).toHaveLength(1)
@@ -109,10 +166,10 @@ test('uncertain POST preserves immutable body, key and ordering until explicit r
 })
 
 test('same key returns previous IDs, changed payload conflicts, new key is busy', async () => {
-  const original = { ...body('one'), skill_ids: ['a', 'b'] }
+  const original = { ...body('one'), skill_ids: [user + '-skill-1', user + '-skill-2'] }
   const first = await chatsApi.send(a, original, 'same')
   expect(await chatsApi.send(a, original, 'same')).toEqual(first)
-  for (const change of [{ text: 'changed' }, { skill_ids: ['b', 'a'] }, { model: { mode: 'manual' as const, model_id: 'external-demo' } }]) {
+  for (const change of [{ text: 'changed' }, { skill_ids: [...original.skill_ids].reverse() }, { model: { mode: 'manual' as const, model_id: 'external-demo' } }]) {
     await expect(chatsApi.send(a, { ...original, ...change }, 'same')).rejects.toMatchObject({
       status: 409, dto: { code: 'IDEMPOTENCY_CONFLICT' },
     })
@@ -121,6 +178,35 @@ test('same key returns previous IDs, changed payload conflicts, new key is busy'
   await advance(10)
   expect(store.job(a)?.requestId).toBe(first.request_id)
   expect(store.job(a)?.phase).toBe('tracking')
+})
+
+test('ordered draft skills stay isolated by chat and clear only after an accepted project send', async () => {
+  const projectChat = user + '-44'
+  const first = await skillsApi.info(user + '-skill-2')
+  const second = await skillsApi.info(user + '-skill-1')
+  const { file_id } = await filesApi.upload(projectChat, new File(['original'], 'file.txt'))
+  const expected = [first.skill_id, second.skill_id]
+  store.drafts.setSkills(projectChat, [first, second, first])
+  store.drafts.setSkills(a, [second])
+  const draft = store.drafts.get(projectChat)
+  draft.text = '  Исходный текст  '
+  const request = { ...body(draft.text), file_ids: [file_id], skill_ids: expected }
+  vi.stubGlobal('fetch', (url: URL, init: RequestInit) => init.method === 'POST'
+    ? Promise.resolve(Response.json({ code: 'MODEL_UNAVAILABLE', message: 'Test failure', trace_id: 'test' }, { status: 422 }))
+    : transport(url, init))
+  expect(await store.send(projectChat, request, true)).toBe(false)
+  expect(draft.skills.map(item => item.skill_id)).toEqual(expected)
+  expect(draft.text).toBe(request.text)
+  vi.stubGlobal('fetch', (url: URL, init: RequestInit) => {
+    calls.push({ url, init })
+    return transport(url, init)
+  })
+  expect(await store.send(projectChat, request, true)).toBe(true)
+  expect(JSON.parse(String(posts().at(-1)?.init.body))).toEqual(request)
+  expect(draft.skills).toEqual([])
+  expect(draft.text).toBe('')
+  expect(store.drafts.get(a).skills.map(item => item.skill_id)).toEqual([second.skill_id])
+  expect((await chatsApi.messages(projectChat)).items.at(-1)).toMatchObject({ text: request.text, file_ids: [file_id] })
 })
 
 test('remount recovers active request without sending again', async () => {
@@ -267,7 +353,7 @@ test('an answer survives a stale history response and replacement of the generat
     expect(rows()).toEqual([...stale.items, answer])
     await next
     await advance(2000)
-    expect(rows()).toEqual([...stale.items, answer])
+    expect(rows()).toEqual([...stale.items, answer, store.job(a)!.prompt])
     spy.mockRestore()
     await advance(4100)
     expect(rows().map(item => item.role)).toEqual(['user', 'assistant', 'user', 'assistant', 'user', 'assistant'])

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { createMock } from '../../src/app/dev/authMock'
 import { setCsrfToken, clearCsrfToken } from '../../src/api/csrf'
 import { chatsApi } from '../../src/features/chats/api/chatsApi'
-import { personalRows } from '../../src/features/chats/model/useChatList'
+import { personalRows, personalChatActions } from '../../src/features/chats/model/useChatList'
 import { chatPath, detail, validTitle } from '../../src/features/chats/model/chatKeys'
 import { formatChatDate } from '../../src/features/chats/lib/formatChatDate'
 import { activeCabinet, isChatPath } from '../../src/app/router/navigation'
@@ -96,4 +96,26 @@ test('direct links stay in the workspace', () => {
 test.each([400, 403, 404, 409, 422, 500, 503, 504])('reports HTTP %i', async status => {
   vi.stubGlobal('fetch', async () => Response.json({}, { status }))
   await expect(chatsApi.get('abc')).rejects.toMatchObject({ status })
+})
+
+test('owners can manage personal chats without message write access, including search results', async () => {
+  const chat = await chatsApi.get('demo_user-6')
+  expect(chat.can_write).toBe(false)
+  expect(personalChatActions(chat)).toEqual(['rename', 'remove'])
+  const hit = (await chatsApi.search(chat.title)).items.find(item => item.chat_id === chat.chat_id)!
+  expect(personalChatActions(hit)).toEqual(['rename', 'remove'])
+  expect(personalChatActions({ ...chat, project_id: 'p', can_write: true })).toEqual([])
+  await expect(chatsApi.send(chat.chat_id, {
+    text: 'test', model: { mode: 'auto' }, file_ids: [], skill_ids: [],
+  }, 'key')).rejects.toMatchObject({ status: 403 })
+  expect((await chatsApi.rename(chat.chat_id, 'Updated')).title).toBe('Updated')
+  await chatsApi.remove(chat.chat_id)
+  await expect(chatsApi.get(chat.chat_id)).rejects.toMatchObject({ status: 404 })
+})
+
+test('personal chat management cannot target a different account', async () => {
+  const { chat_id } = await chatsApi.create()
+  await login('demo_mod')
+  await expect(chatsApi.rename(chat_id, 'Another')).rejects.toMatchObject({ status: 404 })
+  await expect(chatsApi.remove(chat_id)).rejects.toMatchObject({ status: 404 })
 })

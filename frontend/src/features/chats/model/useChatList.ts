@@ -19,3 +19,9 @@ export function useChatList(user: string, q: string) {
   })
   return { ...result, rows: result.data?.pages.flatMap(page => page.items) ?? [] }
 }
+
+// FR-CHAT-003: personal list/search results belong to the current account.
+// can_write governs composing messages, not the owner's management actions.
+export function personalChatActions(item: Chat | Hit) {
+  return item.project_id === null ? ['rename', 'remove'] as const : [] as const
+}

@@ -1,3 +1,5 @@
+import { LoadError } from '../../../app/components/LoadError'
+import { accessLost } from '../lib/messageHistory'
 import { useEffect, useState } from 'react'
 import { LeftOutlined, PlusOutlined, RightOutlined, SearchOutlined } from '@ant-design/icons'
 import { Alert, App, Button, Input, Modal, Skeleton } from 'antd'
@@ -63,6 +65,11 @@ export function ChatSidebar({ user, id, onCreated }: {
       },
     })
   }
+  const denied = accessLost(list.error)
+  const failure = <LoadError compact denied={denied} busy={list.isFetching}
+          title={denied ? 'Чаты недоступны' : 'Не удалось загрузить чаты'}
+          description={denied ? 'Нет доступа к списку чатов.' : undefined}
+          retry={() => list.isFetchNextPageError ? list.fetchNextPage() : list.refetch()} />
   const loading = list.isPending || input.trim() !== q
   return <aside className={styles.panel} data-collapsed={collapsed} aria-label="Мои чаты">
     <div className={styles.heading}>
@@ -76,13 +83,13 @@ export function ChatSidebar({ user, id, onCreated }: {
     <div className={styles.label}>{input.trim() ? 'Результаты поиска' : 'Недавние'}</div>
     <div className={styles.scroll + ' ' + scrollStyles.scrollbar} key={q}>
       {loading ? <Skeleton active /> : <>
-        <ul>{list.rows.map(item => <ChatListItem
+        {list.isError && !list.isFetchNextPageError && failure}
+        <ul>{!denied && list.rows.map(item => <ChatListItem
           key={JSON.stringify([item.chat_id, 'message_id' in item && item.message_id])}
           item={item} active={item.chat_id === id}
           rename={() => { rename.reset(); setEditing(item); setTitle(item.title) }}
           remove={() => { remove.reset(); setDeleting(item) }} />)}</ul>
-        {list.isError ? <Alert type="error" title="Не удалось загрузить чаты"
-          description={<Button loading={list.isFetching} onClick={() => list.isFetchNextPageError ? list.fetchNextPage() : list.refetch()}>Повторить</Button>} />
+        {list.isError ? list.isFetchNextPageError && failure
           : list.hasNextPage ? <Button block loading={list.isFetchingNextPage} disabled={list.isFetching}
             onClick={() => list.fetchNextPage()}>Показать ещё</Button>
           : !list.rows.length && <p>{q ? 'Чаты не найдены' : 'У вас пока нет чатов'}</p>}

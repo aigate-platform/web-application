@@ -1,4 +1,5 @@
-import type { Catalog, Choice, Failure, RequestState } from '../api/chatsApi'
+import type { Catalog, Choice, Failure, Message, RequestState } from '../api/chatsApi'
+import type { Generation } from '../model/generationStore'
 import { ApiError } from '../../../api/errors'
 
 export function available(models?: Catalog, choice?: Choice) {
@@ -9,6 +10,14 @@ export function available(models?: Catalog, choice?: Choice) {
 
 export function modelName(models: Catalog | undefined, id: string) {
   return models?.items.find(model => model.model_id === id)?.display_name ?? id
+}
+
+export function progressAnchor(messages: Message[], job?: Generation) {
+  if (!job || (job.phase !== 'posting' && job.phase !== 'tracking') ||
+      job.status === 'completed' || job.status === 'failed') return
+  const request = job.requestId ?? job.prompt?.request_id
+  if (!request || messages.some(row => row.role === 'assistant' && row.request_id === request)) return
+  return messages.find(row => row.role === 'user' && row.request_id === request)?.message_id
 }
 
 export const stages: Record<Exclude<RequestState['status'], 'completed' | 'failed'>, string> = {

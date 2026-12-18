@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { ArrowUpOutlined, PaperClipOutlined, ThunderboltOutlined } from '@ant-design/icons'
-import { Button, Input } from 'antd'
+import { ArrowUpOutlined } from '@ant-design/icons'
+import { AttachmentList, FilePickerButton } from '../../files/components/AttachmentList'
+import { SkillPickerButton, SkillTags } from '../../skills/components/SkillPicker'
+import { Button, Input, Spin } from 'antd'
 import { ModelSelector } from './ModelSelector'
 import type { useSendMessage } from '../model/useSendMessage'
 import styles from './MessageComposer.module.css'
@@ -12,6 +14,23 @@ interface MessageComposerProps {
   fileControl?: React.ReactNode
   skillControl?: React.ReactNode
   draft?: { text: string }
+}
+
+type RetryQuery = { isError: boolean, isFetching: boolean, refetch: () => unknown }
+
+export function ComposerRequestErrors({ settings, models }: { settings?: RetryQuery, models: RetryQuery }) {
+  const errors = [
+    { query: settings, text: 'Не удалось получить ограничения файлов', label: 'Повторить загрузку ограничений файлов' },
+    { query: models, text: 'Не удалось загрузить модели', label: 'Повторить загрузку моделей' },
+  ]
+  if (!errors.some(({ query }) => query?.isError)) return null
+  return <div className={styles.hint} role="alert">
+    {errors.map(({ query, text, label }) => query?.isError && <div key={label} className={styles.requestError}>
+      <span>{text}</span>
+      <Button type="link" size="small" aria-label={label}
+        loading={query.isFetching} onClick={() => void query.refetch()}>Повторить</Button>
+    </div>)}
+  </div>
 }
 
 export function MessageComposer({ canWrite, loadingChat, send, fileControl, skillControl, draft }: MessageComposerProps) {
@@ -29,20 +48,16 @@ export function MessageComposer({ canWrite, loadingChat, send, fileControl, skil
     }
   }, [])
 
-  const { models, choice, select, busy, ready, job } = send
-  const [text, setText] = useState(() => job?.phase === 'failed' && !job.messageId ? job.attempt?.body.text ?? '' : '')
+  const { models, choice, select, busy, ready } = send
+  const { id, store, limits, settings } = send
+  const { items, pending: stage, notice } = send.draft
+  // Keep typing local so each keystroke doesn't rerender the history and both sidebars.
+  const [text, setText] = useState(send.draft.text)
+  useLayoutEffect(() => setText(send.draft.text), [send.draft, send.draft.text])
   useLayoutEffect(() => {
-    if (draft) {
-      setText(draft.text)
-      form.current?.querySelector('textarea')?.focus()
-    }
+    if (draft) form.current?.querySelector('textarea')?.focus()
   }, [draft])
-  useLayoutEffect(() => {
-    if (job?.phase === 'tracking' && job.attempt) setText('')
-    if (job?.phase === 'failed' && !job.messageId && job.attempt) setText(job.attempt.body.text)
-  }, [job?.phase, job?.attempt])
-  const modelHint = models.isError ? 'Не удалось загрузить модели' :
-    models.data && !ready && !busy && canWrite && !loadingChat ?
+  const modelHint = !models.isError && models.data && !send.modelReady && !busy && canWrite && !loadingChat ?
       !models.data.auto_available && !models.data.items.some(m => m.available) ? 'Нет доступных моделей' :
         choice ? 'Выбранная модель недоступна. Выберите другую модель.' : 'Выберите модель для отправки' : ''
   const [pending, setPending] = useState(false)
@@ -54,7 +69,7 @@ export function MessageComposer({ canWrite, loadingChat, send, fileControl, skil
     locked.current = true
     setPending(true)
     try {
-      if (await send.submit(text)) setText('')
+      await send.submit(text)
     } finally {
       locked.current = false
       setPending(false)
@@ -68,16 +83,35 @@ export function MessageComposer({ canWrite, loadingChat, send, fileControl, skil
     if (!event.repeat) void submit()
   }
 
+  const blocked = pending || busy || !send.writable
   return <div ref={form} className={styles.composer}>
+    {canWrite && !loadingChat && <>
+      <AttachmentList items={items} user={send.currentUserId} chat={id} disabled={blocked}
+        remove={item => store.drafts.remove(id, item)} retry={item => store.drafts.retry(id, item)} />
+      {send.managedSkills && <SkillTags selected={send.draft.skills} disabled={blocked}
+        unavailable={store.drafts.skillUnavailable}
+        remove={skillId => send.chooseSkills(send.draft.skills.filter(skill => skill.skill_id !== skillId))} />}
+      {(send.unavailableSkill || send.skillError) && <div role="alert" className={styles.hint}>
+        {send.unavailableSkill ? 'Уберите недоступные скиллы перед отправкой.' : send.skillError}
+      </div>}
+      {stage && <div className={styles.hint} role="status"><Spin size="small" /> {stage}</div>}
+      {(notice || send.filesError) && <div role="alert" className={styles.hint}>{notice || send.filesError}</div>}
+    </>}
+    <ComposerRequestErrors settings={canWrite && !loadingChat ? settings : undefined} models={models} />
     <Input.TextArea aria-label="Сообщение" variant="borderless" autoSize={{ minRows: 1, maxRows: 6 }}
-      value={text} onChange={event => setText(event.target.value)} onKeyDown={handleKey}
+      value={text} onChange={event => {
+        send.draft.text = event.target.value
+        setText(event.target.value)
+      }} onKeyDown={handleKey}
       disabled={loadingChat || !canWrite || pending || busy} placeholder={loadingChat || canWrite ? 'Напишите сообщение…' : 'Только для чтения'} />
-    {modelHint && <div className={styles.hint}>{modelHint}
-      {models.isError && <Button type="link" size="small" onClick={() => models.refetch()}>Повторить</Button>}
-    </div>}
+    {modelHint && <div className={styles.hint}>{modelHint}</div>}
     <div className={styles.tools}>
-      {fileControl ?? <Button aria-label="Файлы" disabled type="text" icon={<PaperClipOutlined />}>Файлы</Button>}
-      {skillControl ?? <Button aria-label="Скиллы" disabled type="text" icon={<ThunderboltOutlined />}>Скиллы</Button>}
+      {fileControl ?? <FilePickerButton settings={limits} disabled={blocked} add={send.add}
+        user={send.currentUserId} chat={id} project={send.projectId} count={items.length}
+        attached={items.flatMap(item => item.info?.file_id ?? [])}
+        attach={files => !!limits && store.drafts.attach(id, files, limits.file_limits.max_attachments, send.projectId)} />}
+      {skillControl ?? <SkillPickerButton user={send.currentUserId} selected={send.draft.skills}
+        unavailable={store.drafts.skillUnavailable} apply={send.chooseSkills} disabled={blocked || !send.managedSkills} />}
       <ModelSelector catalog={models.data} choice={choice} select={select}
         refresh={() => void models.refetch()} disabled={busy || pending || !send.writable || !models.data} />
       <Button disabled={disabled} onClick={submit} type="primary" shape="circle" aria-label="Отправить" icon={<ArrowUpOutlined />} />
