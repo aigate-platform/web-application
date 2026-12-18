@@ -19,6 +19,17 @@ services:
       timeout: 3s
       retries: 20
 
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
   backend:
     build: ./backend
     environment:
@@ -26,15 +37,24 @@ services:
       ASPNETCORE_HTTP_PORTS: 8080
       # The local PostgreSQL container uses password authentication without Kerberos.
       PGGSSENCMODE: disable
+      Redis__ConnectionString: redis:6379
+      Redis__CleanupConnectionString: redis:6379
+      SESSION_HMAC_KEY_FILE: /run/local-keys/session
+      BACKEND_MASTER_KEY_FILE: /run/local-keys/backend
       Database__Host: postgres
       Database__Port: 5432
       Database__User: gateway_backend
       Database__Password: ${GATEWAY_BACKEND_PASSWORD:?Set GATEWAY_BACKEND_PASSWORD in .env}
+    volumes:
+      - ./.secrets/dev:/run/local-keys:ro
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8082}:8080"
     depends_on:
+      redis:
+        condition: service_healthy
       postgres:
         condition: service_healthy
 
 volumes:
   postgres-data:
+  redis-data:

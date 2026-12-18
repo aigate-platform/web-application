@@ -25,7 +25,8 @@ internal static class PublicApiExtensions
     }
 
     public static void UsePublicApi(this IApplicationBuilder app) =>
-        app.UseWhen(context => context.Request.Path.StartsWithSegments("/api/v1"), branch =>
+        app.UseWhen(context => context.Request.Path.StartsWithSegments("/api/v1") ||
+            context.Request.Path.StartsWithSegments("/internal/v1"), branch =>
         {
             branch.UseMiddleware<PublicApiMiddleware>();
             branch.UseStatusCodePages(status =>

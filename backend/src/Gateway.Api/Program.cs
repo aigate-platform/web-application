@@ -8,6 +8,11 @@ var builder = WebApplication.CreateBuilder(args.Where(argument => argument != se
 builder.Services.AddGatewayLogging();
 builder.Services.AddDataAccess(builder.Configuration);
 builder.Services.AddGatewayApi();
+if (!seedSettings)
+{
+    builder.Services.AddGatewaySessions(builder.Configuration);
+    builder.Services.AddGeneration(builder.Configuration);
+}
 
 await using var app = builder.Build();
 
@@ -26,7 +31,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UsePublicApi();
+_ = app.Services.GetRequiredService<Gateway.Api.Services.Generation.RequestFingerprint>();
+app.UseGatewaySessions();
 app.MapControllers();
 
 await app.RunAsync();

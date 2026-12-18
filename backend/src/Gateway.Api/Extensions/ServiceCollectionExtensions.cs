@@ -35,7 +35,7 @@ internal static class ServiceCollectionExtensions
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-        return services.AddDbContext<GatewayDbContext>((provider, options) =>
+        return services.AddDbContextFactory<GatewayDbContext>((provider, options) =>
             GatewayDbContext.Configure(options, provider.GetRequiredService<IOptions<PostgresSettings>>()
                 .Value.CreateConnectionString()));
     }

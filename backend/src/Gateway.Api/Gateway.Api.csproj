@@ -4,7 +4,9 @@
     <NoWarn>$(NoWarn);1591</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <None Update="Redis/*.lua" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="Gateway.Tests" />
+    <PackageReference Include="StackExchange.Redis" Version="3.5.15" />
     <ProjectReference Include="../Gateway.DataAccess/Gateway.DataAccess.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" PrivateAssets="all" />
     <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />

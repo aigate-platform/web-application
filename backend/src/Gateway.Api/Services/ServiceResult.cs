@@ -18,5 +18,8 @@ public enum ServiceError
     CsrfInvalid,
     NotFound,
     StateConflict,
+    ChatBusy,
+    IdempotencyConflict,
+    DependencyUnavailable,
     ValidationError
 }
