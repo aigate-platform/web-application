@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Button, Dropdown, Layout, Menu, theme } from 'antd'
 import { DownOutlined, MenuFoldOutlined, MenuUnfoldOutlined, SwapOutlined } from '@ant-design/icons'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { isChatPath, type Cabinet, type Section } from '../router/navigation'
 import { sidebar } from '../theme/theme'
+import scroll from '../../features/chats/components/ChatScrollbar.module.css'
 import { UserMenu, type UserInfo } from './UserMenu'
 import styles from './AppLayout.module.css'
 
@@ -17,6 +18,7 @@ interface LayoutProps {
   /** Bell and unread badge supplied by the notifications module for any authenticated role. */
   notifications?: ReactNode
   headerExtra?: ReactNode
+  responsiveMenu?: boolean
 }
 
 function menuLinks(sections: Section[], currentPath: string) {
@@ -29,13 +31,15 @@ function menuLinks(sections: Section[], currentPath: string) {
 }
 
 export function AppLayout({
-  children, cabinet, cabinets, user, pageTitle, sectionPanel, notifications, headerExtra,
+  children, cabinet, cabinets, user, pageTitle, sectionPanel, notifications, headerExtra, responsiveMenu,
 }: LayoutProps) {
   const { sections } = cabinet
   const navigate = useNavigate()
   const [collapsed, setCollapsed] = useState(false)
   const { token } = theme.useToken()
   const pathname = useLocation().pathname.replace(/\/$/, '')
+  const content = useRef<HTMLElement>(null)
+  useLayoutEffect(() => { content.current?.scrollTo(0, 0) }, [pathname])
   const path = isChatPath(pathname) ? '/chats' : pathname
   const current = sections.find(section => section.path === path)
   const toggle = collapsed ? 'Развернуть меню' : 'Свернуть меню'
@@ -45,7 +49,8 @@ export function AppLayout({
 
   return (
     <Layout className={styles.shell} style={{ borderColor: token.colorBorderSecondary }}>
-      <Layout.Sider {...sidebar} collapsed={collapsed} className={styles.sidebar}>
+      <Layout.Sider {...sidebar} collapsed={collapsed} className={styles.sidebar}
+        breakpoint={responsiveMenu ? 'md' : undefined} onCollapse={setCollapsed}>
         <div className={styles.brand}>
           {!collapsed && <strong>ИИ Шлюз</strong>}
           <Button
@@ -78,7 +83,7 @@ export function AppLayout({
             </Dropdown>
           </div>
         )}
-        <nav aria-label="Основная навигация">
+        <nav className={scroll.scrollbar} aria-label="Основная навигация">
           <Menu
             mode="inline"
             inlineIndent={10}
@@ -95,7 +100,7 @@ export function AppLayout({
           {notifications}
           <UserMenu user={user} />
         </Layout.Header>
-        <Layout.Content className={styles.content}>
+        <Layout.Content ref={content} className={`${styles.content} ${scroll.scrollbar}`}>
           {children ?? <Outlet />}
         </Layout.Content>
       </Layout>

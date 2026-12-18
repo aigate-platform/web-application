@@ -1,5 +1,5 @@
 .shell {
-  min-height: 100dvh;
+  height: 100dvh;
 }
 
 .shell .sidebar {
@@ -11,11 +11,23 @@
   border-color: inherit;
 }
 
+.sidebar :global(.ant-layout-sider-children) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.workspace {
+  min-width: 0;
+  min-height: 0;
+}
+
 .brand, .shell .header {
   display: flex;
   align-items: center;
   gap: 8px;
   height: 50px;
+  flex-shrink: 0;
   border-bottom: 1px solid;
   border-color: inherit;
 }
@@ -32,6 +44,7 @@
   display: flex;
   justify-content: center;
   margin: 12px 10px 0;
+  flex-shrink: 0;
 }
 
 .switcher .switchButton {
@@ -50,6 +63,8 @@
 
 .sidebar nav {
   padding-top: 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .shell .sidebar nav :global(.ant-menu.ant-menu-inline) {
@@ -122,6 +137,10 @@
 }
 
 .content {
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
   padding: 24px;
 }
 
@@ -133,4 +152,25 @@
 
 .shell .sidebar nav :global(.ant-menu.ant-menu-inline) .longLabel :global(.ant-menu-title-content) {
   margin-inline-start: 6px;
+}
+
+@media (max-width: 575px) {
+  .shell .header {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+
+  .header :global(.ant-btn), .header .name {
+    flex-shrink: 0;
+  }
+
+  .header small {
+    max-width: 50px;
+    white-space: normal;
+    line-height: 12px;
+  }
+
+  .header .name {
+    padding-inline: 8px;
+  }
 }

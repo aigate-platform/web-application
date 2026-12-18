@@ -1,6 +1,7 @@
 import { FileLibrary } from '../../features/files/components/FileLibrary'
 import { KnowledgeLibrary } from '../../features/knowledge/components/KnowledgeLibrary'
 import { SkillsPage } from '../../features/skills/components/SkillsPage'
+import { AdminSettingsPage } from '../../features/adminSettings/components/AdminSettingsPage'
 import { useQueryClient } from '@tanstack/react-query'
 import { historyKey } from '../../features/chats/model/chatKeys'
 import type { Session } from '../../features/auth/api/authApi'
@@ -64,6 +65,12 @@ function AdminKnowledgePage() {
     <KnowledgeLibrary user={state.info.account.user_id} admin /> : denied
 }
 
+function AdminSettingsRoute() {
+  const { state } = useAuth()
+  return state.status === 'authenticated' && state.info.account.role === 'administrator'
+    ? <AdminSettingsPage user={state.info.account.user_id} /> : denied
+}
+
 function PersonalSkillsPage() {
   const { state } = useAuth()
   return state.status === 'authenticated' ? <SkillsPage user={state.info.account.user_id} /> : denied
@@ -97,6 +104,7 @@ function Workspace({ account, path, from }: {
     user={account}
     sectionPanel={chats && <ChatSidebar user={account.user_id} id={chatId} onCreated={id => client.removeQueries({ queryKey: historyKey(account.user_id, id) })} />}
     pageTitle={chats ? chatTitle : profile ? 'Мой профиль' : undefined}
+    responsiveMenu={path === '/admin/settings'}
     headerExtra={import.meta.env.DEV && import.meta.env.MODE === 'mock' && <small>Локальный мок</small>}
     notifications={<NotificationsPreview />}
   >
@@ -119,7 +127,8 @@ export const router = createBrowserRouter([
         { path: '/files', caseSensitive: true, element: <FilesPage /> },
         { path: '/skills', caseSensitive: true, element: <PersonalSkillsPage /> },
         { path: '/admin/knowledge', caseSensitive: true, element: <AdminKnowledgePage /> },
-        ...sections.filter(section => !['/chats', '/files', '/skills', '/admin/knowledge'].includes(section.path)).map(({ path, title }) => ({
+        { path: '/admin/settings', caseSensitive: true, element: <AdminSettingsRoute /> },
+        ...sections.filter(section => !['/chats', '/files', '/skills', '/admin/knowledge', '/admin/settings'].includes(section.path)).map(({ path, title }) => ({
           path, caseSensitive: true, element: <section aria-label={title}>Раздел в разработке</section>,
         })),
       ] },

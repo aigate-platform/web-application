@@ -1,0 +1,165 @@
+.page {
+  container-type: inline-size;
+  max-width: 1080px;
+  margin-inline: auto;
+}
+
+:global(.ant-layout-content):has(> .page) {
+  padding-block: 12px;
+}
+
+.form, .fields {
+  display: grid;
+  gap: 8px 12px;
+}
+
+.fields {
+  align-items: start;
+}
+
+.card {
+  container-type: inline-size;
+}
+
+.card :global(.ant-card-head) {
+  min-height: 34px;
+}
+
+.card :global(.ant-card-body) {
+  padding-block: 10px;
+}
+
+.form > *, .fields > * {
+  min-width: 0;
+}
+
+.form :global(.ant-card-head-title), .form :global(.ant-form-item-label) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.form :global(.ant-form-item) {
+  margin-bottom: 0;
+}
+
+.form :global(.ant-form-item .ant-form-item-label) {
+  padding-bottom: 4px;
+}
+
+.form :global(.ant-input-number) {
+  width: 100%;
+}
+
+.wide, .actions {
+  grid-column: 1 / -1;
+}
+
+.compressionGroups, .settingGroup, .thresholds {
+  display: grid;
+}
+
+.compressionGroups {
+  gap: 8px;
+}
+
+.thresholds {
+  gap: 8px;
+}
+
+.settingGroup {
+  grid-template-rows: auto 1fr auto;
+  gap: 4px;
+}
+
+.settingGroup + .settingGroup {
+  border-top: 1px solid var(--ant-color-border-secondary, #dfd5e7);
+  padding-top: 8px;
+}
+
+.settingGroup h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.groupHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.thresholdEntry {
+  display: grid;
+  grid-template-columns: minmax(0, 112px) auto;
+  justify-content: start;
+  gap: 8px;
+}
+
+.thresholdEntry > * {
+  min-width: 0;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tags :global(.ant-tag) {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  padding-block: 36px;
+}
+
+@container (min-width: 360px) {
+  .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 220px) {
+  .thresholdEntry {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+}
+
+@container (min-width: 425px) {
+  .compressionGroups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .settingGroup + .settingGroup {
+    border-top: 0;
+    border-inline-start: 1px solid var(--ant-color-border-secondary, #dfd5e7);
+    padding-block-start: 0;
+    padding-inline-start: 12px;
+  }
+}
+
+@container (min-width: 720px) {
+  .form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 575px) {
+  :global(.ant-layout-content):has(> .page) {
+    padding-inline: 12px;
+  }
+}

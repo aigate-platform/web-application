@@ -2,9 +2,10 @@ import { filesMock } from './filesMock'
 import { generationMock } from './generationMock'
 import { seedMessages } from './chatMessages.fixtures'
 import type { Chat, Hit } from '../../features/chats/api/chatsApi'
+import type { Settings } from '../../features/files/api/filesApi'
 import { validTitle } from '../../features/chats/model/chatKeys'
 
-function seed(user: string, ownsSkill: (id: string) => boolean) {
+function seed(user: string, ownsSkill: (id: string) => boolean, settings?: Settings) {
   const titles = ['Перенос встречи', 'Итоги спринта', 'Письмо команде', 'Подготовка презентации', 'Обсуждение требований']
   const rows: Chat[] = Array.from({ length: 64 }, (_, i) => {
     const date = new Date(Date.now() - i * 86400000).toISOString()
@@ -16,14 +17,14 @@ function seed(user: string, ownsSkill: (id: string) => boolean) {
     }
   })
   const messages = new Map(rows.map((chat, i) => [chat.chat_id, seedMessages(chat, user, i)]))
-  const files = filesMock(rows, user)
+  const files = filesMock(rows, user, settings)
   return { rows, messages, files, generation: generationMock(user, rows, messages, files, ownsSkill) }
 }
 
-export function createChatsMock(ownsSkill: (user: string, id: string) => boolean) {
+export function createChatsMock(ownsSkill: (user: string, id: string) => boolean, settings?: Settings) {
   const users = new Map<string, ReturnType<typeof seed>>()
   return (user: string, url: URL, init: RequestInit) => {
-    const data = users.get(user) ?? seed(user, id => ownsSkill(user, id))
+    const data = users.get(user) ?? seed(user, id => ownsSkill(user, id), settings)
     users.set(user, data)
     if (url.pathname === '/api/v1/projects' || url.pathname.startsWith('/api/v1/files') || url.pathname === '/api/v1/settings/client')
       return data.files.handle(url, init)
