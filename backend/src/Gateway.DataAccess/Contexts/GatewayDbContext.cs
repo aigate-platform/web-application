@@ -12,6 +12,7 @@ public sealed class GatewayDbContext(DbContextOptions<GatewayDbContext> options)
     public DbSet<GatewaySettings> GatewaySettings => Set<GatewaySettings>();
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
+    public DbSet<Invitation> Invitations => Set<Invitation>();
     public DbSet<Chat> Chats => Set<Chat>();
     public DbSet<Model> Models => Set<Model>();
     public DbSet<RequestAccounting> RequestAccounting => Set<RequestAccounting>();
@@ -26,6 +27,8 @@ public sealed class GatewayDbContext(DbContextOptions<GatewayDbContext> options)
     public DbSet<QuotaReservationItem> QuotaReservationItems => Set<QuotaReservationItem>();
     public DbSet<Incident> Incidents => Set<Incident>();
     public DbSet<DlpCheck> DlpChecks => Set<DlpCheck>();
+    public DbSet<RequestPayload> RequestPayloads => Set<RequestPayload>();
+    public DbSet<LifecycleOperation> LifecycleOperations => Set<LifecycleOperation>();
     public DbSet<AccessGate> AccessGates => Set<AccessGate>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

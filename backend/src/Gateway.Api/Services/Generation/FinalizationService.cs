@@ -79,9 +79,15 @@ public sealed class FinalizationService(IDbContextFactory<GatewayDbContext> fact
         if (result.Sources is { } sources)
         {
             var recorded = await db.RequestSources.Where(s => s.RequestId == id).OrderBy(s => s.Ordinal).ToArrayAsync(ct);
-            if (sources.Length != recorded.Length || sources.Where((s, i) => s.SourceId != recorded[i].SourceId ||
-                s.Kind != recorded[i].SourceKind || s.Version != recorded[i].Version || s.ChatId != recorded[i].ChatId ||
-                s.ProjectId != recorded[i].ProjectId).Any()) throw new GenerationConflictException();
+            if (sources.Length != recorded.Length) throw new GenerationConflictException();
+            for (var i = 0; i < sources.Length; i++)
+            {
+                var source = sources[i];
+                var row = recorded[i];
+                if (source is null || source.SourceId != row.SourceId || source.Kind != row.SourceKind ||
+                    source.Version != row.Version || source.ChatId != row.ChatId || source.ProjectId != row.ProjectId ||
+                    !SameLocator(source.Locator, row.Locator)) throw new GenerationConflictException();
+            }
         }
         var usage = result.Usage;
         var input = usage?.InputTokens ?? (success ? hold!.InputEstimate : (long?)null);
@@ -131,6 +137,13 @@ public sealed class FinalizationService(IDbContextFactory<GatewayDbContext> fact
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return true;
+    }
+
+    private static bool SameLocator(JsonElement? supplied, string? stored)
+    {
+        // PostgreSQL jsonb may reorder keys. Compare the locator values, not the serialized text.
+        if (stored == null) return supplied == null;
+        return supplied is { } location && JsonElement.DeepEquals(location, JsonSerializer.Deserialize<JsonElement>(stored));
     }
 
     public async Task<object> FinishAndReadAsync(Guid id, Guid execution, FinalResult result, CancellationToken ct)

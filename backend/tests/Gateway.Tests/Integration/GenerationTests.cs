@@ -19,10 +19,9 @@ using Gateway.DataAccess.Entities;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
-
 namespace Gateway.Tests.Integration;
 
-public sealed class GenerationTests(PostgresFixture pg) : IClassFixture<PostgresFixture>
+public sealed partial class GenerationTests(PostgresFixture pg) : IClassFixture<PostgresFixture>
 {
     private sealed class Factory(PostgresFixture pg) : IDbContextFactory<GatewayDbContext>
     {
@@ -181,9 +180,7 @@ public sealed class GenerationTests(PostgresFixture pg) : IClassFixture<Postgres
         Task<Dispatch> Send(DispatchInput input) => Work.DispatchAsync(c.RequestId, c.ExecutionId, input, default);
         await Assert.ThrowsAsync<GenerationConflictException>(() => Send(gate));
         await using var db = pg.OpenContext();
-        db.DlpChecks.Add(new() { RequestId = c.RequestId, CheckId = gate.CheckId, ModelId = model,
-            PayloadSha256 = gate.PayloadSha256, Status = "done", EventFingerprint = new byte[32] });
-        await db.SaveChangesAsync();
+        await StoreCheck(c, ValidCheck(gate.CheckId) with { PayloadSha256 = gate.PayloadSha256 });
         await Assert.ThrowsAsync<ConfigurationChangedException>(() => Send(gate with { SettingsVersion = 9999 }));
         await Assert.ThrowsAsync<AccessDeniedException>(() => Send(gate with { Sources = [context.Question.Source with { Version = "old" }] }));
         var dispatch = await Send(gate);

@@ -575,6 +575,152 @@ namespace Gateway.DataAccess.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Gateway.DataAccess.Entities.Invitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("role");
+
+                    b.Property<byte[]>("TokenDigest")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("token_digest");
+
+                    b.HasKey("Id")
+                        .HasName("pk_invitations");
+
+                    b.HasIndex("CreatedBy")
+                        .HasDatabaseName("ix_invitations_created_by");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("invitations_project_idx");
+
+                    b.HasIndex("TokenDigest")
+                        .IsUnique()
+                        .HasDatabaseName("ix_invitations_token_digest");
+
+                    b.ToTable("invitations", "backend", t =>
+                        {
+                            t.HasCheckConstraint("invitations_expiry_check", "expires_at > created_at");
+
+                            t.HasCheckConstraint("invitations_role_check", "role IN ('editor','viewer')");
+                        });
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.LifecycleOperation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("action");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTime>("DeadlineAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deadline_at");
+
+                    b.Property<string>("ErrorCode")
+                        .HasColumnType("text")
+                        .HasColumnName("error_code");
+
+                    b.Property<string>("FileState")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasColumnName("file_state")
+                        .HasDefaultValueSql("'pending'");
+
+                    b.Property<DateTime?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<string>("MlState")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasColumnName("ml_state")
+                        .HasDefaultValueSql("'pending'");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("state");
+
+                    b.Property<Guid>("TargetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_id");
+
+                    b.Property<string>("TargetKind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("target_kind");
+
+                    b.Property<string>("TargetScope")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("target_scope")
+                        .HasDefaultValueSql("'{}'");
+
+                    b.HasKey("Id")
+                        .HasName("pk_lifecycle_operations");
+
+                    b.HasIndex("DeadlineAt")
+                        .HasDatabaseName("lifecycle_pending_idx")
+                        .HasFilter("state IN ('pending','processing')");
+
+                    b.ToTable("lifecycle_operations", "backend", t =>
+                        {
+                            t.HasCheckConstraint("lifecycle_action_check", "action IN ('hide','purge')");
+
+                            t.HasCheckConstraint("lifecycle_file_state_check", "file_state IN ('pending','completed','failed','not_needed')");
+
+                            t.HasCheckConstraint("lifecycle_ml_state_check", "ml_state IN ('pending','completed','failed','not_needed')");
+
+                            t.HasCheckConstraint("lifecycle_state_check", "state IN ('pending','processing','completed','failed')");
+                        });
+                });
+
             modelBuilder.Entity("Gateway.DataAccess.Entities.Message", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1232,6 +1378,39 @@ namespace Gateway.DataAccess.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Gateway.DataAccess.Entities.RequestPayload", b =>
+                {
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<string>("CheckId")
+                        .HasColumnType("text")
+                        .HasColumnName("check_id");
+
+                    b.Property<byte[]>("Ciphertext")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("ciphertext");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("KeyVersion")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("key_version");
+
+                    b.HasKey("RequestId", "CheckId")
+                        .HasName("pk_request_payloads");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("payloads_expiry_idx");
+
+                    b.ToTable("request_payloads", "backend");
+                });
+
             modelBuilder.Entity("Gateway.DataAccess.Entities.RequestSource", b =>
                 {
                     b.Property<Guid>("RequestId")
@@ -1514,6 +1693,23 @@ namespace Gateway.DataAccess.Migrations
                         .HasConstraintName("fk_incidents_requests_request_id");
                 });
 
+            modelBuilder.Entity("Gateway.DataAccess.Entities.Invitation", b =>
+                {
+                    b.HasOne("Gateway.DataAccess.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_invitations_users_created_by");
+
+                    b.HasOne("Gateway.DataAccess.Entities.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_invitations_projects_project_id");
+                });
+
             modelBuilder.Entity("Gateway.DataAccess.Entities.Message", b =>
                 {
                     b.HasOne("Gateway.DataAccess.Entities.User", null)
@@ -1655,6 +1851,16 @@ namespace Gateway.DataAccess.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_request_files_requests_request_id");
+                });
+
+            modelBuilder.Entity("Gateway.DataAccess.Entities.RequestPayload", b =>
+                {
+                    b.HasOne("Gateway.DataAccess.Entities.DlpCheck", null)
+                        .WithOne()
+                        .HasForeignKey("Gateway.DataAccess.Entities.RequestPayload", "RequestId", "CheckId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_request_payloads_dlp_checks_request_id_check_id");
                 });
 
             modelBuilder.Entity("Gateway.DataAccess.Entities.RequestSource", b =>
