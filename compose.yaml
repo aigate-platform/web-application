@@ -39,6 +39,8 @@ services:
       PGGSSENCMODE: disable
       Redis__ConnectionString: redis:6379
       Redis__CleanupConnectionString: redis:6379
+      Q1Stub__Mode: ${Q1_STUB_MODE:-off}
+      Q1Stub__ConnectionString: redis:6379
       SESSION_HMAC_KEY_FILE: /run/local-keys/session
       BACKEND_MASTER_KEY_FILE: /run/local-keys/backend
       Database__Host: postgres

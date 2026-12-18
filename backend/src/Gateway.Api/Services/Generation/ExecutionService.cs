@@ -22,9 +22,12 @@ public sealed record SourceRef(string Kind, Guid SourceId, string Version,
 public sealed record HistoryMessage(Guid Id, string Role, string Text, SourceRef Source,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? AuthorId,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? AuthorLabel);
+public sealed record ContextModel(Guid ModelId, string Provider, string DeploymentType, string ProviderModelId,
+    string TokenizerProfile, bool Enabled, bool Available, int ContextWindow, int MaxInputTokens, int MaxOutputTokens,
+    JsonElement GenerationParameters, decimal PriceRubPerToken, long ModelConfigVersion);
 public sealed record RequestContext(Guid RequestId, Guid ActorId, Guid ChatId, DateTime AcceptedAt, DateTime DeadlineAt,
     Scope Scope, HistoryMessage Question, HistoryMessage[] History, Guid[] FileIds, Guid[] SkillIds,
-    string ModelSelection, object[] Models, string SystemPrompt, JsonElement Compression, string CavemanMode,
+    string ModelSelection, ContextModel[] Models, string SystemPrompt, JsonElement Compression, string CavemanMode,
     long SettingsVersion);
 
 public sealed class ExecutionService(IDbContextFactory<GatewayDbContext> factory)
@@ -97,10 +100,10 @@ public sealed class ExecutionService(IDbContextFactory<GatewayDbContext> factory
             .Select(m => new { ModelId = m.Id, m.Provider, m.DeploymentType, m.ProviderModelId, m.TokenizerProfile,
                 m.Enabled, m.Available, m.ContextWindow, m.MaxInputTokens, m.MaxOutputTokens, m.GenerationParameters,
                 m.PriceRubPerToken, ModelConfigVersion = m.ConfigVersion }).ToArrayAsync(ct);
-        var models = rows.Select(m => new { m.ModelId, m.Provider, m.DeploymentType, m.ProviderModelId, m.TokenizerProfile,
+        var models = rows.Select(m => new ContextModel(m.ModelId, m.Provider, m.DeploymentType, m.ProviderModelId, m.TokenizerProfile,
             m.Enabled, m.Available, m.ContextWindow, m.MaxInputTokens, m.MaxOutputTokens,
-            GenerationParameters = JsonSerializer.Deserialize<JsonElement>(m.GenerationParameters),
-            m.PriceRubPerToken, m.ModelConfigVersion }).ToArray();
+            JsonSerializer.Deserialize<JsonElement>(m.GenerationParameters),
+            m.PriceRubPerToken, m.ModelConfigVersion)).ToArray();
         // Pin versions only. No prompts, message bodies, URLs or API keys in the snapshot.
         var versions = JsonSerializer.Serialize(new { settings.ConfigVersion,
             Models = rows.Select(m => new { m.ModelId, m.ModelConfigVersion }) });
