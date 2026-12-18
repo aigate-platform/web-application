@@ -15,8 +15,8 @@ import { ChangePasswordPage } from '../../features/auth/pages/ChangePasswordPage
 import { LoginPage } from '../../features/auth/pages/LoginPage'
 import { useAuth } from '../../features/auth/model/AuthProvider'
 import { AppLayout } from '../layout/AppLayout'
+import { NotificationsPreview } from '../layout/NotificationsPreview'
 import { ProfilePage } from '../../features/auth/pages/ProfilePage'
-import { roleLabels } from '../../features/auth/model/account'
 import { activeCabinet, isChatPath, cabinets, profileReturnPath, sections } from './navigation'
 
 const denied = <Result status="403" title="403" subTitle="Раздел недоступен" />
@@ -45,10 +45,9 @@ function SessionGate() {
       <Navigate replace to="/change-password" state={{ from: target }} />
   }
   if (state.status !== 'authenticated') return denied
-  const admin = state.info.account.role === 'administrator'
   if (!path || path === '/login' || path === '/change-password') {
     const next = isChatPath(target) ? target : destinations.find(destination => destination === target)
-    return <Navigate replace to={next ?? (admin ? '/admin/usage' : '/chats')} />
+    return <Navigate replace to={next ?? '/chats'} />
   }
   return <Outlet />
 }
@@ -95,10 +94,11 @@ function Workspace({ account, path, from }: {
   return <AppLayout
     cabinet={cabinet}
     cabinets={cabinets[account.role]}
-    user={{ name: account.display_name, role: roleLabels[account.role] }}
+    user={account}
     sectionPanel={chats && <ChatSidebar user={account.user_id} id={chatId} onCreated={id => client.removeQueries({ queryKey: historyKey(account.user_id, id) })} />}
     pageTitle={chats ? chatTitle : profile ? 'Мой профиль' : undefined}
     headerExtra={import.meta.env.DEV && import.meta.env.MODE === 'mock' && <small>Локальный мок</small>}
+    notifications={<NotificationsPreview />}
   >
     {chats ? <PersonalChatsPage chat={chat} currentUserId={account.user_id} /> : undefined}
   </AppLayout>

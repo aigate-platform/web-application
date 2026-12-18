@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Button, Dropdown, Layout, Menu, theme } from 'antd'
 import { DownOutlined, MenuFoldOutlined, MenuUnfoldOutlined, SwapOutlined } from '@ant-design/icons'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
-import { isChatPath, type Cabinet } from '../router/navigation'
+import { isChatPath, type Cabinet, type Section } from '../router/navigation'
 import { sidebar } from '../theme/theme'
 import { UserMenu, type UserInfo } from './UserMenu'
 import styles from './AppLayout.module.css'
@@ -14,8 +14,18 @@ interface LayoutProps {
   user: UserInfo
   pageTitle?: string
   sectionPanel?: ReactNode
+  /** Bell and unread badge supplied by the notifications module for any authenticated role. */
   notifications?: ReactNode
   headerExtra?: ReactNode
+}
+
+function menuLinks(sections: Section[], currentPath: string) {
+  return sections.map(({ path, title, icon: Icon }) => ({
+    key: path, title,
+    className: title.length > 20 ? styles.longLabel : undefined,
+    icon: <Icon />,
+    label: <Link to={path} aria-current={path === currentPath ? 'page' : undefined}>{title}</Link>,
+  }))
 }
 
 export function AppLayout({
@@ -29,6 +39,9 @@ export function AppLayout({
   const path = isChatPath(pathname) ? '/chats' : pathname
   const current = sections.find(section => section.path === path)
   const toggle = collapsed ? 'Развернуть меню' : 'Свернуть меню'
+  const items = !collapsed && cabinet.groups ? cabinet.groups.map(group => ({
+    type: 'group' as const, key: group.title, label: group.title, children: menuLinks(group.sections, path),
+  })) : menuLinks(sections, path)
 
   return (
     <Layout className={styles.shell} style={{ borderColor: token.colorBorderSecondary }}>
@@ -70,13 +83,7 @@ export function AppLayout({
             mode="inline"
             inlineIndent={10}
             selectedKeys={[path]}
-            items={sections.map(({ path: key, title, icon: Icon }) => ({
-              key, title,
-              className: title.length > 20 ? styles.longLabel : undefined,
-              icon: <Icon />,
-              label: <Link to={key}
-                aria-current={key === path ? 'page' : undefined}>{title}</Link>,
-            }))}
+            items={items}
           />
         </nav>
       </Layout.Sider>

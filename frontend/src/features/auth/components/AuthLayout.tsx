@@ -1,4 +1,4 @@
-import { AppstoreOutlined } from '@ant-design/icons'
+import { NodeIndexOutlined } from '@ant-design/icons'
 import { ConfigProvider, theme } from 'antd'
 import { Outlet } from 'react-router'
 import { navigation } from '../../../app/theme/theme'
@@ -9,7 +9,7 @@ export function AuthLayout() {
   return (
     <main className={styles.layout} style={{ background: token.colorBgContainer }}>
       <aside style={{ background: navigation }}>
-        <strong><AppstoreOutlined style={{ background: token.colorPrimary }} />ИИ Шлюз</strong>
+        <strong><NodeIndexOutlined style={{ background: token.colorPrimary }} />ИИ Шлюз</strong>
         <div>Рабочее<br />пространство<br />для команды</div>
         <p style={{ color: token.colorTextSecondary }}>Единый вход для сотрудников<br />и администраторов.</p>
       </aside>

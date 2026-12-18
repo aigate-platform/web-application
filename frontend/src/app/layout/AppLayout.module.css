@@ -56,6 +56,12 @@
   border-inline-end: none;
 }
 
+.sidebar nav :global(.ant-menu-item-group-title) {
+  color: #595169;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .sidebar :global(.ant-menu-item-selected) {
   font-weight: 600;
 }
@@ -90,8 +96,29 @@
 
 .identity {
   display: grid;
-  min-width: 220px;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.identity strong {
   font-weight: 600;
+}
+
+.profileMenu {
+  width: min(256px, calc(100vw - 32px));
+}
+
+.profileMenu :global(.ant-dropdown-menu-item-group-title) {
+  padding: 8px 12px;
+}
+
+.profileMenu :global(.ant-dropdown-menu-item[role="menuitem"]) {
+  padding: 7px 12px;
+}
+
+.profileMenu :global(.ant-dropdown-menu-item):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
 }
 
 .content {
