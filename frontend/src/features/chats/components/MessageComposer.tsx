@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { ArrowUpOutlined, ThunderboltOutlined } from '@ant-design/icons'
+import { ArrowUpOutlined } from '@ant-design/icons'
 import { AttachmentList, FilePickerButton } from '../../files/components/AttachmentList'
+import { SkillPickerButton, SkillTags } from '../../skills/components/SkillPicker'
 import { Button, Input, Spin } from 'antd'
 import { ModelSelector } from './ModelSelector'
 import type { useSendMessage } from '../model/useSendMessage'
@@ -87,6 +88,12 @@ export function MessageComposer({ canWrite, loadingChat, send, fileControl, skil
     {canWrite && !loadingChat && <>
       <AttachmentList items={items} user={send.currentUserId} chat={id} disabled={blocked}
         remove={item => store.drafts.remove(id, item)} retry={item => store.drafts.retry(id, item)} />
+      {send.managedSkills && <SkillTags selected={send.draft.skills} disabled={blocked}
+        unavailable={store.drafts.skillUnavailable}
+        remove={skillId => send.chooseSkills(send.draft.skills.filter(skill => skill.skill_id !== skillId))} />}
+      {(send.unavailableSkill || send.skillError) && <div role="alert" className={styles.hint}>
+        {send.unavailableSkill ? 'Уберите недоступные скиллы перед отправкой.' : send.skillError}
+      </div>}
       {stage && <div className={styles.hint} role="status"><Spin size="small" /> {stage}</div>}
       {(notice || send.filesError) && <div role="alert" className={styles.hint}>{notice || send.filesError}</div>}
     </>}
@@ -103,7 +110,8 @@ export function MessageComposer({ canWrite, loadingChat, send, fileControl, skil
         user={send.currentUserId} chat={id} project={send.projectId} count={items.length}
         attached={items.flatMap(item => item.info?.file_id ?? [])}
         attach={files => !!limits && store.drafts.attach(id, files, limits.file_limits.max_attachments, send.projectId)} />}
-      {skillControl ?? <Button aria-label="Скиллы" title="Скиллы" disabled type="text" icon={<ThunderboltOutlined />} />}
+      {skillControl ?? <SkillPickerButton user={send.currentUserId} selected={send.draft.skills}
+        unavailable={store.drafts.skillUnavailable} apply={send.chooseSkills} disabled={blocked || !send.managedSkills} />}
       <ModelSelector catalog={models.data} choice={choice} select={select}
         refresh={() => void models.refetch()} disabled={busy || pending || !send.writable || !models.data} />
       <Button disabled={disabled} onClick={submit} type="primary" shape="circle" aria-label="Отправить" icon={<ArrowUpOutlined />} />

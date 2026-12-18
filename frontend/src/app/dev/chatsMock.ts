@@ -4,7 +4,7 @@ import { seedMessages } from './chatMessages.fixtures'
 import type { Chat, Hit } from '../../features/chats/api/chatsApi'
 import { validTitle } from '../../features/chats/model/chatKeys'
 
-function seed(user: string) {
+function seed(user: string, ownsSkill: (id: string) => boolean) {
   const titles = ['Перенос встречи', 'Итоги спринта', 'Письмо команде', 'Подготовка презентации', 'Обсуждение требований']
   const rows: Chat[] = Array.from({ length: 64 }, (_, i) => {
     const date = new Date(Date.now() - i * 86400000).toISOString()
@@ -17,13 +17,13 @@ function seed(user: string) {
   })
   const messages = new Map(rows.map((chat, i) => [chat.chat_id, seedMessages(chat, user, i)]))
   const files = filesMock(rows, user)
-  return { rows, messages, files, generation: generationMock(user, rows, messages, files) }
+  return { rows, messages, files, generation: generationMock(user, rows, messages, files, ownsSkill) }
 }
 
-export function createChatsMock() {
+export function createChatsMock(ownsSkill: (user: string, id: string) => boolean) {
   const users = new Map<string, ReturnType<typeof seed>>()
   return (user: string, url: URL, init: RequestInit) => {
-    const data = users.get(user) ?? seed(user)
+    const data = users.get(user) ?? seed(user, id => ownsSkill(user, id))
     users.set(user, data)
     if (url.pathname === '/api/v1/projects' || url.pathname.startsWith('/api/v1/files') || url.pathname === '/api/v1/settings/client')
       return data.files.handle(url, init)

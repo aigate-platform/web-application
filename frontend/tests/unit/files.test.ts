@@ -1,14 +1,14 @@
 import type { DragEvent } from 'react'
 import { fileDropHandlers } from '../../src/features/files/lib/fileDrop'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { QueryClient } from '@tanstack/react-query'
+import { InfiniteQueryObserver, QueryClient } from '@tanstack/react-query'
 import { createMock } from '../../src/app/dev/authMock'
 import { clearCsrfToken, setCsrfToken } from '../../src/api/csrf'
 import { chatsApi } from '../../src/features/chats/api/chatsApi'
 import { modelsKey } from '../../src/features/chats/model/chatKeys'
 import { createGenerationStore } from '../../src/features/chats/model/generationStore'
 import { filesApi, fileKey, type Settings } from '../../src/features/files/api/filesApi'
-import { canDelete } from '../../src/features/files/model/useFiles'
+import { canDelete, fileListOptions } from '../../src/features/files/model/useFiles'
 import { inScope, processing, validate, needsRefresh } from '../../src/features/files/lib/files'
 import { filePage, nextFileCursor } from '../../src/features/files/model/filePages'
 
@@ -21,6 +21,7 @@ let client: QueryClient
 let settings: Settings
 let store: ReturnType<typeof createGenerationStore>
 const posts: string[] = []
+const fileLists: string[] = []
 let login: (name: string) => Promise<void>
 
 beforeEach(async () => {
@@ -28,6 +29,7 @@ beforeEach(async () => {
   vi.stubGlobal('location', { origin: 'https://ui.test' })
   vi.stubGlobal('fetch', (url: URL, init: RequestInit) => {
     if (init.method === 'POST') posts.push(url.pathname.slice(7))
+    if (init.method === 'GET' && url.pathname === '/api/v1/files') fileLists.push(url.search)
     return mock(url, init)
   })
   login = async name => {
@@ -47,6 +49,7 @@ afterEach(() => {
   store.dispose()
   client.clear()
   posts.length = 0
+  fileLists.length = 0
   clearCsrfToken()
   vi.useRealTimers()
   vi.unstubAllGlobals()
@@ -60,6 +63,33 @@ test('no chat or upload before submit, including removal and invalid selection',
   drafts.remove('', drafts.get('').items[0]!)
   expect(drafts.get('').items).toHaveLength(0)
   expect(posts).toEqual([])
+})
+
+test('new chat picker stays empty even with personal files cached and never requests an unscoped list', async () => {
+  const uploaded = await filesApi.upload(other, file())
+  const cached = await client.fetchInfiniteQuery(fileListOptions(user))
+  expect(cached.pages[0]?.items).toContainEqual(uploaded)
+  fileLists.length = 0
+  posts.length = 0
+
+  const picker = new InfiniteQueryObserver(client, fileListOptions(user, null))
+  const unsubscribe = picker.subscribe(() => {})
+  try {
+    expect(picker.getCurrentResult()).toMatchObject({ data: undefined, fetchStatus: 'idle' })
+    const result = await picker.refetch()
+    expect(result.error).toMatchObject({ kind: 'invalid-request' })
+    expect(fileLists).toEqual([])
+    expect(posts).toEqual([])
+  } finally { unsubscribe() }
+})
+
+test('existing chat picker lists only its own files and supports an empty chat', async () => {
+  const uploaded = await filesApi.upload(other, file())
+  const empty = await client.fetchInfiniteQuery(fileListOptions(user, { chat_id: chat }))
+  const filled = await client.fetchInfiniteQuery(fileListOptions(user, { chat_id: other }))
+  expect(empty.pages[0]?.items).toEqual([])
+  expect(filled.pages[0]?.items).toEqual([uploaded])
+  expect(fileLists.map(value => new URLSearchParams(value).get('chat_id'))).toEqual([chat, other])
 })
 
 test('settings from API control extension, byte and count limits', () => {

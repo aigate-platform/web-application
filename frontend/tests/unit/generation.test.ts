@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { filesApi } from '../../src/features/files/api/filesApi'
+import { skillsApi } from '../../src/features/skills/api/skillsApi'
 import { messageOptions } from '../../src/features/chats/model/useChatMessages'
 import { orderedMessages } from '../../src/features/chats/lib/messageHistory'
 import { InfiniteQueryObserver, QueryClient } from '@tanstack/react-query'
@@ -143,11 +144,14 @@ test('choice persists per chat, unavailable model is never replaced', async () =
 
 test('uncertain POST preserves immutable body, key and ordering until explicit reconciliation', async () => {
   const { file_id } = await filesApi.upload(a, new File(['x'], 'demo.txt'))
+  const skill = await skillsApi.create({ name: 'Инструкция', text: 'Текст скилла' })
   calls.length = 0
-  const original = { ...body('/uncertain'), skill_ids: ['s2', 's1'], file_ids: [file_id] }
+  const original = { ...body('/uncertain'), skill_ids: [skill.skill_id, user + '-skill-1'], file_ids: [file_id] }
   await store.send(a, original, true)
   original.skill_ids.reverse()
   expect(store.job(a)?.phase).toBe('uncertain')
+  await skillsApi.remove(skill.skill_id)
+  store.drafts.forgetSkill(skill.skill_id)
   await advance(8000)
   expect(await store.send(a, body('new'), true)).toBe(false)
   expect(posts()).toHaveLength(1)
@@ -162,10 +166,10 @@ test('uncertain POST preserves immutable body, key and ordering until explicit r
 })
 
 test('same key returns previous IDs, changed payload conflicts, new key is busy', async () => {
-  const original = { ...body('one'), skill_ids: ['a', 'b'] }
+  const original = { ...body('one'), skill_ids: [user + '-skill-1', user + '-skill-2'] }
   const first = await chatsApi.send(a, original, 'same')
   expect(await chatsApi.send(a, original, 'same')).toEqual(first)
-  for (const change of [{ text: 'changed' }, { skill_ids: ['b', 'a'] }, { model: { mode: 'manual' as const, model_id: 'external-demo' } }]) {
+  for (const change of [{ text: 'changed' }, { skill_ids: [...original.skill_ids].reverse() }, { model: { mode: 'manual' as const, model_id: 'external-demo' } }]) {
     await expect(chatsApi.send(a, { ...original, ...change }, 'same')).rejects.toMatchObject({
       status: 409, dto: { code: 'IDEMPOTENCY_CONFLICT' },
     })
@@ -174,6 +178,35 @@ test('same key returns previous IDs, changed payload conflicts, new key is busy'
   await advance(10)
   expect(store.job(a)?.requestId).toBe(first.request_id)
   expect(store.job(a)?.phase).toBe('tracking')
+})
+
+test('ordered draft skills stay isolated by chat and clear only after an accepted project send', async () => {
+  const projectChat = user + '-44'
+  const first = await skillsApi.info(user + '-skill-2')
+  const second = await skillsApi.info(user + '-skill-1')
+  const { file_id } = await filesApi.upload(projectChat, new File(['original'], 'file.txt'))
+  const expected = [first.skill_id, second.skill_id]
+  store.drafts.setSkills(projectChat, [first, second, first])
+  store.drafts.setSkills(a, [second])
+  const draft = store.drafts.get(projectChat)
+  draft.text = '  Исходный текст  '
+  const request = { ...body(draft.text), file_ids: [file_id], skill_ids: expected }
+  vi.stubGlobal('fetch', (url: URL, init: RequestInit) => init.method === 'POST'
+    ? Promise.resolve(Response.json({ code: 'MODEL_UNAVAILABLE', message: 'Test failure', trace_id: 'test' }, { status: 422 }))
+    : transport(url, init))
+  expect(await store.send(projectChat, request, true)).toBe(false)
+  expect(draft.skills.map(item => item.skill_id)).toEqual(expected)
+  expect(draft.text).toBe(request.text)
+  vi.stubGlobal('fetch', (url: URL, init: RequestInit) => {
+    calls.push({ url, init })
+    return transport(url, init)
+  })
+  expect(await store.send(projectChat, request, true)).toBe(true)
+  expect(JSON.parse(String(posts().at(-1)?.init.body))).toEqual(request)
+  expect(draft.skills).toEqual([])
+  expect(draft.text).toBe('')
+  expect(store.drafts.get(a).skills.map(item => item.skill_id)).toEqual([second.skill_id])
+  expect((await chatsApi.messages(projectChat)).items.at(-1)).toMatchObject({ text: request.text, file_ids: [file_id] })
 })
 
 test('remount recovers active request without sending again', async () => {

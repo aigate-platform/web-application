@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { filesApi, fileKey, type FileInfo, type Settings } from '../api/filesApi'
 import { inScope, uploadError, validate } from '../lib/files'
 import { ApiError } from '../../../api/errors'
+import type { SkillChoice } from '../../skills/api/skillsApi'
 
 export interface Attachment {
   key: string
@@ -13,6 +14,7 @@ export interface Attachment {
 export interface Draft {
   text: string
   items: Attachment[]
+  skills: SkillChoice[]
   pending?: string
   notice?: string
   project?: string | null
@@ -20,12 +22,13 @@ export interface Draft {
 
 export function createDrafts(client: QueryClient, user: string, emit: () => void, deny: (id: string) => void) {
   const deleted = new Set<string>()
+  const unavailableSkills = new Set<string>()
   const drafts = new Map<string, Draft>()
   const workers = new WeakMap<Draft, number>()
   function get(id: string): Draft {
     let draft = drafts.get(id)
     if (!draft) {
-      draft = { text: '', items: [] }
+      draft = { text: '', items: [], skills: [] }
       drafts.set(id, draft)
     }
     return draft
@@ -81,6 +84,24 @@ export function createDrafts(client: QueryClient, user: string, emit: () => void
   return {
     get, clear,
     removed: (id: string) => deleted.has(id),
+    skillUnavailable: (id: string) => unavailableSkills.has(id),
+    forgetSkill(id: string) {
+      if (unavailableSkills.has(id)) return
+      unavailableSkills.add(id)
+      emit()
+    },
+    renameSkill({ skill_id, name }: SkillChoice) {
+      for (const draft of drafts.values())
+        draft.skills = draft.skills.map(skill => skill.skill_id === skill_id ? { skill_id, name } : skill)
+      emit()
+    },
+    setSkills(id: string, skills: readonly SkillChoice[]) {
+      const draft = get(id)
+      if (draft.pending) return
+      const unique = new Map(skills.map(({ skill_id, name }) => [skill_id, { skill_id, name }]))
+      draft.skills = [...unique.values()]
+      emit()
+    },
     forget(fileId: string) {
       deleted.add(fileId)
       for (const draft of drafts.values()) {
@@ -177,16 +198,17 @@ export function createDrafts(client: QueryClient, user: string, emit: () => void
         emit()
       }
     },
-    accepted(id: string, ids: string[], text: string) {
+    accepted(id: string, ids: string[], text: string, skillIds: string[] = []) {
       const draft = drafts.get(id)
       if (draft) {
         draft.items = draft.items.filter(i => !i.info || !ids.includes(i.info.file_id))
+        draft.skills = draft.skills.filter(skill => !skillIds.includes(skill.skill_id))
         if (draft.text === text) draft.text = ''
         draft.notice = undefined
       }
       void client.invalidateQueries({ queryKey: fileKey(user, id) })
     },
-    async restore(id: string, ids: string[], text: string, project?: string | null) {
+    async restore(id: string, ids: string[], text: string, project?: string | null, skills?: SkillChoice[]) {
       const draft = get(id)
       if (draft.pending || draft.items.some(i => i.controller)) return
       draft.pending = 'Проверяем вложения…'
@@ -201,6 +223,7 @@ export function createDrafts(client: QueryClient, user: string, emit: () => void
         draft.items.forEach(i => i.controller?.abort())
         draft.text = text
         draft.items = items
+        if (skills) draft.skills = skills
         draft.project = project
         draft.notice = undefined
         items.forEach(({ info }) => client.setQueryData(fileKey(user, id, info.file_id), info))
@@ -213,6 +236,7 @@ export function createDrafts(client: QueryClient, user: string, emit: () => void
     },
     dispose() {
       deleted.clear()
+      unavailableSkills.clear()
       for (const id of drafts.keys()) clear(id)
       client.removeQueries({ queryKey: ['fileLists', user] })
       client.removeQueries({ queryKey: ['files', user] })

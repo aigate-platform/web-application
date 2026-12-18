@@ -17,6 +17,7 @@ export function FilePickerButton({ settings, disabled, add, chat, project, user,
 }) {
   const [open, setOpen] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+  const canOpenLibrary = !!chat || !project
   return <>
     <input hidden ref={input} type="file" multiple disabled={disabled || !settings}
       accept={settings?.supported_extensions.map(ext => '.' + ext).join(',')}
@@ -26,12 +27,12 @@ export function FilePickerButton({ settings, disabled, add, chat, project, user,
       }} />
     <Dropdown classNames={{ root: styles.menu }} trigger={['click']} disabled={disabled || !settings} menu={{ items: [
       { key: 'upload', icon: <UploadOutlined />, label: 'Загрузить с компьютера', onClick: () => input.current?.click() },
-      { key: 'library', icon: <FolderOpenOutlined />, label: 'Выбрать из библиотеки', disabled: !chat, onClick: () => setOpen(true) },
+      { key: 'library', icon: <FolderOpenOutlined />, label: 'Выбрать из библиотеки', disabled: !canOpenLibrary, onClick: () => setOpen(true) },
     ] }}>
       <Button aria-label="Прикрепить файлы" title="Прикрепить файлы" disabled={disabled || !settings}
         type="text" icon={<PaperClipOutlined />} />
     </Dropdown>
-    {open && settings && chat && !disabled && <FilePicker chat={chat} project={project} user={user}
+    {open && settings && canOpenLibrary && !disabled && <FilePicker chat={chat} project={project} user={user}
       remaining={settings.file_limits.max_attachments - count} attached={attached} attach={attach} close={() => setOpen(false)}
       upload={() => { setOpen(false); input.current?.click() }} />}
   </>

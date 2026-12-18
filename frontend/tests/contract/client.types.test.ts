@@ -34,6 +34,11 @@ function contract() {
   expectTypeOf(api.patch('/chats/{id}', { params, body })).toEqualTypeOf<Promise<Chat>>()
   expectTypeOf(api.delete('/chats/{id}', { params })).toEqualTypeOf<Promise<components['schemas']['Deleted']>>()
   expectTypeOf(api.get('/auth/me')).toEqualTypeOf<Promise<components['schemas']['Session']>>()
+  expectTypeOf(api.post('/skills', { body: { name: 'Навык', text: '' } })).toEqualTypeOf<Promise<components['schemas']['Skill']>>()
+  expectTypeOf(api.patch('/skills/{id}', { params, body: { text: 'Инструкция' } }))
+    .toEqualTypeOf<Promise<components['schemas']['Skill']>>()
+  // @ts-expect-error skill input requires text
+  api.post('/skills', { body: { name: 'Навык' } })
   expectTypeOf(api.post('/auth/logout')).toEqualTypeOf<Promise<void>>()
   expectTypeOf(api.get('/files/{id}/download', { params: { path: { id: 'test' } } }))
     .toEqualTypeOf<Promise<Blob>>()

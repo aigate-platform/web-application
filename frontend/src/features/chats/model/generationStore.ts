@@ -163,7 +163,7 @@ export function createGenerationStore(client: QueryClient, user: string) {
       const next: Generation = { ...job, phase: 'tracking', requestId: accepted.request_id, prompt: confirmed,
         messageId: accepted.message_id, status: accepted.status }
       client.setQueryData(messageOptions(user, id).queryKey, history => withPrompt(history, confirmed))
-      drafts.accepted(id, attempt.body.file_ids, attempt.body.text)
+      drafts.accepted(id, attempt.body.file_ids, attempt.body.text, attempt.body.skill_ids)
       put(id, next)
       refresh(id)
       if (accepted.status === 'completed' || accepted.status === 'failed') void poll(id, next)
@@ -216,7 +216,8 @@ export function createGenerationStore(client: QueryClient, user: string) {
     },
     send(id: string, body: Send, writable: boolean) {
       const job = jobs.get(id)
-      if (!id || !writable || body.file_ids.some(drafts.removed) || !body.text.trim() || running(job) || job?.phase === 'denied' ||
+      if (!id || !writable || body.file_ids.some(drafts.removed) || body.skill_ids.some(drafts.skillUnavailable) ||
+          !body.text.trim() || running(job) || job?.phase === 'denied' ||
           !available(client.getQueryData(modelsKey(user)), body.model)) return Promise.resolve(false)
       return post(id, { key: crypto.randomUUID(), body: structuredClone(body) })
     },

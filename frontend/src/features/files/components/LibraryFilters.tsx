@@ -8,9 +8,11 @@ export interface Filters {
   search: string
 }
 
-export function LibrarySearch({ value, change }: { value: string, change: (value: string) => void }) {
-  return <Input prefix={<SearchOutlined />} allowClear placeholder="Поиск по названию файла"
-    aria-label="Поиск по названию файла" value={value} onChange={event => change(event.target.value)} />
+export function LibrarySearch({ value, change, label = 'Поиск по названию файла' }: {
+  value: string, change: (value: string) => void, label?: string
+}) {
+  return <Input prefix={<SearchOutlined />} allowClear placeholder={label}
+    aria-label={label} value={value} onChange={event => change(event.target.value)} />
 }
 
 export function LibraryFilters({ projects, value, change, options, more, loading, error }: {

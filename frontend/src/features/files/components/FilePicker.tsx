@@ -19,7 +19,8 @@ export function FilePicker({ user, chat, project, attached, remaining, attach, c
   user: string, chat: string, project?: string | null, attached: string[], remaining: number,
   attach: (files: FileInfo[]) => boolean, close: () => void
 }) {
-  const { query, rows } = useFiles(user, project ? { project_id: project } : { chat_id: chat })
+  const scope = !chat ? null : project ? { project_id: project } : { chat_id: chat }
+  const { query, rows } = useFiles(user, scope)
   const [picked, setPicked] = useState<string[]>([])
   const [search, setSearch] = useState('')
   const [changed, setChanged] = useState(false)
@@ -38,7 +39,7 @@ export function FilePicker({ user, chat, project, attached, remaining, attach, c
     <div className={styles.subtitle}>{project ? 'Выберите файлы этого проекта.' : 'Выберите файлы из текущего чата.'}</div>
     <div className={styles.controls}><LibrarySearch value={search} change={setSearch} /></div>
     {changed && <LoadError compact title="Не удалось прикрепить файлы" description="Проверьте доступность файлов и количество вложений." />}
-    {query.isPending ? <Spin /> : query.isError ?
+    {scope !== null && query.isPending ? <Spin /> : query.isError ?
       <LoadError denied={denied(query.error)} title={denied(query.error) ? 'Файлы недоступны' : 'Не удалось получить файлы'}
         description={denied(query.error) ? 'Нет доступа к файлам в этой области.' : undefined}
         retry={() => query.isFetchNextPageError ? load() : query.refetch()} /> :

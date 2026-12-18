@@ -1,5 +1,6 @@
 import { FileLibrary } from '../../features/files/components/FileLibrary'
 import { KnowledgeLibrary } from '../../features/knowledge/components/KnowledgeLibrary'
+import { SkillsPage } from '../../features/skills/components/SkillsPage'
 import { useQueryClient } from '@tanstack/react-query'
 import { historyKey } from '../../features/chats/model/chatKeys'
 import type { Session } from '../../features/auth/api/authApi'
@@ -64,6 +65,11 @@ function AdminKnowledgePage() {
     <KnowledgeLibrary user={state.info.account.user_id} admin /> : denied
 }
 
+function PersonalSkillsPage() {
+  const { state } = useAuth()
+  return state.status === 'authenticated' ? <SkillsPage user={state.info.account.user_id} /> : denied
+}
+
 function Cabinet() {
   const { state } = useAuth()
   const location = useLocation()
@@ -111,8 +117,9 @@ export const router = createBrowserRouter([
         { path: '/profile', caseSensitive: true, element: <ProfilePage /> },
         { path: '/chats/:chatId?', caseSensitive: true, element: null },
         { path: '/files', caseSensitive: true, element: <FilesPage /> },
+        { path: '/skills', caseSensitive: true, element: <PersonalSkillsPage /> },
         { path: '/admin/knowledge', caseSensitive: true, element: <AdminKnowledgePage /> },
-        ...sections.filter(section => !['/chats', '/files', '/admin/knowledge'].includes(section.path)).map(({ path, title }) => ({
+        ...sections.filter(section => !['/chats', '/files', '/skills', '/admin/knowledge'].includes(section.path)).map(({ path, title }) => ({
           path, caseSensitive: true, element: <section aria-label={title}>Раздел в разработке</section>,
         })),
       ] },

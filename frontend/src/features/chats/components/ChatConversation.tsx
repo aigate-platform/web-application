@@ -58,13 +58,14 @@ function History(props: ChatConversationProps & { onDenied: () => void }) {
   const body = job?.attempt?.body
   const repeat = writable && job?.phase === 'uncertain' ? () => void store.reconcile(id, writable) :
     writable && !send.busy && !send.draft.items.some(i => !i.info) &&
-      job?.phase === 'failed' && body && !body.file_ids.some(store.drafts.removed) && !models.isError && available(models.data, body.model)
+      job?.phase === 'failed' && body && !body.file_ids.some(store.drafts.removed) &&
+      !body.skill_ids.some(store.drafts.skillUnavailable) && !models.isError && available(models.data, body.model)
       ? () => void store.send(id, body, writable) : undefined
   const anchor = progressAnchor(messages, job)
   const feedback = job && <GenerationFeedback key={job.attempt?.key ?? job.requestId} job={job} progress={!!anchor} repeat={repeat}
     check={job.phase === 'busy' ? () => void store.checkBusy(id) : undefined}
     edit={writable && !send.busy && job.phase === 'failed' && body ? () => {
-      void store.drafts.restore(id, body.file_ids, body.text, props.projectId).then(() => setDraft({ text: body.text }))
+      void send.restore(body).then(() => setDraft({ text: body.text }))
     } : undefined} />
   const retry = <LoadError title="Не удалось загрузить сообщения" busy={query.isFetching}
     compact={!!messages.length} retry={() => query.isFetchNextPageError ? query.fetchNextPage() : query.refetch()} />
