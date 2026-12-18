@@ -12,6 +12,7 @@ if (!seedSettings)
 {
     builder.Services.AddGatewaySessions(builder.Configuration);
     builder.Services.AddGeneration(builder.Configuration);
+    builder.Services.AddLocalQ1Stub(builder.Configuration, builder.Environment.IsDevelopment());
 }
 
 await using var app = builder.Build();
