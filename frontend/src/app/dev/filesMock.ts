@@ -4,13 +4,12 @@ import { extension, inScope } from '../../features/files/lib/files'
 
 export const mockFileSettings: Settings = {
   supported_extensions: ['txt', 'md', 'csv', 'docx', 'xlsx', 'pdf', 'png', 'jpg', 'jpeg'],
-  file_limits: { max_attachments: 10, max_file_bytes: 10_485_760, max_user_bytes: 21_474_836_480 },
+  file_limits: { max_attachments: 10, max_file_bytes: 10_000_000, max_user_bytes: 20_000_000_000 },
 }
-const settings = mockFileSettings
 const error = (status: number, code: string) =>
   Response.json({ code, message: 'Синтетический ответ', trace_id: 'mock-files' }, { status })
 
-export function filesMock(rows: Chat[], user: string) {
+export function filesMock(rows: Chat[], user: string, settings: Settings = mockFileSettings) {
   const files = new Map<string, { info: FileInfo, original: File, started?: number }>()
   const projects: Project[] = user === 'demo_mod' ? [] : ['Редакция', 'Исследования', 'Архив'].map((title, i) => ({
     title, project_id: i ? 'project-' + i : 'project', my_role: i === 0 ? 'owner' : i === 1 ? 'editor' : 'viewer',

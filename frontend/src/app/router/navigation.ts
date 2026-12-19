@@ -1,7 +1,7 @@
 import {
   BarChartOutlined, FileTextOutlined, FolderOutlined, RobotOutlined, TeamOutlined,
-  MessageOutlined, ThunderboltOutlined, BookOutlined, CommentOutlined,
-  SafetyCertificateOutlined, SettingOutlined,
+  MessageOutlined, ThunderboltOutlined, BookOutlined, FileSearchOutlined,
+  SafetyCertificateOutlined, SecurityScanOutlined, AuditOutlined, SettingOutlined,
 } from '@ant-design/icons'
 import type { Session } from '../../features/auth/api/authApi'
 
@@ -19,30 +19,37 @@ const incidents = {
   path: '/security/incidents', title: 'Инциденты ИБ', icon: SafetyCertificateOutlined,
 }
 
-export const administration = [
-  { path: '/admin/usage', title: 'Расход и лимиты', icon: BarChartOutlined },
-  { path: '/admin/users', title: 'Пользователи', icon: TeamOutlined },
-  { path: '/admin/models', title: 'Модели', icon: RobotOutlined },
-  { path: '/admin/knowledge', title: 'База знаний', icon: BookOutlined },
-  { path: '/admin/chats', title: 'Чаты сотрудников', icon: CommentOutlined },
-  incidents,
-  { path: '/admin/settings', title: 'Настройки', icon: SettingOutlined },
-  { path: '/admin/audit', title: 'Журнал аудита', icon: FileTextOutlined },
+const managementGroups = [
+  { title: 'АДМИНИСТРИРОВАНИЕ', sections: [
+    { path: '/admin/usage', title: 'Статистика', icon: BarChartOutlined },
+    { path: '/admin/users', title: 'Пользователи', icon: TeamOutlined },
+    { path: '/admin/models', title: 'Модели', icon: RobotOutlined },
+    { path: '/admin/knowledge', title: 'База знаний', icon: BookOutlined },
+    { path: '/admin/settings', title: 'Настройки', icon: SettingOutlined },
+  ] },
+  { title: 'БЕЗОПАСНОСТЬ', sections: [
+    incidents,
+    { path: '/admin/dlp/rules', title: 'Правила DLP', icon: SecurityScanOutlined },
+    { path: '/admin/audit', title: 'Журнал аудита', icon: AuditOutlined },
+    { path: '/admin/chats', title: 'Журнал чатов', icon: FileSearchOutlined },
+  ] },
 ]
 
 export type Section = (typeof workspace)[number]
 
+export const administration = managementGroups.flatMap(group => group.sections)
 export const sections = [...workspace, ...administration]
 
 export interface Cabinet {
   title: string
   sections: Section[]
+  groups?: { title: string, sections: Section[] }[]
   home: string
 }
 
 const work = { title: 'Рабочий кабинет', sections: workspace, home: '/chats' }
 const security = { title: 'Безопасность', sections: [incidents], home: incidents.path }
-const management = { title: 'Управление', sections: administration, home: '/admin/usage' }
+const management = { title: 'Управление', sections: administration, groups: managementGroups, home: '/admin/usage' }
 
 export const cabinets = {
   user: [work],
@@ -61,7 +68,7 @@ export function isChatPath(path: unknown): path is string {
     && !/^\/chats\/(?:\.|%2e){1,2}$/i.test(path)
 }
 
-export function activeCabinet(role: Role, pathname: string) {
+export function activeCabinet(role: Role, pathname: string): Cabinet | undefined {
   const path = pathname.replace(/\/+$/, '')
   return cabinets[role].find(cabinet => cabinet.sections.some(section => section.path === (isChatPath(path) ? '/chats' : path)))
 }

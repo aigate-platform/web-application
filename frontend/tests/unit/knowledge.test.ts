@@ -124,7 +124,7 @@ test('administrator writes require valid CSRF and show upload and processing fai
   await expect(knowledgeApi.remove(first.file_id)).rejects.toMatchObject({ status: 403, dto: { code: 'CSRF_INVALID' } })
   await login('administrator')
   await expect(knowledgeApi.upload(original('script.exe'))).rejects.toMatchObject({ status: 415 })
-  await expect(knowledgeApi.upload(new File([new Uint8Array(10_485_761)], 'large.txt')))
+  await expect(knowledgeApi.upload(new File([new Uint8Array(10_000_001)], 'large.txt')))
     .rejects.toMatchObject({ status: 413 })
   const extraction = await knowledgeApi.upload(original('ocr-error.pdf'))
   const indexing = await knowledgeApi.upload(original('index-error.txt'))

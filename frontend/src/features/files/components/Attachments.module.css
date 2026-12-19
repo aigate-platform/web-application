@@ -1,4 +1,5 @@
 .list { display: flex; flex-wrap: wrap; gap: 7px; min-width: 0; }
+.messageList { composes: list; }
 .draft {
   padding: 2px 4px 6px; max-height: min(165px, 22dvh); overflow-y: auto;
   scrollbar-width: thin; scrollbar-color: #bab3c3 transparent;
@@ -12,6 +13,33 @@
 .details { flex: 1; min-width: 0; font-size: 13px; line-height: 1.4; }
 .details strong { display: block; font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .details small { display: block; font-size: 12px; color: #635970; overflow-wrap: anywhere; }
+.fileStatuses { display: grid; gap: 1px; margin-block-start: 2px; line-height: 1.25; }
+.messageList .card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 260px;
+  max-width: 100%;
+  gap: 3px;
+  padding: 4px 6px;
+}
+.cardMain {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.messageList .icon {
+  flex: none;
+  margin: 0;
+  margin-inline-end: 2px;
+  font-size: 18px;
+}
+.messageList .details { line-height: 1.25; }
+.messageList .fileStatuses {
+  display: flex; flex-wrap: wrap; gap: 1px 6px; margin-block-start: 0; color: #635970;
+}
+.messageList .fileStatuses small { min-width: 0; font-size: 10.5px; }
+.cardMain > button { flex-shrink: 0; }
 .details .error, .error, .card button:not(:disabled) { color: #822644; }
 .fileName { display: flex; min-width: 0; white-space: nowrap; overflow: hidden; }
 .fileName > span:first-child { overflow: hidden; text-overflow: ellipsis; }
@@ -34,11 +62,11 @@
 .picker small { margin-left: auto; white-space: nowrap; color: #675e73; }
 .pickerFooter { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .pickerFooter > span { color: #675e73; font-size: 13px; margin-right: auto; }
-.library { max-width: 1200px; margin: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.library { composes: page from '../../../app/components/WorkspacePage.module.css'; }
 .library :global(.ant-tabs-nav) { margin-bottom: 0; }
 .knowledge { width: 100%; }
 .table {
-  container-type: inline-size; background: #fffdff; border-radius: 14px; overflow: hidden;
+  composes: table from '../../../app/components/WorkspacePage.module.css';
   --file-actions-width: 15%;
   --file-actions-min: 104px;
   --file-status-width: 17%;
@@ -53,27 +81,12 @@
 @container (width < 553px) {
   .knowledgeTable table { --file-status-width: 94px; }
 }
-.table :global(.ant-table .ant-table-thead) tr th {
-  background: #ede7f1;
-  color: #473b51;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.table :global(.ant-table-thead) tr th::before { display: none; }
-.table :global(.ant-table .ant-table-tbody) tr td { height: 48px; padding-block: 4px; vertical-align: middle; border-color: #efeaf2; }
 .name { display: flex; align-items: center; gap: 6px; font-weight: 500; }
 .meta { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #675e73; }
-.actions { display: flex; justify-content: center; align-items: center; gap: 2px; flex-wrap: wrap; }
-.actions button { flex: 0 0 26px; width: 26px; height: 26px; padding: 0; }
-.actions button:not(:disabled) { color: #695b73; font-size: 15px; }
-.actions button:not(:disabled):hover { color: #822644; background: #f2e7f0; }
+.actions { composes: actions from '../../../app/components/WorkspacePage.module.css'; }
 .actions small { order: 1; flex-basis: 100%; }
-.controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.controls > :global(.ant-input-affix-wrapper) { flex: 1 1 250px; min-width: 0; }
+.controls { composes: controls from '../../../app/components/WorkspacePage.module.css'; }
 .controls > :global(.ant-select) { flex: 0 1 260px; min-width: 0; }
-.controls :global(.ant-input-prefix) { color: #74687f; margin-inline-end: 8px; }
-.controls > button:global(.ant-btn-text):not(:disabled) { color: #822644; }
 .knowledgeStatus { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 6px; }
 .compactStages { display: grid; gap: 4px; margin-block: 4px; font-size: 12px; }
 .compactStages .knowledgeStatus { justify-content: flex-start; align-items: baseline; }

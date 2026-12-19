@@ -1,8 +1,9 @@
 import { DeleteOutlined, UploadOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
-import { App, Button, Empty, Grid, Modal, Spin, Table } from 'antd'
-import { useRef, useState } from 'react'
-import { LoadError } from '../../../app/components/LoadError'
+import { App, Button, Grid, Modal, Spin, Table } from 'antd'
+import { useRef, useState, type ReactNode } from 'react'
+import { DataState } from '../../../shared/ui/DataState'
+import workspace from '../../../app/components/WorkspacePage.module.css'
 import { ApiError } from '../../../api/errors'
 import { filesApi, type FileInfo } from '../../files/api/filesApi'
 import { fileIcon, FileName } from '../../files/components/AttachmentCard'
@@ -39,48 +40,48 @@ function Status({ file, stage, compact }: { file: FileInfo, stage: 'text_status'
   </div>
 }
 
-function KnowledgeUpload({ user }: { user: string }) {
+function KnowledgeUpload({ user, settings }: { user: string, settings?: Awaited<ReturnType<typeof filesApi.settings>> }) {
   const input = useRef<HTMLInputElement>(null)
   const client = useQueryClient()
   const { message } = App.useApp()
   const [validation, setValidation] = useState<string>()
-  const settings = useQuery({
-    queryKey: ['clientSettings', user],
-    queryFn: ({ signal }) => filesApi.settings(signal),
-    staleTime: 60_000, retry: false,
-  })
   const upload = useMutation({
     mutationFn: knowledgeApi.upload, retry: false,
     onSuccess: () => { void message.success('Документ успешно загружен', 3) },
     onSettled: () => client.invalidateQueries({ queryKey: knowledgeListKey(user) }),
   })
   return <>
-    <input hidden ref={input} type="file" accept={settings.data?.supported_extensions.map(ext => '.' + ext).join(',')}
-      disabled={!settings.data || settings.isError || upload.isPending} onChange={event => {
+    <input hidden ref={input} type="file" accept={settings?.supported_extensions.map(ext => '.' + ext).join(',')}
+      disabled={!settings || upload.isPending} onChange={event => {
         const file = event.target.files?.[0]
         event.target.value = ''
-        if (!file || !settings.data || settings.isError || upload.isPending) return
+        if (!file || !settings || upload.isPending) return
         upload.reset()
-        const error = validateOriginal(file, settings.data)
+        const error = validateOriginal(file, settings)
         setValidation(error)
         if (!error) upload.mutate(file)
       }} />
-    <Button type="primary" icon={<UploadOutlined />} disabled={!settings.data || settings.isError}
+    <Button type="primary" icon={<UploadOutlined />} disabled={!settings}
       loading={upload.isPending} onClick={() => input.current?.click()}>Загрузить документ</Button>
-    {settings.isError && <LoadError compact denied={denied(settings.error)} title="Не удалось получить ограничения загрузки"
-      retry={() => void settings.refetch()} />}
-    {validation && <div role="alert" className={styles.error}>{validation}</div>}
-    {upload.isError && <LoadError compact denied={denied(upload.error)} title="Не удалось загрузить документ"
-      description={denied(upload.error) ? 'Загрузка доступна администратору действующей сессии.' : uploadError(upload.error)} />}
+    {(validation || upload.isError) && <div className={workspace.searchFeedback}>
+      {validation && <div role="alert" className={styles.error}>{validation}</div>}
+      {upload.isError && <DataState inline kind={denied(upload.error) ? 'denied' : 'error'} title="Не удалось загрузить документ"
+        description={denied(upload.error) ? 'Загрузка доступна администратору действующей сессии.' : uploadError(upload.error)} />}
+    </div>}
   </>
 }
 
 type KnowledgePage = Awaited<ReturnType<typeof knowledgeApi.list>>
 
-export function KnowledgeLibrary({ user, admin = false }: { user: string, admin?: boolean }) {
+export function KnowledgeLibrary({ user, admin = false, tabs }: { user: string, admin?: boolean, tabs?: ReactNode }) {
   const client = useQueryClient()
   const { message } = App.useApp()
   const query = useKnowledge(user, admin)
+  const settings = useQuery({
+    queryKey: ['clientSettings', user],
+    queryFn: ({ signal }) => filesApi.settings(signal),
+    enabled: admin, staleTime: 60_000, retry: false,
+  })
   const wide = Grid.useBreakpoint().md
   const [search, setSearch] = useState('')
   const [target, setTarget] = useState<FileInfo>()
@@ -104,23 +105,36 @@ export function KnowledgeLibrary({ user, admin = false }: { user: string, admin?
   const files = [...rows.values()].filter(file => matchesName(file.filename, search))
   const searching = !!search.trim()
   const load = () => query.fetchNextPage({ cancelRefetch: false })
+  const failed = query.isError ? query : admin && settings.isError ? settings : undefined
   const page = useFilePages(files, { search: search.trim(), more: query.hasNextPage,
-    busy: query.isFetching, failed: query.isError, load })
-  const unavailable = denied(query.error)
-  return <section className={styles.library + ' ' + styles.knowledge} aria-label="База знаний">
-    <div className={styles.controls}>
-      <LibrarySearch value={search} change={setSearch} />
-      {admin && !unavailable && <KnowledgeUpload user={user} />}
+    busy: query.isFetching, failed: !!failed, load })
+  const libraryClass = `${styles.library} ${styles.knowledge}`
+  if (failed) {
+    const unavailable = denied(failed.error)
+    return <section className={libraryClass} aria-label="База знаний">
+      <DataState kind={unavailable ? 'denied' : 'error'}
+        title={unavailable ? undefined : query.isError ? 'Не удалось получить документы' : 'Не удалось получить ограничения загрузки'}
+        retry={() => { void (query.isFetchNextPageError ? load() : failed.refetch()) }}
+        busy={failed.isFetching} retryDenied />
+    </section>
+  }
+  if ((query.isPending && query.errorUpdatedAt) || (admin && settings.isPending && settings.errorUpdatedAt)) {
+    return <section className={libraryClass} aria-label="База знаний">
+      <div className={styles.failure}><Spin delay={150} /></div>
+    </section>
+  }
+  const searchInput = <LibrarySearch value={search} change={setSearch} />
+  const content = <section className={libraryClass} aria-label="База знаний">
+    <div className={admin ? workspace.searchToolbar : styles.controls}>
+      {admin ? <div className={workspace.searchField}>{searchInput}</div> : searchInput}
+      {admin && <KnowledgeUpload user={user} settings={settings.data} />}
     </div>
-    {query.isError && <LoadError compact denied={unavailable} title="Не удалось получить документы"
-      retry={() => { void (query.isFetchNextPageError ? load() : query.refetch()) }}
-      busy={query.isFetching} />}
-    {!target && deletion.isError && <LoadError compact denied title="Документ уже недоступен" />}
-    {query.isPending ? <div className={styles.failure}><Spin delay={150} /></div> : !unavailable && query.data && <>
+    {!target && deletion.isError && <DataState inline kind="denied" title="Документ уже недоступен" />}
+    {query.isPending ? <div className={styles.failure}><Spin delay={150} /></div> : query.data && <>
       <div className={styles.table + ' ' + styles.knowledgeTable}>
         <Table<FileInfo> tableLayout="fixed" rowKey="file_id" dataSource={page.items} pagination={false}
-          size="small" locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description={searching ? query.hasNextPage ? 'На просмотренных страницах совпадений нет' :
+          size="small" locale={{ emptyText: <DataState inline kind="empty"
+            title={searching ? query.hasNextPage ? 'На просмотренных страницах совпадений нет' :
               'Документы не найдены' : 'В базе знаний пока нет документов'} /> }}
           columns={[
             { title: 'Название файла', render: (_, file) => {
@@ -160,8 +174,9 @@ export function KnowledgeLibrary({ user, admin = false }: { user: string, admin?
       onOk={() => { if (!deletion.isPending && !denied(deletion.error)) deletion.mutate(target.file_id) }}>
       <p><FileName name={target.filename} /></p>
       <p>Оригинал станет недоступен сотрудникам, документ будет исключён из поиска по базе знаний.</p>
-      {deletion.isError && <LoadError compact denied={denied(deletion.error)} title="Удаление не подтверждено"
+      {deletion.isError && <DataState inline kind={denied(deletion.error) ? 'denied' : 'error'} title="Удаление не подтверждено"
         description={denied(deletion.error) ? undefined : 'Проверьте список документов перед повтором.'} />}
     </Modal>}
   </section>
+  return <>{tabs}{content}</>
 }

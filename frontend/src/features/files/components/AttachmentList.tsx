@@ -38,20 +38,28 @@ export function FilePickerButton({ settings, disabled, add, chat, project, user,
   </>
 }
 
-function StoredAttachment({ user, chat, info, disabled, remove }: {
-  user: string, chat: string, info: FileInfo, disabled: boolean, remove: () => void
+function DraftAttachment({ user, chat, item, disabled, remove, retry }: {
+  user: string, chat: string, item: Attachment, disabled: boolean, remove: () => void, retry: () => void
 }) {
-  const query = useFileInfo(user, chat, info.file_id, false, info)
+  const query = useFileInfo(user, chat, item.info?.file_id, false, item.info)
   useEffect(() => {
     if (denied(query.error) && !disabled) remove()
   }, [query.error, disabled, remove])
-  const current = query.data ?? info
+  const current = query.data ?? item.info
+  const file = item.file
+  const name = current?.filename ?? file?.name
+  if (!name) return null
   const close = <Button size="small" type="text" icon={<CloseOutlined />} disabled={disabled}
-    aria-label={'Убрать ' + current.filename} onClick={remove} />
+    aria-label={'Убрать ' + name} onClick={remove} />
   if (denied(query.error)) return <div className={styles.card}>Файл недоступен{close}</div>
-  return <AttachmentCard name={current.filename} size={current.size_bytes}
-    status={processing(current)} error={current.text_status === 'failed' || current.index_status === 'failed'}>
-    <FileActions user={user} info={current} previewOnly />
+  const statuses = current ? processing(current) :
+    [item.error ?? (!chat ? 'В черновике' : item.controller ? 'Загрузка…' : 'В очереди')]
+  const error = current ? current.text_status === 'failed' || current.index_status === 'failed' : !!item.error
+  return <AttachmentCard name={name} size={current?.size_bytes ?? file?.size ?? 0}
+    statuses={statuses} busy={!!item.controller} error={error}>
+    {current ? <FileActions user={user} info={current} previewOnly /> : file && <FileActions file={file} />}
+    {!current && item.error && <Button size="small" type="text" icon={<ReloadOutlined />} disabled={disabled}
+      aria-label={'Повторить загрузку ' + name} onClick={retry} />}
     {close}
   </AttachmentCard>
 }
@@ -62,18 +70,7 @@ export function AttachmentList({ user, chat, items, disabled, remove, retry }: {
 }) {
   if (!items.length) return null
   return <div className={styles.list + ' ' + styles.draft} aria-label="Вложения черновика">
-    {items.map(item => {
-      if (item.info) return <StoredAttachment key={item.key} user={user} chat={chat} info={item.info}
-        disabled={disabled} remove={() => remove(item)} />
-      const name = item.file!.name
-      const status = item.error ?? (!chat ? 'В черновике' : item.controller ? 'Загрузка…' : 'В очереди')
-      return <AttachmentCard key={item.key} name={name} size={item.file!.size}
-        status={status} busy={!!item.controller} error={!!item.error}>
-        {item.error && <Button size="small" type="text" icon={<ReloadOutlined />} disabled={disabled}
-          aria-label={'Повторить загрузку ' + name} onClick={() => retry(item)} />}
-        <Button size="small" type="text" icon={<CloseOutlined />} disabled={disabled}
-          aria-label={'Убрать ' + name} onClick={() => remove(item)} />
-      </AttachmentCard>
-    })}
+    {items.map(item => <DraftAttachment key={item.key} user={user} chat={chat} item={item}
+      disabled={disabled} remove={() => remove(item)} retry={() => retry(item)} />)}
   </div>
 }

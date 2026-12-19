@@ -5,7 +5,7 @@ import { mockFileSettings } from './filesMock'
 const error = (status: number, code: string) =>
   Response.json({ code, message: 'Синтетический ответ', trace_id: 'mock-knowledge' }, { status })
 
-export function createKnowledgeMock() {
+export function createKnowledgeMock(settings = mockFileSettings) {
   let sequence = 0
   const documents = new Map<string, { position: number, original: File, info: FileInfo, start?: number }>()
 
@@ -46,9 +46,9 @@ export function createKnowledgeMock() {
     if (adminPath && !rawId && init.method === 'POST') {
       const original = init.body instanceof FormData ? init.body.get('file') : null
       if (!(original instanceof File)) return error(422, 'VALIDATION_ERROR')
-      if (!mockFileSettings.supported_extensions.some(ext => ext === extension(original.name)) ||
+      if (!settings.supported_extensions.some(ext => ext === extension(original.name)) ||
         original.name === 'protected.pdf') return error(415, 'UNSUPPORTED_FILE')
-      if (original.size > mockFileSettings.file_limits.max_file_bytes) return error(413, 'FILE_TOO_LARGE')
+      if (original.size > settings.file_limits.max_file_bytes) return error(413, 'FILE_TOO_LARGE')
       return Response.json(add(original, Date.now()), { status: 201 })
     }
     if (root === 'knowledge' && !rawId && init.method === 'GET') {

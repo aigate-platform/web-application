@@ -1,0 +1,212 @@
+.page {
+  composes: page from '../../../app/components/WorkspacePage.module.css';
+}
+
+.table {
+  composes: table from '../../../app/components/WorkspacePage.module.css';
+}
+
+.tableViewport {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.type {
+  width: 24%;
+}
+
+.active {
+  width: 13%;
+}
+
+.activitySwitch .switchIndicator::before {
+  box-shadow: 0 0 4px rgba(0, 35, 11, 0.2);
+}
+
+.actionColumn {
+  width: 18%;
+}
+
+.rule {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.typeLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #695b73;
+  overflow-wrap: anywhere;
+}
+
+.typeLabel :global(.anticon) {
+  flex-shrink: 0;
+}
+
+.typeLabel > span {
+  min-width: 0;
+}
+
+.actions {
+  composes: actions from '../../../app/components/WorkspacePage.module.css';
+}
+
+.editor {
+  display: grid;
+  gap: 10px;
+}
+
+.fieldGroup {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 0 0;
+  border: 0;
+  border-top: 1px solid #dfd5e7;
+}
+
+.fieldGroup legend {
+  width: auto;
+  margin: 0;
+  padding: 0 8px 0 0;
+  border: 0;
+  color: #595169;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.editor :global(.ant-form-item) {
+  margin-bottom: 0;
+}
+
+.editor :global(.ant-form-item-label) {
+  padding-bottom: 2px;
+}
+
+.details {
+  display: grid;
+  gap: 12px;
+}
+
+.details section {
+  min-width: 0;
+  border-top: 1px solid #dfd5e7;
+  padding-top: 8px;
+}
+
+.details h3 {
+  margin: 0 0 6px;
+  color: #595169;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.metadata {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 0;
+}
+
+.detailsStatus {
+  align-items: center;
+}
+
+.metadata dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.patternField {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.pattern {
+  display: block;
+  margin-top: 4px;
+  padding: 6px 8px;
+  border: 1px solid #dfd5e7;
+  border-radius: 6px;
+  background: #f2eff4;
+  font-family: ui-monospace, Consolas, monospace;
+  white-space: break-spaces;
+  overflow-wrap: anywhere;
+}
+
+.exceptionTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.exceptionTags :global(.ant-tag) {
+  margin: 0;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@container (width < 400px) {
+  .table :global(.ant-table-wrapper .ant-table.ant-table-small .ant-table-thead > tr > th),
+  .table :global(.ant-table-wrapper .ant-table.ant-table-small .ant-table-tbody > tr > td) {
+    padding-inline: 4px;
+  }
+
+  .table :global(.ant-table-thead .ant-table-cell), .rule {
+    font-size: 12px;
+  }
+
+  .table :global(.ant-table-thead .ant-table-cell) {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .type {
+    width: 108px;
+  }
+
+  .active {
+    width: 48px;
+  }
+
+  .actionColumn {
+    width: 80px;
+  }
+
+  .typeLabel {
+    font-size: 10px;
+  }
+
+  .actions {
+    gap: 0;
+  }
+
+  .table .rule {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 575px) {
+  :global(.ant-layout):has(> :global(.ant-layout-content) > .page) > :global(.ant-layout-header) h1 {
+    font-size: 14px;
+  }
+}
+
+@container (width < 300px) {
+  .table :global(.ant-table) {
+    min-width: 300px;
+  }
+}
