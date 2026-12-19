@@ -1,0 +1,44 @@
+.search {
+  flex: 1 1 210px;
+  min-width: 0;
+}
+
+.filter {
+  flex: 0 1 148px;
+  min-width: 0;
+}
+
+.truncated {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title {
+  color: #822644;
+}
+
+.title:hover {
+  color: #682037;
+  text-decoration: underline;
+}
+.reset {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.muted {
+  color: #595169;
+}
+
+.deleted {
+  color: #9c333d;
+}
+
+@media (min-width: 992px) {
+  .toolbar {
+    flex-wrap: nowrap;
+  }
+}
+

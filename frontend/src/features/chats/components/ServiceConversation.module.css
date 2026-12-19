@@ -1,0 +1,30 @@
+.history {
+  --content-width: min(940px, 100%);
+  min-width: 0;
+  padding-block: 8px 24px;
+}
+
+.history .highlight {
+  outline: 1px solid #822644;
+  outline-offset: 6px;
+  border-radius: 12px;
+  scroll-margin-block: 16px;
+}
+
+.marker {
+  margin: 0 0 6px;
+  color: #822644;
+  font-size: 13px;
+}
+
+.progress {
+  display: grid;
+  place-items: center;
+  margin-bottom: 16px;
+}
+
+.requestAction {
+  margin-top: 4px;
+  text-align: end;
+  font-size: 13px;
+}

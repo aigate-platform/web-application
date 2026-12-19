@@ -1,0 +1,64 @@
+.contextSection {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #efeaf2;
+}
+
+.contextSection h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.contextFragments {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contextFragments li + li {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #efeaf2;
+}
+
+.contextFragmentHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0 0 8px;
+}
+
+.contextFragmentHeading h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.contextFragmentId {
+  min-width: 0;
+  max-width: 60%;
+  overflow: hidden;
+  color: #595169;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.contextText {
+  margin: 0;
+  padding: 12px 16px;
+  background: #f8f3fa;
+  border-radius: 10px;
+  font: inherit;
+  white-space: break-spaces;
+  overflow-wrap: anywhere;
+}
+
+.contextEmpty {
+  margin: 12px 0 0;
+  color: #595169;
+}
+

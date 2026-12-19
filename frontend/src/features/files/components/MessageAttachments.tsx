@@ -5,6 +5,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button, Modal, Spin } from 'antd'
 import { DownloadOutlined, EyeOutlined } from '@ant-design/icons'
+import { ApiError } from '../../../api/errors'
 import { filesApi, type FileInfo } from '../api/filesApi'
 import { denied, useFileInfo } from '../model/useFileInfo'
 import { extension, processing } from '../lib/files'
@@ -29,7 +30,7 @@ export function HistoryFile({ user, chat, id, tracking }: {
 
 type FileActionsProps = {
   info: FileInfo, user: string, previewOnly?: boolean, readTitle?: string, file?: never,
-  original?: { download: typeof filesApi.download, onUnavailable: () => void },
+  original?: { download: typeof filesApi.download, preview?: typeof filesApi.preview, onUnavailable: () => void },
 } | { file: File, info?: never, user?: never, previewOnly?: never, readTitle?: never, original?: never }
 
 export function FileActions({ info, file, user, previewOnly, original, readTitle }: FileActionsProps) {
@@ -43,6 +44,10 @@ export function FileActions({ info, file, user, previewOnly, original, readTitle
   useEffect(() => () => request.current?.abort(), [])
   const name = file ? file.name : info.filename
   const ext = extension(name)
+  const unavailable = (error: unknown) =>
+    denied(error) || (!!original?.preview && error instanceof ApiError && error.status === 410)
+  const unsupportedPreview = preview === undefined && !!original?.preview &&
+    failure instanceof ApiError && failure.status === 422
   function close() {
     request.current?.abort()
     request.current = null
@@ -60,7 +65,7 @@ export function FileActions({ info, file, user, previewOnly, original, readTitle
     try {
       if (read) {
         setVisible(true)
-        const text = file ? await file.text() : await filesApi.preview(info.file_id, controller.signal)
+        const text = file ? await file.text() : await (original?.preview ?? filesApi.preview)(info.file_id, controller.signal)
         if (!controller.signal.aborted) setPreview(text)
       } else if (id) {
         const blob = await (original?.download ?? filesApi.download)(id, controller.signal)
@@ -74,7 +79,7 @@ export function FileActions({ info, file, user, previewOnly, original, readTitle
     } catch (error) {
       if (!controller.signal.aborted) {
         setFailure(error)
-        if (denied(error)) {
+        if (unavailable(error)) {
           setPreview(undefined)
           if (original) original.onUnavailable()
           else if (id) {
@@ -92,8 +97,8 @@ export function FileActions({ info, file, user, previewOnly, original, readTitle
     }
   }
   return <>
-    {!visible && !!failure && <small className={styles.error}>{denied(failure) ? 'Файл недоступен' : 'Ошибка получения'}</small>}
-    {!original && (ext === 'md' || (!file && ext === 'txt')) &&
+    {!visible && !!failure && <small className={styles.error}>{unavailable(failure) ? 'Файл недоступен' : 'Ошибка получения'}</small>}
+    {(!original || original.preview) && (ext === 'md' || (!file && ext === 'txt')) &&
       <Button title={readTitle ?? 'Открыть для чтения'} className={styles.read} type="text" size="small" icon={<EyeOutlined />} disabled={loading}
         aria-label={'Открыть ' + name} onClick={() => open(true)} />}
     {!!id && !previewOnly && <Button title="Скачать оригинал" type="text" size="small" icon={<DownloadOutlined />} disabled={loading}
@@ -101,18 +106,20 @@ export function FileActions({ info, file, user, previewOnly, original, readTitle
     {visible && <Modal open centered className={styles.dialog} width={680} title={<FileName name={name} />}
       onCancel={close} footer={<>
         <Button onClick={close}>Закрыть</Button>
-        {!!id && !denied(failure) && <Button type="primary" icon={<DownloadOutlined />} disabled={loading}
+        {!!id && !unavailable(failure) && <Button type="primary" icon={<DownloadOutlined />} disabled={loading}
           onClick={() => open(false)}>Скачать оригинал</Button>}
       </>}>
       {loading && preview === undefined ? <div className={styles.failure}><Spin aria-label="Загрузка файла" /></div> :
-        !!failure && <LoadError denied={denied(failure)}
-          title={denied(failure) ? 'Файл недоступен' : preview === undefined ? 'Не удалось открыть файл' : 'Не удалось скачать файл'}
-          description={denied(failure) ? 'Файл удалён или доступ к нему закрыт.' : undefined}
-          retry={() => open(preview === undefined)} />}
+        !!failure && <LoadError denied={unavailable(failure)}
+          title={unavailable(failure) ? 'Файл недоступен' : unsupportedPreview ? 'Формат предпросмотра не поддерживается' :
+            preview === undefined ? 'Не удалось открыть файл' : 'Не удалось скачать файл'}
+          description={unavailable(failure) ? 'Файл удалён или доступ к нему закрыт.' :
+            unsupportedPreview ? 'Для чтения скачайте оригинал файла.' : undefined}
+          retry={unsupportedPreview ? undefined : () => open(preview === undefined)} />}
       {preview !== undefined && (ext === 'md' ?
         <div tabIndex={0} className={styles.preview + ' ' + scroll.scrollbar}>
           <Suspense fallback={<Spin aria-label="Подготовка предпросмотра Markdown" />}>
-            <MarkdownPreview source={preview} />
+            <MarkdownPreview source={preview} linked={!original?.preview} />
           </Suspense>
         </div> : <pre tabIndex={0} className={styles.preview + ' ' + scroll.scrollbar}>{preview}</pre>)}
     </Modal>}

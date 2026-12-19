@@ -5,6 +5,10 @@ export function accessLost(error: unknown) {
   return error instanceof ApiError && [401, 403, 404].includes(error.status ?? 0)
 }
 
+export function serviceAccessLost(error: unknown) {
+  return accessLost(error) || (error instanceof ApiError && error.status === 410)
+}
+
 // Pages arrive newest first. The server already orders each page chronologically.
 export function orderedMessages(pages: readonly { items: Message[] }[]) {
   const unique = new Map<string, Message>()
@@ -35,10 +39,10 @@ export function sourceHref(href: string) {
   }
 }
 
-export function authorName(message: Message, user: string) {
+export function authorName(message: Message, user?: string) {
   if (message.role === 'assistant') return 'ИИ Шлюз'
   const author = message.author
   if (author?.deleted) return 'Удалённый пользователь'
-  if (author?.user_id === user) return 'Вы'
+  if (user !== undefined && author?.user_id === user) return 'Вы'
   return author?.display_name || 'Пользователь'
 }

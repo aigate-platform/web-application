@@ -1,0 +1,157 @@
+.kindFilter {
+  width: 184px;
+}
+
+.period {
+  width: 256px;
+  max-width: 100%;
+}
+
+.period :global(.ant-picker-range-separator) {
+  padding-inline: 4px;
+}
+
+.periodCompact {
+  width: 152px;
+}
+
+.periodCompact :global(.ant-picker-range-separator),
+.periodCompact :global(.ant-picker-range-separator + .ant-picker-input) {
+  display: none;
+}
+
+.table :global(.ant-table-row) {
+  cursor: pointer;
+}
+
+.date {
+  display: grid;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.dateHeading {
+  white-space: normal;
+}
+
+.eventType {
+  white-space: nowrap;
+}
+
+.table .dateLink,
+.table .dateLink:hover,
+.table .dateLink:active {
+  color: inherit;
+  text-decoration: none;
+}
+
+.loading {
+  composes: loading from '../../../app/components/WorkspaceDetail.module.css';
+}
+
+.detailPage {
+  composes: page from '../../../app/components/WorkspaceDetail.module.css';
+}
+
+.detailCard {
+  composes: card from '../../../app/components/WorkspaceDetail.module.css';
+}
+
+.detailFields {
+  composes: fields from '../../../app/components/WorkspaceDetail.module.css';
+}
+
+.messageHeader time,
+.materialRow small {
+  color: #595169;
+  font-size: 13px;
+}
+
+.detailIds {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #efeaf2;
+}
+
+.detailIds dd {
+  font-size: 13px;
+}
+
+.messageHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+
+.messageHeader .messageAvatar {
+  flex-shrink: 0;
+  background: #e7dfee;
+  color: #822644;
+}
+
+.messageHeader strong,
+.messageHeader time,
+.materialRow small {
+  display: block;
+}
+
+.messageBody {
+  padding: 16px;
+  background: #f8f3fa;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+
+.materials {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.materials li + li {
+  border-top: 1px solid #efeaf2;
+}
+
+.materialRow {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  color: inherit;
+}
+
+a.materialRow:hover,
+a.materialRow:focus-visible {
+  background: #f8f3fa;
+  color: inherit;
+}
+
+.materialRow strong {
+  font-weight: 600;
+}
+
+.materialIcon,
+.materialArrow {
+  color: #822644;
+}
+
+.materialIcon {
+  font-size: 18px;
+}
+
+.materialUnavailable,
+.materialUnavailable .materialIcon,
+.materialStatus {
+  color: #595169;
+}
+
+.materialStatus {
+  font-size: 13px;
+}
+
+.detailLink {
+  composes: link from '../../../app/components/WorkspaceDetail.module.css';
+}

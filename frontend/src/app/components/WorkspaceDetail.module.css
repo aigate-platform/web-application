@@ -1,0 +1,59 @@
+.page {
+  max-width: 1080px;
+  gap: 16px;
+}
+
+.card {
+  min-width: 0;
+  padding: 24px;
+  background: #fffdff;
+  border: 1px solid #dfd5e7;
+  border-radius: 14px;
+}
+
+.card h2 {
+  margin: 0 0 16px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+  margin: 0;
+}
+
+.fields dt {
+  color: #595169;
+  font-size: 13px;
+}
+
+.fields dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.link {
+  justify-self: start;
+  color: #822644;
+}
+
+.link:hover {
+  color: #682037;
+  text-decoration: underline;
+}
+
+.loading {
+  display: grid;
+  place-items: center;
+  min-height: min(32dvh, 240px);
+}
+
+@media (max-width: 575px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

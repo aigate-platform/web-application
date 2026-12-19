@@ -10,6 +10,7 @@ import { fileIcon, FileName } from '../../files/components/AttachmentCard'
 import { FilePager } from '../../files/components/FilePager'
 import { LibrarySearch } from '../../files/components/LibraryFilters'
 import { FileActions } from '../../files/components/MessageAttachments'
+import { FileProcessingStatus as Status } from '../../files/components/FileProcessingStatus'
 import styles from '../../files/components/Attachments.module.css'
 import { formatSize, uploadError, validateOriginal } from '../../files/lib/files'
 import { matchesName } from '../../files/model/library'
@@ -17,28 +18,6 @@ import { useFilePages } from '../../files/model/useFilePages'
 import { denied } from '../../files/model/useFileInfo'
 import { knowledgeApi } from '../api/knowledgeApi'
 import { knowledgeListKey, useKnowledge } from '../model/useKnowledge'
-
-const statuses = {
-  uploaded: { label: 'Ожидает', tone: 'waiting' },
-  not_started: { label: 'Не начата', tone: 'waiting' },
-  queued: { label: 'В очереди', tone: 'waiting' },
-  processing: { label: 'В работе', tone: 'working' },
-  ready: { label: 'Готово', tone: 'ready' },
-  indexed: { label: 'Готово', tone: 'ready' },
-  failed: { label: 'Ошибка', tone: 'failed' },
-}
-
-function Status({ file, stage, compact }: { file: FileInfo, stage: 'text_status' | 'index_status', compact?: boolean }) {
-  const status = file[stage]
-  const { label, tone } = statuses[status]
-  const ocr = stage === 'text_status' && status === 'processing' && file.text_stage === 'ocr'
-  const detail = status === 'failed' && (file.error_message || file.error_code)
-  return <div className={styles.knowledgeStatus}>
-    {compact && <span>{stage === 'text_status' ? 'Извлечение' : 'Индексация'}</span>}
-    <span className={styles.statusBadge} data-tone={tone}>{ocr ? 'OCR' : label}</span>
-    {detail && <small className={styles.statusDetail}>{detail}</small>}
-  </div>
-}
 
 function KnowledgeUpload({ user, settings }: { user: string, settings?: Awaited<ReturnType<typeof filesApi.settings>> }) {
   const input = useRef<HTMLInputElement>(null)

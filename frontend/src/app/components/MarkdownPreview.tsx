@@ -20,8 +20,10 @@ const components: Components = {
   ),
 }
 
-export default function MarkdownPreview({ source }: { source: string }) {
+const plainLinkComponents: Components = { ...components, a: ({ children }) => <span>{children}</span> }
+
+export default function MarkdownPreview({ source, linked = true }: { source: string, linked?: boolean }) {
   return <div className={styles.markdown}>
-    <ReactMarkdown remarkPlugins={[remarkGfm]} components={components} skipHtml>{source}</ReactMarkdown>
+    <ReactMarkdown remarkPlugins={[remarkGfm]} components={linked ? components : plainLinkComponents} skipHtml>{source}</ReactMarkdown>
   </div>
 }

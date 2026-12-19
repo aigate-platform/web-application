@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Button, Dropdown, Layout, Menu, theme } from 'antd'
 import { DownOutlined, MenuFoldOutlined, MenuUnfoldOutlined, SwapOutlined } from '@ant-design/icons'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
-import { isChatPath, type Cabinet, type Section } from '../router/navigation'
+import { sectionPath, type Cabinet, type Section } from '../router/navigation'
 import { sidebar } from '../theme/theme'
 import scroll from '../../features/chats/components/ChatScrollbar.module.css'
 import { UserMenu, type UserInfo } from './UserMenu'
@@ -40,7 +40,7 @@ export function AppLayout({
   const pathname = useLocation().pathname.replace(/\/$/, '')
   const content = useRef<HTMLElement>(null)
   useLayoutEffect(() => { content.current?.scrollTo(0, 0) }, [pathname])
-  const path = isChatPath(pathname) ? '/chats' : pathname
+  const path = sectionPath(pathname)
   const current = sections.find(section => section.path === path)
   const toggle = collapsed ? 'Развернуть меню' : 'Свернуть меню'
   const items = !collapsed && cabinet.groups ? cabinet.groups.map(group => ({
