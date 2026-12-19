@@ -1,0 +1,38 @@
+.profile {
+  container-type: inline-size;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+@container (min-width: 640px) {
+  .cards {
+    grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr);
+  }
+
+  .security {
+    flex-grow: 1;
+  }
+}
+
+.identity {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.identity .name {
+  margin: 0;
+  font-size: 20px;
+}
+
+.identity .divider {
+  margin-block: 4px;
+}
+
+.password {
+  flex: 1 1 220px;
+}

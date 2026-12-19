@@ -9,9 +9,9 @@ export const roleLabels = {
 } satisfies Record<Account['role'], string>
 
 export const statusLabels = {
-  active: 'Активна',
-  blocked: 'Заблокирована',
-  deleted: 'Удалена',
+  active: 'Активен',
+  blocked: 'Заблокирован',
+  deleted: 'Удалён',
 } satisfies Record<Account['status'], string>
 
 export function initials(name: string) {

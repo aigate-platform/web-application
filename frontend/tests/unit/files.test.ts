@@ -9,7 +9,7 @@ import { modelsKey } from '../../src/features/chats/model/chatKeys'
 import { createGenerationStore } from '../../src/features/chats/model/generationStore'
 import { filesApi, fileKey, type Settings } from '../../src/features/files/api/filesApi'
 import { canDelete, fileListOptions } from '../../src/features/files/model/useFiles'
-import { inScope, processing, validate, needsRefresh } from '../../src/features/files/lib/files'
+import { formatSize, inScope, processing, validate, needsRefresh } from '../../src/features/files/lib/files'
 import { filePage, nextFileCursor } from '../../src/features/files/model/filePages'
 
 const user = 'demo_user'
@@ -95,14 +95,34 @@ test('existing chat picker lists only its own files and supports an empty chat',
 test('settings from API control extension, byte and count limits', () => {
   for (const ext of settings.supported_extensions) expect(validate([file('A.' + ext.toUpperCase())], 0, settings)).toBeUndefined()
   expect(validate([file('bad.exe')], 0, settings)).toBeTruthy()
-  expect(validate([file()], settings.file_limits.max_attachments, settings)).toBeTruthy()
+  expect(validate([file()], 9, settings)).toBeUndefined()
+  expect(validate([file()], 10, settings)).toBe('Максимум вложений — 10')
   settings.file_limits.max_file_bytes = 4
   expect(validate([file()], 0, settings)).toBeTruthy()
   settings.file_limits.max_file_bytes = 50
-  settings.file_limits.max_user_bytes = 15
-  expect(validate([file(), file()], 0, settings)).toBeTruthy()
+  settings.file_limits.max_user_bytes = 2 * file().size
+  expect(validate([file(), file()], 0, settings)).toBeUndefined()
+  settings.file_limits.max_user_bytes--
+  expect(validate([file(), file()], 0, settings)).toBe('Превышена квота хранения')
 })
 
+test('formats sizes using decimal bytes, KB, MB and GB', () => {
+  expect(formatSize(999)).toBe('999 Б')
+  expect(formatSize(1_000)).toBe('1 КБ')
+  expect(formatSize(1_000_000)).toBe('1 МБ')
+  expect(formatSize(10_000_000)).toBe('10 МБ')
+  expect(formatSize(1_000_000_000)).toBe('1 ГБ')
+  expect(formatSize(20_000_000_000)).toBe('20 ГБ')
+})
+
+test('accepts a file at 10 million bytes and rejects one byte over the limit', async () => {
+  const exact = new File([new Uint8Array(10_000_000)], 'exact.txt')
+  const over = new File([new Uint8Array(10_000_001)], 'over.txt')
+  expect(validate([exact], 0, settings)).toBeUndefined()
+  expect(validate([over], 0, settings)).toBe('Максимальный размер файла — 10 МБ')
+  await expect(filesApi.upload(chat, exact)).resolves.toMatchObject({ size_bytes: 10_000_000 })
+  await expect(filesApi.upload(chat, over)).rejects.toMatchObject({ status: 413, dto: { code: 'FILE_TOO_LARGE' } })
+})
 test('submit once, preserve order and original IDs through OCR, history and repeat', async () => {
   vi.useFakeTimers()
   const drafts = store.drafts
@@ -118,7 +138,7 @@ test('submit once, preserve order and original IDs through OCR, history and repe
   expect(await store.send(target, body(ids), true)).toBe(true)
   expect(posts).toEqual(['/chats', ...Array(4).fill('/files'), '/chats/' + target + '/messages'])
   expect(drafts.get(target).items).toHaveLength(0)
-  expect(processing(await filesApi.info(ids[0]!))).toContain('OCR')
+  expect(processing(await filesApi.info(ids[0]!))).toContain('Распознавание текста (OCR)')
   await vi.advanceTimersByTimeAsync(6100)
   expect(store.job(target)?.phase).toBe('completed')
   await drafts.restore(target, ids, 'test')

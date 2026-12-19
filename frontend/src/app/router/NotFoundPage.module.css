@@ -1,0 +1,74 @@
+.page {
+  min-height: 100dvh;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid;
+  font-size: 16px;
+}
+
+.logo {
+  padding: 6px;
+  border-radius: 6px;
+  font-size: 16px;
+}
+
+.content {
+  display: grid;
+  place-items: center;
+  padding: clamp(24px, 5vw, 64px);
+}
+
+.message {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  width: min(100%, 880px);
+}
+
+.code {
+  justify-self: center;
+  font-size: clamp(92px, 17vw, 192px);
+  font-weight: 700;
+  line-height: 1;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 2px currentColor;
+}
+
+.copy {
+  padding: 18px 0 18px clamp(24px, 5vw, 64px);
+  border-inline-start: 1px solid;
+}
+
+.copy h1 {
+  margin: 0;
+  font-size: clamp(28px, 3.2vw, 42px);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.copy p {
+  margin: 12px 0 24px;
+  font-size: 16px;
+}
+
+@media (max-width: 640px) {
+  .message {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    text-align: center;
+  }
+
+  .code {
+    font-size: clamp(88px, 23vw, 144px);
+  }
+
+  .copy {
+    padding: 20px 0 0;
+    border-inline-start: 0;
+    border-block-start: 1px solid;
+  }
+}

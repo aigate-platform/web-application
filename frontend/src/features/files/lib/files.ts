@@ -6,9 +6,10 @@ export function extension(name: string) {
 }
 
 export function formatSize(bytes: number) {
-  const scale = bytes >= 1048576 ? 1048576 : bytes >= 1024 ? 1024 : 1
-  return (bytes / scale).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) +
-    (scale === 1 ? ' Б' : scale === 1024 ? ' КБ' : ' МБ')
+  const [scale, unit] = bytes >= 1_000_000_000 ? [1_000_000_000, 'ГБ'] :
+    bytes >= 1_000_000 ? [1_000_000, 'МБ'] :
+    bytes >= 1_000 ? [1_000, 'КБ'] : [1, 'Б']
+  return (bytes / scale).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' ' + unit
 }
 
 export function validateOriginal(file: File, settings: Settings) {
@@ -53,7 +54,7 @@ export function processing(info: FileInfo) {
     info.text_status === 'ready' ? 'Текст готов' : 'Оригинал загружен'
   const index = { not_started: '', queued: 'Индекс в очереди', processing: 'Индексация',
     indexed: 'Проиндексирован', failed: 'Ошибка индексации' }[info.index_status]
-  return [text, index].filter(Boolean).join(' · ')
+  return index ? [text, index] : [text]
 }
 
 export function needsRefresh(info: FileInfo, tracking: boolean) {

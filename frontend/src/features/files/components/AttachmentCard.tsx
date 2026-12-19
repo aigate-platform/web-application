@@ -23,16 +23,24 @@ export function FileName({ name }: { name: string }) {
   </span>
 }
 
-export function AttachmentCard({ name, size, status, busy, error, children }: {
-  name: string, size: number, status: string, busy?: boolean, error?: boolean, children?: ReactNode
+export function AttachmentCard({ name, size, statuses, busy, error, statusBelow, children }: {
+  name: string, size: number, statuses: readonly string[], busy?: boolean, error?: boolean,
+  statusBelow?: boolean, children?: ReactNode
 }) {
   const Icon = busy ? LoadingOutlined : fileIcon(name)
-  return <div className={styles.card}>
+  const statusLine = <div className={styles.fileStatuses}>
+    {statuses.map((status, index) => <small key={index} className={error ? styles.error : undefined}>{status}</small>)}
+  </div>
+  const file = <>
     <Icon className={styles.icon} />
     <div className={styles.details}>
       <strong><FileName name={name} /></strong>
-      <small className={error ? styles.error : undefined}>{formatSize(size)} · {status}</small>
+      <small>{formatSize(size)}</small>
+      {!statusBelow && statusLine}
     </div>
     {children}
+  </>
+  return <div className={styles.card} title={statusBelow ? name : undefined}>
+    {statusBelow ? <><div className={styles.cardMain}>{file}</div>{statusLine}</> : file}
   </div>
 }

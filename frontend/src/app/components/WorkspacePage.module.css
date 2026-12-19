@@ -1,0 +1,77 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+}
+
+:global(.ant-layout-content):has(> .page) {
+  scrollbar-gutter: stable;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.controls > :global(.ant-input-affix-wrapper) { flex: 1 1 250px; min-width: 0; }
+.controls :global(.ant-input-prefix) { color: #74687f; margin-inline-end: 8px; }
+.controls > button:global(.ant-btn-text):not(:disabled) { color: #822644; }
+
+.searchToolbar {
+  composes: controls;
+}
+
+.searchToolbar > button {
+  margin-inline-start: auto;
+}
+
+.searchField {
+  flex: 0 1 380px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.searchFeedback {
+  flex-basis: 100%;
+  min-width: 0;
+}
+
+.table {
+  container-type: inline-size;
+  background: #fffdff;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.table :global(.ant-table .ant-table-thead) tr th {
+  background: #ede7f1;
+  color: #473b51;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table :global(.ant-table-thead) tr th::before { display: none; }
+.table :global(.ant-table .ant-table-tbody) tr td {
+  height: 48px;
+  padding-block: 4px;
+  vertical-align: middle;
+  border-color: #efeaf2;
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+
+.actions button { flex: 0 0 26px; width: 26px; height: 26px; padding: 0; }
+.actions button:not(:disabled) { color: #695b73; font-size: 15px; }
+.actions button:not(:disabled):hover { color: #822644; background: #f2e7f0; }

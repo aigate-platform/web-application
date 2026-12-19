@@ -1,6 +1,8 @@
 import { FileLibrary } from '../../features/files/components/FileLibrary'
 import { KnowledgeLibrary } from '../../features/knowledge/components/KnowledgeLibrary'
 import { SkillsPage } from '../../features/skills/components/SkillsPage'
+import { AdminSettingsPage } from '../../features/adminSettings/components/AdminSettingsPage'
+import { DlpRulesPage } from '../../features/dlpRules/components/DlpRulesPage'
 import { useQueryClient } from '@tanstack/react-query'
 import { historyKey } from '../../features/chats/model/chatKeys'
 import type { Session } from '../../features/auth/api/authApi'
@@ -15,9 +17,10 @@ import { ChangePasswordPage } from '../../features/auth/pages/ChangePasswordPage
 import { LoginPage } from '../../features/auth/pages/LoginPage'
 import { useAuth } from '../../features/auth/model/AuthProvider'
 import { AppLayout } from '../layout/AppLayout'
+import { NotificationsPreview } from '../layout/NotificationsPreview'
 import { ProfilePage } from '../../features/auth/pages/ProfilePage'
-import { roleLabels } from '../../features/auth/model/account'
 import { activeCabinet, isChatPath, cabinets, profileReturnPath, sections } from './navigation'
+import { NotFoundPage } from './NotFoundPage'
 
 const denied = <Result status="403" title="403" subTitle="Раздел недоступен" />
 const destinations = [...sections.map(section => section.path), '/profile']
@@ -45,10 +48,9 @@ function SessionGate() {
       <Navigate replace to="/change-password" state={{ from: target }} />
   }
   if (state.status !== 'authenticated') return denied
-  const admin = state.info.account.role === 'administrator'
   if (!path || path === '/login' || path === '/change-password') {
     const next = isChatPath(target) ? target : destinations.find(destination => destination === target)
-    return <Navigate replace to={next ?? (admin ? '/admin/usage' : '/chats')} />
+    return <Navigate replace to={next ?? '/chats'} />
   }
   return <Outlet />
 }
@@ -63,6 +65,18 @@ function AdminKnowledgePage() {
   const { state } = useAuth()
   return state.status === 'authenticated' && state.info.account.role === 'administrator' ?
     <KnowledgeLibrary user={state.info.account.user_id} admin /> : denied
+}
+
+function AdminSettingsRoute() {
+  const { state } = useAuth()
+  return state.status === 'authenticated' && state.info.account.role === 'administrator'
+    ? <AdminSettingsPage user={state.info.account.user_id} /> : denied
+}
+
+function AdminDlpRulesRoute() {
+  const { state } = useAuth()
+  return state.status === 'authenticated' && state.info.account.role === 'administrator'
+    ? <DlpRulesPage user={state.info.account.user_id} /> : denied
 }
 
 function PersonalSkillsPage() {
@@ -95,10 +109,12 @@ function Workspace({ account, path, from }: {
   return <AppLayout
     cabinet={cabinet}
     cabinets={cabinets[account.role]}
-    user={{ name: account.display_name, role: roleLabels[account.role] }}
+    user={account}
     sectionPanel={chats && <ChatSidebar user={account.user_id} id={chatId} onCreated={id => client.removeQueries({ queryKey: historyKey(account.user_id, id) })} />}
     pageTitle={chats ? chatTitle : profile ? 'Мой профиль' : undefined}
+    responsiveMenu={path === '/admin/settings' || path === '/admin/dlp/rules'}
     headerExtra={import.meta.env.DEV && import.meta.env.MODE === 'mock' && <small>Локальный мок</small>}
+    notifications={<NotificationsPreview />}
   >
     {chats ? <PersonalChatsPage chat={chat} currentUserId={account.user_id} /> : undefined}
   </AppLayout>
@@ -119,12 +135,14 @@ export const router = createBrowserRouter([
         { path: '/files', caseSensitive: true, element: <FilesPage /> },
         { path: '/skills', caseSensitive: true, element: <PersonalSkillsPage /> },
         { path: '/admin/knowledge', caseSensitive: true, element: <AdminKnowledgePage /> },
-        ...sections.filter(section => !['/chats', '/files', '/skills', '/admin/knowledge'].includes(section.path)).map(({ path, title }) => ({
+        { path: '/admin/settings', caseSensitive: true, element: <AdminSettingsRoute /> },
+        { path: '/admin/dlp/rules', caseSensitive: true, element: <AdminDlpRulesRoute /> },
+        ...sections.filter(section => !['/chats', '/files', '/skills', '/admin/knowledge', '/admin/settings', '/admin/dlp/rules'].includes(section.path)).map(({ path, title }) => ({
           path, caseSensitive: true, element: <section aria-label={title}>Раздел в разработке</section>,
         })),
       ] },
     ],
   },
   { path: '/403', element: denied },
-  { path: '*', element: <Result status="404" title="404" subTitle="Страница не найдена" /> },
+  { path: '*', element: <NotFoundPage /> },
 ])
