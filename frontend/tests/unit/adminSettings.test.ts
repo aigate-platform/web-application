@@ -3,7 +3,10 @@ import { createMock } from '../../src/app/dev/authMock'
 import { activeCabinet } from '../../src/app/router/navigation'
 import { clearCsrfToken, setCsrfToken } from '../../src/api/csrf'
 import { adminSettingsApi } from '../../src/features/adminSettings/api/adminSettingsApi'
-import { day, fileSizeError, gigabyte, megabyte, readUnits, settingsPatch, toForm, validThresholds } from '../../src/features/adminSettings/model/settingsForm'
+import {
+  day, fileSizeError, gigabyte, megabyte, readUnits, retentionError, retentionHint,
+  settingsPatch, toForm, validThresholds,
+} from '../../src/features/adminSettings/model/settingsForm'
 import { filesApi } from '../../src/features/files/api/filesApi'
 
 const origin = 'https://ui.test'
@@ -137,6 +140,40 @@ test('converts exact decimal units and rejects fractional bytes and invalid size
   for (const invalid of ['', '0', '-1', '1e2', '1,2.3', '9007199255']) {
     expect(readUnits(invalid, gigabyte, 20_000_000_000)).toBeUndefined()
   }
+})
+
+test.each([
+  ['0,5', 43_200, '12 часов'],
+  ['0,25', 21_600, '6 часов'],
+  ['1,5', 129_600, '1 день 12 часов'],
+  ['1,75', 151_200, '1 день 18 часов'],
+  ['2.001', 172_886, '2 дня 1 минута 26 секунд'],
+  ['0,999999', 86_400, '1 день'],
+])('explains %s days using the seconds sent in PATCH', async (input, seconds, hint) => {
+  await login()
+  const original = await adminSettingsApi.get()
+  const form = toForm(original)
+  expect(retentionError(input, original.retention.chat_retention_seconds)).toBeUndefined()
+  expect(retentionHint(input, original.retention.chat_retention_seconds)).toBe(hint)
+  expect(settingsPatch(original, {
+    ...form, retention: { ...form.retention, chat_retention_seconds: input },
+  })).toEqual({ retention: { ...original.retention, chat_retention_seconds: seconds } })
+})
+
+test('hides the retention hint for whole days, empty input and invalid values', () => {
+  for (const whole of ['2', '2,0', '2.000']) {
+    expect(retentionHint(whole, day)).toBeUndefined()
+    expect(retentionError(whole, day)).toBeUndefined()
+  }
+  for (const empty of [undefined, '', '  ']) {
+    expect(retentionHint(empty, day)).toBeUndefined()
+    expect(retentionError(empty, day)).toBe('Укажите срок хранения')
+  }
+  for (const invalid of ['0', '-0,5', '0,000001', '1,2.3', 'текст']) {
+    expect(retentionHint(invalid, day)).toBeUndefined()
+    expect(retentionError(invalid, day)).toBe('Введите допустимый срок хранения')
+  }
+  expect(retentionHint('1,000011574074', 86_401)).toBe('1 день 1 секунда')
 })
 test('rejects invalid PATCH bodies atomically', async () => {
   await login()

@@ -63,7 +63,8 @@
 
 .sidebar nav {
   padding-top: 8px;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   overscroll-behavior: contain;
 }
 
@@ -75,6 +76,9 @@
   color: #595169;
   font-size: 12px;
   font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sidebar :global(.ant-menu-item-selected) {
@@ -160,17 +164,23 @@
     padding-inline: 8px;
   }
 
-  .header :global(.ant-btn), .header .name {
+  .header :global(.ant-btn) {
     flex-shrink: 0;
   }
 
   .header small {
     max-width: 50px;
+    min-width: 0;
+    overflow-wrap: anywhere;
     white-space: normal;
     line-height: 12px;
   }
 
   .header .name {
+    min-width: 0;
+    overflow: hidden;
     padding-inline: 8px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }

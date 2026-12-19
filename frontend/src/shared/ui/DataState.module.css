@@ -1,3 +1,4 @@
+.section { display: grid; place-items: center; min-height: min(32dvh, 240px); }
 .state {
   box-sizing: border-box; max-width: min(100%, 410px); max-height: 100%; overflow: auto;
   margin: auto; padding: 18px; text-align: center; color: #665c71; font-size: 14px;

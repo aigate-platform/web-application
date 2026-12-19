@@ -1,8 +1,9 @@
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Empty, Form, Input, Modal, Spin, Table, theme } from 'antd'
+import { App, Button, Form, Input, Modal, Spin, Table, theme } from 'antd'
 import { useState } from 'react'
-import { LoadError } from '../../../app/components/LoadError'
+import { DataState } from '../../../shared/ui/DataState'
+import workspace from '../../../app/components/WorkspacePage.module.css'
 import { ApiError } from '../../../api/errors'
 import scroll from '../../chats/components/ChatScrollbar.module.css'
 import { useChatGeneration } from '../../chats/model/ChatGenerationProvider'
@@ -43,7 +44,7 @@ function SkillEditor({ user, id, close }: { user: string, id?: string, close: ()
   })
   return <Modal open centered title={id ? 'Редактировать скилл' : 'Новый скилл'} footer={null}
     onCancel={() => { if (!save.isPending) close() }}>
-    {id && detail.isError ? <LoadError compact denied={denied(detail.error)} title="Не удалось открыть скилл"
+    {id && detail.isError ? <DataState inline kind={denied(detail.error) ? 'denied' : 'error'} title="Не удалось открыть скилл"
       retry={() => detail.refetch()} /> : id && (!original || !detail.isFetchedAfterMount) ? <Spin delay={150} /> :
       <Form<SkillInput> layout="vertical" initialValues={{ name: original?.name ?? '', text: original?.text ?? '' }}
         onFinish={values => {
@@ -60,7 +61,7 @@ function SkillEditor({ user, id, close }: { user: string, id?: string, close: ()
           </small>}>
           <Input.TextArea classNames={{ textarea: scroll.scrollbar }} autoSize={{ minRows: 4, maxRows: 12 }} />
         </Form.Item>
-        {save.isError && <LoadError compact denied={denied(save.error)} title="Не удалось сохранить скилл"
+        {save.isError && <DataState inline kind={denied(save.error) ? 'denied' : 'error'} title="Не удалось сохранить скилл"
           description={save.error instanceof ApiError && save.error.status && save.error.status < 500 && !denied(save.error)
             ? save.error.dto?.message : undefined} />}
         <div className={fileStyles.pickerFooter}>
@@ -90,19 +91,32 @@ export function SkillsPage({ user }: { user: string }) {
       await client.invalidateQueries({ queryKey: skillsListKey(user) })
     },
   })
+  if (query.isError) {
+    const unavailable = denied(query.error)
+    return <section className={fileStyles.library} aria-label="Личные скиллы">
+      <DataState kind={unavailable ? 'denied' : 'error'}
+        title={unavailable ? undefined : 'Не удалось загрузить скиллы'} retry={retry} busy={query.isFetching} retryDenied />
+    </section>
+  }
+  if (query.isPending && query.errorUpdatedAt) {
+    return <section className={fileStyles.library} aria-label="Личные скиллы">
+      <div className={fileStyles.failure}><Spin delay={150} /></div>
+    </section>
+  }
   return <section className={fileStyles.library} aria-label="Личные скиллы">
-    <div className={fileStyles.controls}>
-      <LibrarySearch label="Поиск по названию скилла" value={search} change={setSearch} />
-      <Button type="primary" icon={<PlusOutlined />} disabled={denied(query.error)}
+    <div className={workspace.searchToolbar}>
+      <div className={workspace.searchField}>
+        <LibrarySearch label="Поиск по названию скилла" value={search} change={setSearch} />
+      </div>
+      <Button type="primary" icon={<PlusOutlined />}
         onClick={() => setEditor({})}>Создать скилл</Button>
     </div>
-    {query.isError && <LoadError compact denied={denied(query.error)} title="Не удалось загрузить скиллы" retry={retry} />}
-    {!target && deletion.isError && <LoadError compact denied title="Скилл уже недоступен" />}
+    {!target && deletion.isError && <DataState inline kind="denied" title="Скилл уже недоступен" />}
     {query.isPending ? <div className={fileStyles.failure}><Spin delay={150} /></div> :
-      !denied(query.error) && query.data && <>
+      query.data && <>
         <div className={fileStyles.table}>
           <Table<Skill> tableLayout="fixed" rowKey="skill_id" dataSource={page.items} pagination={false} size="small"
-            locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={empty} /> }}
+            locale={{ emptyText: <DataState inline kind="empty" title={empty} /> }}
             columns={[
               { title: 'Название', render: (_, skill) => <span className={styles.name}>{skill.name}</span> },
               { title: 'Действия', align: 'center', width: 'var(--file-actions-width)', render: (_, skill) =>
@@ -122,7 +136,7 @@ export function SkillsPage({ user }: { user: string }) {
       confirmLoading={deletion.isPending} onCancel={() => { if (!deletion.isPending) setTarget(undefined) }}
       onOk={() => { if (!deletion.isPending && !denied(deletion.error)) deletion.mutate(target.skill_id) }}>
       <p className={styles.name}>{target.name}</p>
-      {deletion.isError && <LoadError compact denied={denied(deletion.error)} title="Удаление не подтверждено" />}
+      {deletion.isError && <DataState inline kind={denied(deletion.error) ? 'denied' : 'error'} title="Удаление не подтверждено" />}
     </Modal>}
   </section>
 }

@@ -2,6 +2,7 @@ import { createChatsMock } from './chatsMock'
 import { createKnowledgeMock } from './knowledgeMock'
 import { createSkillsMock } from './skillsMock'
 import { createAdminSettingsMock } from './adminSettingsMock'
+import { createDlpRulesMock } from './dlpRulesMock'
 import type { Session } from '../../features/auth/api/authApi'
 
 type Account = Session['account']
@@ -14,6 +15,7 @@ export function createMock() {
   let session: Session | undefined
   const skills = createSkillsMock()
   const settings = createAdminSettingsMock()
+  const dlpRules = createDlpRulesMock()
   const chats = createChatsMock(skills.owns, settings.clientSettings)
   const knowledge = createKnowledgeMock(settings.clientSettings)
   let first = true
@@ -52,15 +54,17 @@ export function createMock() {
     const knowledgePath = /^\/api\/v1\/(?:knowledge(?:\/[^/]+(?:\/download)?)?|admin\/knowledge(?:\/[^/]+)?)$/.test(url.pathname)
     const skillsPath = /^\/api\/v1\/skills(?:\/[^/]+)?$/.test(url.pathname)
     const adminSettingsPath = url.pathname === '/api/v1/admin/settings'
-    if (adminSettingsPath || knowledgePath || skillsPath || route === 'GET /api/v1/projects' || /^\/api\/v1\/(?:settings\/client|files(?:\/[^/]+(?:\/(?:preview|download))?)?|models|requests\/[^/]+|chats(?:\/[^/]+(?:\/messages)?)?)$/.test(url.pathname)) {
+    const dlpPath = /^\/api\/v1\/admin\/dlp\/rules(?:\/([^/]+))?$/.exec(url.pathname)
+    if (adminSettingsPath || dlpPath || knowledgePath || skillsPath || route === 'GET /api/v1/projects' || /^\/api\/v1\/(?:settings\/client|files(?:\/[^/]+(?:\/(?:preview|download))?)?|models|requests\/[^/]+|chats(?:\/[^/]+(?:\/messages)?)?)$/.test(url.pathname)) {
       if (!session || Date.parse(session.expires_at) <= Date.now()) return error(401, 'AUTH_REQUIRED')
       if (session.account.must_change_password) return error(403, 'PASSWORD_CHANGE_REQUIRED')
-      if (adminSettingsPath && session.account.role !== 'administrator') return error(403, 'FORBIDDEN')
+      if ((adminSettingsPath || dlpPath) && session.account.role !== 'administrator') return error(403, 'FORBIDDEN')
       if (init.method !== 'GET' && new Headers(init.headers).get('X-CSRF-Token') !== session.csrf_token) {
         return error(403, 'CSRF_INVALID')
       }
       if (skillsPath) return skills.handle(session.account.user_id, url, init.method, body)
       if (adminSettingsPath) return settings.handle(init.method, body)
+      if (dlpPath) return dlpRules(init.method, dlpPath[1] && decodeURIComponent(dlpPath[1]), body)
       return knowledgePath ? knowledge(url, init, session.account.role === 'administrator') :
         chats(session.account.user_id, url, init)
     }

@@ -1,11 +1,6 @@
 .page {
+  composes: page from '../../../app/components/WorkspacePage.module.css';
   container-type: inline-size;
-  max-width: 1080px;
-  margin-inline: auto;
-}
-
-:global(.ant-layout-content):has(> .page) {
-  padding-block: 12px;
 }
 
 .form, .fields {
@@ -155,11 +150,5 @@
 @container (min-width: 720px) {
   .form {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 575px) {
-  :global(.ant-layout-content):has(> .page) {
-    padding-inline: 12px;
   }
 }

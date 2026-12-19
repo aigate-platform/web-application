@@ -71,6 +71,30 @@ export function readUnits(value: unknown, scale: number, original: number): numb
   return Number.isSafeInteger(result) && result > 0 ? result : undefined
 }
 
+export function retentionError(value: unknown, original: number): string | undefined {
+  if (typeof value !== 'string' || !value.trim()) return 'Укажите срок хранения'
+  if (readUnits(value, day, original) === undefined) return 'Введите допустимый срок хранения'
+}
+
+const durationUnits = ([
+  [day, 'day'], [3_600, 'hour'], [60, 'minute'], [1, 'second'],
+] as const).map(([seconds, unit]) => [seconds,
+  new Intl.NumberFormat('ru-RU', { style: 'unit', unit, unitDisplay: 'long' })] as const)
+
+export function retentionHint(value: unknown, original: number): string | undefined {
+  if (typeof value !== 'string' || !/[.,]\d*[1-9]\d*$/.test(value.trim())) return undefined
+  const seconds = readUnits(value, day, original)
+  if (seconds === undefined) return undefined
+  let remaining = seconds
+  const parts: string[] = []
+  for (const [unitSeconds, format] of durationUnits) {
+    const count = Math.floor(remaining / unitSeconds)
+    if (count) parts.push(format.format(count))
+    remaining %= unitSeconds
+  }
+  return parts.join(' ')
+}
+
 export function fileSizeError(value: unknown, scale: number, original: number): string | undefined {
   if (readUnits(value, scale, original) !== undefined) return undefined
   const input = typeof value === 'string' ? value.trim() : ''

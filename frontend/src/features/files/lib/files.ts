@@ -54,7 +54,7 @@ export function processing(info: FileInfo) {
     info.text_status === 'ready' ? 'Текст готов' : 'Оригинал загружен'
   const index = { not_started: '', queued: 'Индекс в очереди', processing: 'Индексация',
     indexed: 'Проиндексирован', failed: 'Ошибка индексации' }[info.index_status]
-  return [text, index].filter(Boolean).join(' · ')
+  return index ? [text, index] : [text]
 }
 
 export function needsRefresh(info: FileInfo, tracking: boolean) {

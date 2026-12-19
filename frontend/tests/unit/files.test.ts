@@ -138,7 +138,7 @@ test('submit once, preserve order and original IDs through OCR, history and repe
   expect(await store.send(target, body(ids), true)).toBe(true)
   expect(posts).toEqual(['/chats', ...Array(4).fill('/files'), '/chats/' + target + '/messages'])
   expect(drafts.get(target).items).toHaveLength(0)
-  expect(processing(await filesApi.info(ids[0]!))).toContain('OCR')
+  expect(processing(await filesApi.info(ids[0]!))).toContain('Распознавание текста (OCR)')
   await vi.advanceTimersByTimeAsync(6100)
   expect(store.job(target)?.phase).toBe('completed')
   await drafts.restore(target, ids, 'test')

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery } from '@tanstack/react-query'
 import { filesApi, fileKey, type FileInfo } from '../api/filesApi'
 import { ApiError } from '../../../api/errors'
 import { needsRefresh } from '../lib/files'
@@ -24,11 +24,11 @@ export function denied(error: unknown) {
   return error instanceof ApiError && [401, 403, 404].includes(error.status ?? 0)
 }
 
-export function useFileInfo(user: string, chat: string, id: string, tracking: boolean, initialData?: FileInfo) {
+export function useFileInfo(user: string, chat: string, id: string | undefined, tracking: boolean, initialData?: FileInfo) {
   const queryKey = fileKey(user, chat, id)
   return useQuery({
     initialData, initialDataUpdatedAt: 0, staleTime: 1000,
-    queryKey, queryFn: ({ signal }) => metadata(id, signal),
+    queryKey, queryFn: id ? ({ signal }) => metadata(id, signal) : skipToken,
     retry: false, gcTime: 0,
     refetchInterval: q => {
       const file = q.state.data

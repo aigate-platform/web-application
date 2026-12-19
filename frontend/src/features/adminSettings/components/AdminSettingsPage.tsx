@@ -1,14 +1,14 @@
-import { Alert, App, Button, Card, Form, Input, InputNumber, Select, Spin, Switch, Tag, Typography } from 'antd'
+import { App, Button, Card, Form, Input, InputNumber, Select, Spin, Switch, Tag, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { ApiError } from '../../../api/errors'
-import { LoadError } from '../../../app/components/LoadError'
+import { DataState } from '../../../shared/ui/DataState'
 import scroll from '../../chats/components/ChatScrollbar.module.css'
 import { adminSettingsApi, type AdminSettings } from '../api/adminSettingsApi'
 import {
-  cavemanModes, compressionModes, day, fileFields, fileSizeError, gigabyte, megabyte, positiveInteger, readUnits,
-  retentionFields, settingsPatch, toForm, validThresholds, type SettingsForm,
+  cavemanModes, compressionModes, day, fileFields, fileSizeError, gigabyte, megabyte, positiveInteger,
+  retentionError, retentionFields, retentionHint, settingsPatch, toForm, validThresholds, type SettingsForm,
 } from '../model/settingsForm'
 import styles from './AdminSettingsPage.module.css'
 
@@ -25,11 +25,11 @@ function options(labels: Record<string, string>) {
 function ScaledField({ name, label, unit, scale, original }: {
   name: [string, string], label: string, unit: string, scale: number, original: number,
 }) {
-  return <Form.Item name={name} label={label} rules={[{
+  const value = Form.useWatch(name)
+  const hint = scale === day ? retentionHint(value, original) : undefined
+  return <Form.Item name={name} label={label} extra={hint} rules={[{
     validator: (_, value) => {
-      const error = scale === day
-        ? (readUnits(value, scale, original) === undefined ? 'Введите срок от одной секунды в днях' : undefined)
-        : fileSizeError(value, scale, original)
+      const error = scale === day ? retentionError(value, original) : fileSizeError(value, scale, original)
       return error ? Promise.reject(new Error(error)) : Promise.resolve()
     },
   }]}>
@@ -185,12 +185,13 @@ function SettingsEditor({ current, user }: { current: AdminSettings, user: strin
         <QuotaThresholds disabled={save.isPending} />
       </Form.Item>
     </Card>
-    {save.isError && <Alert className={styles.wide} type="error" showIcon
-      title="Не удалось сохранить настройки"
-      description={forbidden(save.error) ? 'У вас нет доступа к изменению настроек.' :
-        save.error instanceof ApiError && save.error.status === 422
-          ? 'Сервер отклонил значения. Проверьте настройки и попробуйте снова.'
-          : 'Проверьте соединение и попробуйте ещё раз.'} />}
+    {save.isError && <div className={styles.wide}>
+      <DataState inline kind={forbidden(save.error) ? 'denied' : 'error'} title="Не удалось сохранить настройки"
+        description={forbidden(save.error) ? 'У вас нет доступа к изменению настроек.' :
+          save.error instanceof ApiError && save.error.status === 422
+            ? 'Сервер отклонил значения. Проверьте настройки и попробуйте снова.'
+            : undefined} />
+    </div>}
     <div className={styles.actions}>
       <Button disabled={!edited} onClick={() => { restore(current); save.reset() }}>Отмена</Button>
       <Button type="primary" htmlType="submit" disabled={!edited} loading={save.isPending}>Сохранить</Button>
@@ -203,11 +204,13 @@ export function AdminSettingsPage({ user }: { user: string }) {
     queryKey: queryKey(user), queryFn: ({ signal }) => adminSettingsApi.get(signal),
     refetchOnMount: 'always', gcTime: 0,
   })
+  const unavailable = forbidden(query.error)
 
   return <div className={styles.page}>
-    {query.isError ? <LoadError title="Не удалось загрузить настройки" denied={forbidden(query.error)}
-      description={forbidden(query.error) ? 'У вас нет доступа к системным настройкам.' : undefined}
-      busy={query.isFetching} retry={() => void query.refetch()} /> :
+    {query.isError ? <DataState kind={unavailable ? 'denied' : 'error'}
+      title={unavailable ? undefined : 'Не удалось загрузить настройки'}
+      description={unavailable ? 'У вас нет доступа к системным настройкам.' : undefined}
+      busy={query.isFetching} retryDenied retry={() => void query.refetch()} /> :
       !query.data || !query.isFetchedAfterMount
         ? <div className={styles.loading} role="status"><Spin /> Загрузка настроек</div>
         : <SettingsEditor key={user} current={query.data} user={user} />}

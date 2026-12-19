@@ -222,6 +222,12 @@ const { user_id, display_name, role } = state.info.account
 
 [theme.ts](src/app/theme/theme.ts) задаёт токены Ant Design, цвета и размеры навигации. Используйте компоненты Ant Design и `theme.useToken()` для цветов темы. Стили отдельного раздела размещайте в соседнем `*.module.css`. Изменения в [global.css](src/styles/global.css) влияют на всё приложение.
 
+**Обычные страницы кабинетов.** Добавьте `workspace.page` из [WorkspacePage.module.css](src/app/components/WorkspacePage.module.css) на корневой элемент страницы внутри AppLayout. Контент наследует отступы 24 px от AppLayout, центрируется при ширине более 1200 px, а место для вертикальной полосы прокрутки резервируется при переключении разделов.
+
+Для списков используйте `workspace.controls` на панели поиска и действий, `workspace.table` на обёртке Ant Design Table и `workspace.actions` на группе кнопок в ячейке. Общие классы можно импортировать напрямую или подключить через `composes`. Примеры есть в [правилах DLP](src/features/dlpRules/components/DlpRulesPage.module.css) и [файловой библиотеке](src/features/files/components/Attachments.module.css). Страницы со своей раскладкой, например чаты, используют собственный контейнер.
+
+Для состояний данных используйте [DataState](src/shared/ui/DataState.tsx) под панелью фильтров. Передавайте `kind="denied"` при недоступности, `kind="error"` при ошибке и `kind="empty"` для пустого результата. Передайте `retry` для повторной загрузки и `inline` для размещения внутри таблицы или формы.
+
 **Пример подключения раздела.** Путь `/projects` уже есть в рабочем меню. Когда появится страница, внутри дочерних маршрутов `Cabinet` можно заменить заглушку следующим образом. Это пример будущего изменения.
 
 ```tsx
@@ -319,7 +325,7 @@ const { user_id, display_name, role } = state.info.account
 Примеры ниже показывают возможное расширение. Модуля `features/projects` пока нет. Для библиотеки уже подключён `GET /projects` в `filesApi.projects` и `filesMock.ts`. При подключении проектов согласуй перенос общей операции и используй один обработчик.
 
 1. Создай `src/features/projects/`. Начни со страницы в `pages/`, операций в `api/` и хуков в `model/`. Выделяй компоненты и чистые функции по мере необходимости.
-2. Подключи страницу внутри `SessionGate → Cabinet` по примеру из раздела 8. Используй существующий AppLayout. Если нужна панель проектов, передай её через `sectionPanel` в Workspace.
+2. Подключи страницу внутри `SessionGate → Cabinet` по примеру из раздела 8. Используй существующий AppLayout и `workspace.page` для стандартной рабочей области. Если нужна панель проектов, передай её через `sectionPanel` в Workspace.
 3. Для вложенных URL согласуй шаблоны с Миланой. Проверь `activeCabinet`, допустимые адреса возврата в SessionGate и выделение меню в AppLayout. Сейчас специальное сопоставление динамического маршрута сделано для личных чатов.
 4. Проверь операцию в `src/api/generated/routes.ts` и типы в `schema.d.ts`. Используй общий клиент и QueryClient.
 
