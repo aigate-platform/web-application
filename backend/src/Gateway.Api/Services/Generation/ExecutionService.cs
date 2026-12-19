@@ -130,6 +130,8 @@ public sealed class ExecutionService(IDbContextFactory<GatewayDbContext> factory
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
+        if (input.Sources == null || input.Sources.Any(s => s == null))
+            throw new BadHttpRequestException("Invalid dispatch sources.");
         var (job, receipt) = await BeforeDispatchAsync(db, id, execution, ct);
         if (job.ProcessingConfig is null) throw new GenerationConflictException();
         using var snapshot = JsonDocument.Parse(job.ProcessingConfig);

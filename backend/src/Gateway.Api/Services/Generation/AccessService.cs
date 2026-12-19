@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Gateway.DataAccess.Contexts;
+using Gateway.DataAccess.Entities;
 using Gateway.DataAccess.Repositories;
 using Microsoft.EntityFrameworkCore;
 
@@ -44,6 +45,8 @@ public sealed class AccessService(IDbContextFactory<GatewayDbContext> factory)
 
     public async Task<AccessDecision> CheckAsync(AccessInput input, CancellationToken ct)
     {
+        if (input.Scope == null || input.Sources?.Any(s => s == null) == true)
+            throw new BadHttpRequestException("Invalid access request.");
         var scope = input.Scope;
         var sources = input.Sources ?? [];
         AccessDecision Deny() => new(false, sources.Select(s => new SourceDecision(s, false)).ToArray());
@@ -91,6 +94,17 @@ public sealed class AccessService(IDbContextFactory<GatewayDbContext> factory)
             var items = sources.Select(s => new SourceDecision(s, s.ChatId == room.Id && s.ProjectId == room.ProjectId &&
                 (s.Kind == "message" && versions.TryGetValue(s.SourceId, out var version) && version == s.Version ||
                  s.Kind == "file" && files.Contains(s.SourceId)))).ToArray();
+            // Record the authorization itself. Content readers audit the actual object they return.
+            var ttl = await db.GatewaySettings.Select(s => s.AuditRetentionSeconds).SingleAsync(ct);
+            db.AuditEvents.Add(new AuditEvent
+            {
+                ActorId = actor, ActorLabel = await db.Users.Where(u => u.Id == actor)
+                    .Select(u => u.DisplayName).SingleAsync(ct),
+                Action = "investigation.access", TargetKind = "chat", TargetId = room.Id.ToString(),
+                CreatedAt = now, ExpiresAt = now.AddSeconds(ttl)
+            });
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
             return new(true, items, scope);
         }
         var write = input.Action is "write" or "upload" or "attach" or "dispatch" or "manage_file" or "manage_skill";

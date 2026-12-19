@@ -25,6 +25,8 @@ public sealed class GatewayDbContext(DbContextOptions<GatewayDbContext> options)
     public DbSet<QuotaBucket> QuotaBuckets => Set<QuotaBucket>();
     public DbSet<QuotaReservation> QuotaReservations => Set<QuotaReservation>();
     public DbSet<QuotaReservationItem> QuotaReservationItems => Set<QuotaReservationItem>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<Incident> Incidents => Set<Incident>();
     public DbSet<DlpCheck> DlpChecks => Set<DlpCheck>();
     public DbSet<RequestPayload> RequestPayloads => Set<RequestPayload>();
@@ -33,19 +35,28 @@ public sealed class GatewayDbContext(DbContextOptions<GatewayDbContext> options)
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
-        UpdateSettingsVersion();
+        UpdateConfigurationVersions();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess,
         CancellationToken cancellationToken = default)
     {
-        UpdateSettingsVersion();
+        UpdateConfigurationVersions();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
-    private void UpdateSettingsVersion()
+    private void UpdateConfigurationVersions()
     {
+        // Availability observations are tied to the current version and do not change configuration.
+        foreach (var entry in ChangeTracker.Entries<Model>().Where(e => e.State == EntityState.Modified))
+        {
+            if (!entry.Properties.Any(p => p.IsModified && p.Metadata.Name is not
+                (nameof(Entities.Model.Available) or nameof(Entities.Model.AvailabilityCheckedAt) or nameof(Entities.Model.UpdatedAt)))) continue;
+            entry.Entity.ConfigVersion = checked(entry.Property(m => m.ConfigVersion).OriginalValue + 1);
+            entry.Entity.UpdatedAt = DateTime.UtcNow;
+        }
+
         foreach (var entry in ChangeTracker.Entries<GatewaySettings>().Where(e => e.State == EntityState.Modified))
         {
             entry.Entity.ConfigVersion = entry.Property(s => s.ConfigVersion).OriginalValue + 1;

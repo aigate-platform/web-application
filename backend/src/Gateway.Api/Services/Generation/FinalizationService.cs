@@ -12,7 +12,8 @@ public sealed record FinalResult(string Status, Guid? ModelId = null, Guid? Disp
     string? Delivery = null, string? Answer = null, GenerationUsage? Usage = null, string? ErrorCode = null,
     PublicNotice[]? Warnings = null, SourceRef[]? Sources = null);
 
-public sealed class FinalizationService(IDbContextFactory<GatewayDbContext> factory, RequestFingerprint fingerprints)
+public sealed class FinalizationService(IDbContextFactory<GatewayDbContext> factory, RequestFingerprint fingerprints,
+    ILogger<FinalizationService>? logger = null)
 {
     public Task<bool> FinishAsync(Guid requestId, Guid executionId, FinalResult result, CancellationToken ct) =>
         CloseAsync(requestId, executionId, result, ct);
@@ -166,7 +167,18 @@ public sealed class FinalizationService(IDbContextFactory<GatewayDbContext> fact
             r.DeadlineAt <= now).OrderBy(r => r.DeadlineAt).ThenBy(r => r.Id).Take(100).Select(r => r.Id).ToArrayAsync(ct);
         var count = 0;
         foreach (var id in overdue)
-            if (await ExpireAsync(id, ct)) count++;
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                if (await ExpireAsync(id, ct)) count++;
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                // ExpireAsync owns a fresh context and transaction. Retry only this row next pass.
+                logger?.LogError("Generation expiry failed: {Type}", ex.GetType().Name);
+            }
+        }
         return count;
     }
 }

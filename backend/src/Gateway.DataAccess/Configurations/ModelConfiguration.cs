@@ -29,7 +29,7 @@ internal sealed class ModelConfiguration : IEntityTypeConfiguration<Model>
         entity.Property(x => x.Available).HasDefaultValueSql("false");
         entity.Property(x => x.PriceRubPerToken).HasPrecision(15, 8);
         entity.Property(x => x.GenerationParameters).HasColumnType("jsonb").HasDefaultValueSql("'{}'");
-        entity.Property(x => x.ConfigVersion).HasDefaultValueSql("1");
+        entity.Property(x => x.ConfigVersion).HasDefaultValueSql("1").IsConcurrencyToken();
         entity.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
         entity.Property(x => x.UpdatedAt).HasDefaultValueSql("now()");
     }
