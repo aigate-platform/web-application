@@ -58,6 +58,15 @@ public sealed class ExecutionController(ExecutionService work, QuotaService quot
     public async Task<IActionResult> Reserve(Estimate input, CancellationToken ct) =>
         Ok(await quota.ReserveAsync(input.RequestId, Execution(input.RequestId), input.ModelId, input.EstimateTokens, ct));
 
+    /// <summary>Сохранить результат проверки DLP до разрешения вызова модели.</summary>
+    [HttpPost("requests/{id}/dlp-events"), ServiceOperation("dlp-events")]
+    public async Task<IActionResult> RecordDlpEvent(Guid id, DlpEventInput input,
+        [FromServices] IDlpEventRecorder recorder, CancellationToken ct)
+    {
+        await recorder.RecordAsync(id, Execution(id), input, ct);
+        return Ok(new { accepted = true });
+    }
+
     [HttpPost("requests/{id}/dispatch"), ServiceOperation("dispatch")]
     public async Task<IActionResult> Dispatch(Guid id, DispatchInput input, CancellationToken ct) =>
         Ok(await work.DispatchAsync(id, Execution(id), input, ct));

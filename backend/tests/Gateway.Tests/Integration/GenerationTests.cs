@@ -228,9 +228,16 @@ public sealed partial class GenerationTests(PostgresFixture pg) : IClassFixture<
         member.Role = "editor";
         await db.SaveChangesAsync();
         var c = await Start(chat);
-        await Work.ContextAsync(c.RequestId, c.ExecutionId, default);
+        var context = await Work.ContextAsync(c.RequestId, c.ExecutionId, default);
+        var access = new AccessService(factory);
+        var probe = new AccessInput("retrieve", context.Scope, actor, Sources: [context.Question.Source,
+            new SourceRef("file", Guid.NewGuid(), "v1", chat, project)]);
+        Assert.All((await access.CheckAsync(probe, default)).Sources, s => Assert.True(s.Allowed));
         db.ProjectMembers.Remove(member);
         await db.SaveChangesAsync();
+        var revoked = await access.CheckAsync(probe, default);
+        Assert.False(revoked.Allowed);
+        Assert.All(revoked.Sources, s => Assert.False(s.Allowed));
         await Assert.ThrowsAsync<AccessDeniedException>(() => Work.DispatchAsync(c.RequestId, c.ExecutionId,
             new(model, Guid.NewGuid(), "check", new string('a', 64), [], 1, 1), default));
         Assert.IsType<ServiceResult<RequestState>.Failure>(await Api.GetAsync(actor, c.RequestId, default));
@@ -366,6 +373,10 @@ public sealed partial class GenerationTests(PostgresFixture pg) : IClassFixture<
         var request = new AccessInput("investigate", new("personal", chat), moderator.Id,
             IncidentId: incident.Id, IncludeDeleted: true);
         Assert.True((await access.CheckAsync(request, default)).Allowed);
+        var audit = await db.AuditEvents.SingleAsync(e => e.ActorId == moderator.Id);
+        Assert.Equal(chat.ToString(), audit.TargetId);
+        Assert.Equal("investigation.access", audit.Action);
+        Assert.True(audit.ExpiresAt > audit.CreatedAt);
         Assert.False((await access.CheckAsync(request with { Action = "retrieve" }, default)).Allowed);
         Assert.False((await access.CheckAsync(request with { Action = "write" }, default)).Allowed);
         Assert.False((await access.CheckAsync(request with { Scope = new("personal", other) }, default)).Allowed);
