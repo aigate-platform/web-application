@@ -1,0 +1,130 @@
+.metadata {
+  composes: card from '../../../app/components/WorkspaceDetail.module.css';
+  padding: 16px 20px;
+  overflow-wrap: anywhere;
+}
+
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.metadata .heading h2 {
+  min-width: 0;
+  margin: 0;
+}
+
+.readOnly {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #f2eff4;
+  color: #595169;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.fields {
+  composes: fields from '../../../app/components/WorkspaceDetail.module.css';
+}
+
+.related {
+  margin-top: 8px;
+  padding-block: 6px;
+  border-top: 1px solid #efeaf2;
+}
+
+.related + :is(.deleted, .auditNote) {
+  margin-top: 0;
+}
+
+.related > a {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 6px;
+  color: #822644;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.related > a > :global(.anticon) {
+  font-size: 16px;
+}
+
+.related > a:hover,
+.related > a:focus-visible {
+  color: #822644;
+}
+
+.related > a:hover {
+  box-shadow: none;
+}
+
+.related > a:hover::before,
+.related > a:focus-visible::before {
+  position: absolute;
+  z-index: -1;
+  inset: 3px 0;
+  border-radius: 6px;
+  background: #f8f3fa;
+  pointer-events: none;
+  content: '';
+}
+
+.auditNote {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid #efeaf2;
+  color: #595169;
+  font-size: 12px;
+}
+
+.auditNote > :global(.anticon) {
+  flex-shrink: 0;
+}
+
+.deleted {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #efeaf2;
+}
+
+.deleted h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.deleted .fields {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: 8px;
+}
+
+@media (max-width: 575px) {
+  .heading {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+
+  .readOnly {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .deleted .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

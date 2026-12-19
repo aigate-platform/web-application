@@ -12,6 +12,7 @@ import { FilePager } from '../../files/components/FilePager'
 import { LibrarySearch } from '../../files/components/LibraryFilters'
 import { denied } from '../../files/model/useFileInfo'
 import { skillsApi, type Skill, type SkillInput } from '../api/skillsApi'
+import { skillInstructionRule } from '../model/skillInstruction'
 import { skillInfoKey, skillsListKey, useSkillCatalog } from '../model/useSkillCatalog'
 import styles from './Skills.module.css'
 
@@ -55,7 +56,7 @@ function SkillEditor({ user, id, close }: { user: string, id?: string, close: ()
         <Form.Item name="name" label="Название" rules={[{ required: true, message: 'Укажите название' }]}>
           <Input autoFocus />
         </Form.Item>
-        <Form.Item name="text" label="Текстовая инструкция" extra={!id &&
+        <Form.Item name="text" label="Текстовая инструкция" rules={[skillInstructionRule]} extra={!id &&
           <small style={{ color: token.colorTextSecondary }}>
             Инструкция будет применяться к запросу при выборе этого скилла в чате.
           </small>}>

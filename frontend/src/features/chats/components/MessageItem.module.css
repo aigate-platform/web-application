@@ -6,6 +6,16 @@
   margin-bottom: 7px; color: #595169; font-size: 12px;
 }
 .user header { justify-content: flex-end; }
+.assistant header.serviceHeader, .user header.serviceHeader { flex-wrap: nowrap; }
+.serviceHeader strong { min-width: 0; }
+.serviceHeader time { flex-shrink: 0; white-space: nowrap; }
+.serviceModel {
+  min-width: 0;
+  max-width: 36ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .assistant strong, .user strong { font-weight: 600; color: #282231; font-size: 14px; }
 .bubble {
   display: grid; grid-template-columns: minmax(0, 1fr); width: fit-content; max-width: 100%; box-sizing: border-box; gap: 7px; background: #fffdff; border-radius: 14px;

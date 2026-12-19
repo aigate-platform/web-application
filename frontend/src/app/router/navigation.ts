@@ -15,9 +15,9 @@ export const workspace = [
   { path: '/usage', title: 'Расход и лимиты', icon: BarChartOutlined },
 ]
 
-const incidents = {
-  path: '/security/incidents', title: 'Инциденты ИБ', icon: SafetyCertificateOutlined,
-}
+export const incidentsPath = '/security/incidents'
+export const adminChatsPath = '/admin/chats'
+const incidents = { path: incidentsPath, title: 'Инциденты ИБ', icon: SafetyCertificateOutlined }
 
 const managementGroups = [
   { title: 'АДМИНИСТРИРОВАНИЕ', sections: [
@@ -31,7 +31,7 @@ const managementGroups = [
     incidents,
     { path: '/admin/dlp/rules', title: 'Правила DLP', icon: SecurityScanOutlined },
     { path: '/admin/audit', title: 'Журнал аудита', icon: AuditOutlined },
-    { path: '/admin/chats', title: 'Журнал чатов', icon: FileSearchOutlined },
+    { path: adminChatsPath, title: 'Журнал чатов', icon: FileSearchOutlined },
   ] },
 ]
 
@@ -58,6 +58,7 @@ export const cabinets = {
 } satisfies Record<Role, Cabinet[]>
 
 export function profileReturnPath(role: Role, from: unknown) {
+  if (isIncidentPath(from) && activeCabinet(role, from)) return from
   const section = sections.find(item => item.path === from)
   if (section && activeCabinet(role, section.path)) return section.path
   return role === 'administrator' ? management.home : work.home
@@ -68,7 +69,21 @@ export function isChatPath(path: unknown): path is string {
     && !/^\/chats\/(?:\.|%2e){1,2}$/i.test(path)
 }
 
+export function isIncidentPath(path: unknown): path is string {
+  return typeof path === 'string' && /^\/security\/incidents\/[^/?#\\]+(?:\/(?:chat|context|files))?$/.test(path)
+    && !/^\/security\/incidents\/(?:\.|%2e){1,2}(?:\/|$)/i.test(path)
+}
+
+export function isAdminChatPath(path: unknown): path is string {
+  return typeof path === 'string' && /^\/admin\/chats\/[^/?#\\]+(?:\/(?:files|requests\/[^/?#\\]+\/context))?$/.test(path)
+    && !/\/(?:\.|%2e){1,2}(?:\/|$)/i.test(path)
+}
+
+export function sectionPath(path: string) {
+  return isChatPath(path) ? '/chats' : isIncidentPath(path) ? incidentsPath : isAdminChatPath(path) ? adminChatsPath : path
+}
+
 export function activeCabinet(role: Role, pathname: string): Cabinet | undefined {
-  const path = pathname.replace(/\/+$/, '')
-  return cabinets[role].find(cabinet => cabinet.sections.some(section => section.path === (isChatPath(path) ? '/chats' : path)))
+  const path = sectionPath(pathname.replace(/\/+$/, ''))
+  return cabinets[role].find(cabinet => cabinet.sections.some(section => section.path === path))
 }
