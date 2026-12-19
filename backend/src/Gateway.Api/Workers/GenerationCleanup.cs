@@ -27,7 +27,7 @@ internal sealed class GenerationCleanup(IConfiguration configuration, IDbContext
             try
             {
                 await using var db = await factory.CreateDbContextAsync(stoppingToken);
-                await SweepAsync(redis.GetDatabase(0), db, stoppingToken);
+                await SweepAsync(redis.GetDatabase(0), db, stoppingToken, logger);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception ex)
@@ -56,7 +56,8 @@ internal sealed class GenerationCleanup(IConfiguration configuration, IDbContext
         return null;
     }
 
-    internal static async Task SweepAsync(IDatabase redis, GatewayDbContext db, CancellationToken ct)
+    internal static async Task SweepAsync(IDatabase redis, GatewayDbContext db, CancellationToken ct,
+        ILogger<GenerationCleanup>? log = null)
     {
         var entries = await redis.StreamRangeAsync(Stream, count: 100);
         var jobs = entries.Select(entry => (entry.Id, Request: Parse(entry)?.RequestId)).ToArray();
@@ -67,14 +68,25 @@ internal sealed class GenerationCleanup(IConfiguration configuration, IDbContext
         {
             ct.ThrowIfCancellationRequested();
             if (job.Request.HasValue && active.Contains(job.Request.Value)) continue;
-            await AcknowledgeAsync(redis, job.Id);
+            try { await AcknowledgeAsync(redis, job.Id); }
+            catch (Exception ex) when (ex is RedisException or TimeoutException)
+            {
+                log?.LogError("Q1 entry cleanup failed: {Type}", ex.GetType().Name);
+            }
         }
         var pending = await redis.StreamPendingMessagesAsync(Stream, Group, 100, RedisValue.Null);
         foreach (var item in pending)
         {
             ct.ThrowIfCancellationRequested();
-            if ((await redis.StreamRangeAsync(Stream, item.MessageId, item.MessageId, 1)).Length == 0)
-                await redis.StreamAcknowledgeAsync(Stream, Group, item.MessageId);
+            try
+            {
+                if ((await redis.StreamRangeAsync(Stream, item.MessageId, item.MessageId, 1)).Length == 0)
+                    await redis.StreamAcknowledgeAsync(Stream, Group, item.MessageId);
+            }
+            catch (Exception ex) when (ex is RedisException or TimeoutException)
+            {
+                log?.LogError("Q1 pending cleanup failed: {Type}", ex.GetType().Name);
+            }
         }
     }
 }

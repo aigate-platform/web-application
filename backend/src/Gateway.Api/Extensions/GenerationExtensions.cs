@@ -34,6 +34,7 @@ internal static class GenerationExtensions
         services.AddSingleton(provider => provider.GetRequiredService<GenerationKeys>().Fingerprints);
         services.AddSingleton(provider => provider.GetRequiredService<GenerationKeys>().Cipher);
         services.AddScoped<DlpCheckStore>();
+        services.AddScoped<IDlpEventRecorder, DlpEventRecorder>();
         services.AddScoped<InvitationService>();
         services.AddSingleton<IGenerationQueue, GenerationQueue>();
         services.AddHttpClient<IFileBinding, FileBinding>()
