@@ -8,7 +8,9 @@ import { IncidentsPage } from '../../src/features/incidents/components/Incidents
 import type { IncidentDetail } from '../../src/features/incidents/api/incidentsApi'
 
 const { useQuery } = vi.hoisted(() => ({ useQuery: vi.fn() }))
-vi.mock('@tanstack/react-query', () => ({ useQuery }))
+vi.mock('@tanstack/react-query', () => ({
+  useQuery: ({ queryKey }: { queryKey: string[] }) => queryKey[0] === 'incidentFilterOptions' ? {} : useQuery(),
+}))
 
 function renderJournal() {
   return renderToStaticMarkup(<MemoryRouter><IncidentsPage user="demo_mod" /></MemoryRouter>)
@@ -39,8 +41,20 @@ test('keeps filters visible after a successful query with no matching incidents'
   const html = renderJournal()
   expect(html).toContain('Период (UTC)')
   expect(html).toContain('Тип события')
+  for (const label of ['Пользователь', 'Модель', 'Правило DLP']) expect(html).toContain(`aria-label="${label}"`)
+  expect(html).toMatch(/<button[^>]+disabled=""[^>]*><span>Сбросить/)
   expect(html).toContain('Инциденты не найдены')
   expect(html).not.toContain('Повторить')
+})
+
+test('renders names in the journal and falls back to IDs or an em dash', async () => {
+  const data = await listMockIncidents(new URL('https://ui.test/api/v1/security/incidents?limit=4')).json()
+  useQuery.mockReturnValue({ isSuccess: true, data })
+  const html = renderJournal()
+  for (const label of ['Демо-пользователь 1', 'Демо-модель 1', 'demo-user-4', 'demo-model-long-identifier-']) {
+    expect(html).toContain(label)
+  }
+  expect(html).toMatch(/>—<\/td>/)
 })
 
 test('keeps the table in place while the next page is pending without showing an empty result', () => {
@@ -73,6 +87,7 @@ test('renders a direct incident URL inside the journal route with available mate
   expect(html).toContain('<dt>Дата и время (UTC)</dt><dd><time dateTime="2026-12-19T16:21:07.000Z">19.12.2026 16:21:07</time></dd>')
   expect(html).toContain('19.12.2026 16:21:07 UTC</time>')
   expect(html).toContain('<dt>Пользователь</dt><dd>Демо-пользователь 1</dd>')
+  expect(html).toContain('<dt>Модель</dt><dd>Демо-модель 1</dd>')
   expect(html).toContain('<dt>Код ошибки</dt><dd>—</dd>')
   expect(html).toContain('Синтетическое исходное сообщение.')
   expect(html).toContain('href="/security/incidents/demo-incident-1/chat"')
@@ -95,15 +110,9 @@ test('shows unavailable data and does not offer links to unavailable materials',
   expect(html).not.toContain('href="/security/incidents/demo-incident-4/')
 })
 
-test.each(['different user', 'blank name', 'null author'] as const)('uses the incident user ID for %s', async variant => {
+test.each([null, '   '])('uses the incident user ID for a missing summary name (%s)', async name => {
   const detail: IncidentDetail = await getMockIncident('demo-incident-1').json()
-  const message = detail.original_message
-  expect.assert(message?.author)
-  detail.original_message = variant === 'null author'
-    ? { ...message, role: 'assistant', author: null, model_id: 'demo-model-1' }
-    : { ...message, author: variant === 'different user'
-      ? { ...message.author, user_id: 'demo-other-user' }
-      : { ...message.author, display_name: '   ' } }
+  detail.incident.user_display_name = name
   useQuery.mockReturnValue({ data: detail })
   expect(renderDetail('demo-incident-1')).toContain('<dt>Пользователь</dt><dd>demo-user-1</dd>')
 })

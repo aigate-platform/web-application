@@ -1,15 +1,18 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { Button, ConfigProvider, Input, Select, Spin, Table } from 'antd'
-import { useState } from 'react'
+import { Button, ConfigProvider, Select, Spin, Table } from 'antd'
+import { useReducer, useState } from 'react'
 import { Link, Outlet } from 'react-router'
 import workspace from '../../../app/components/WorkspacePage.module.css'
 import { adminChatsPath } from '../../../app/router/navigation'
+import { cursorFilters } from '../../../shared/lib/cursorFilters'
 import { DataState } from '../../../shared/ui/DataState'
+import { SearchableFilter } from '../../../shared/ui/SearchableFilter'
+import { serviceChatProjectName } from '../../chats/lib/serviceChatProject'
 import fileStyles from '../../files/components/Attachments.module.css'
 import { FilePager } from '../../files/components/FilePager'
 import { LibrarySearch } from '../../files/components/LibraryFilters'
 import { denied } from '../../files/model/useFileInfo'
-import { listAdminChats, listChatOwners, type AdminChat, type AdminChatFilters } from '../api/adminChatsApi'
+import { listAdminChatFilterOptions, listAdminChats, listChatOwners, type AdminChat, type AdminChatFilters } from '../api/adminChatsApi'
 import { useAdminChatOwner } from '../model/useAdminChatOwner'
 import styles from './AdminChatJournal.module.css'
 
@@ -55,9 +58,8 @@ const states = [
 ]
 
 export function AdminChatJournal({ user, viewing = false }: { user: string, viewing?: boolean }) {
-  const [filters, setFilters] = useState<AdminChatFilters>({})
+  const [{ filters, cursors }, dispatch] = useReducer(cursorFilters<AdminChatFilters>, { filters: {}, cursors: [] })
   const [owner, setOwner] = useState<OwnerOption>()
-  const [cursors, setCursors] = useState<string[]>([])
   const cursor = cursors.at(-1)
   const query = useQuery({
     queryKey: ['adminChats', user, filters, cursor],
@@ -65,16 +67,19 @@ export function AdminChatJournal({ user, viewing = false }: { user: string, view
     enabled: !viewing,
     gcTime: 0,
   })
+  const projectOptions = useQuery({
+    queryKey: ['adminChatFilterOptions', user],
+    queryFn: ({ signal }) => listAdminChatFilterOptions(signal),
+    enabled: !viewing,
+  })
 
   function applyFilters(change: AdminChatFilters) {
-    setFilters(current => ({ ...current, ...change }))
-    setCursors([])
+    dispatch({ type: 'filter', change })
   }
 
   function resetFilters() {
-    setFilters({})
+    dispatch({ type: 'reset' })
     setOwner(undefined)
-    setCursors([])
   }
 
   if (viewing) return <Outlet />
@@ -102,15 +107,20 @@ export function AdminChatJournal({ user, viewing = false }: { user: string, view
         setOwner(option)
         applyFilters({ user_id: option?.value })
       }} />
-      <div className={styles.filter}>
-        <Input placeholder="ID проекта" aria-label="ID проекта" allowClear
-          value={filters.project_id ?? ''} onChange={event => applyFilters({ project_id: event.target.value })} />
-      </div>
+      <SearchableFilter className={styles.filter} aria-label="Проект" placeholder="Все проекты"
+        value={filters.project_id} disabled={!projectOptions.isSuccess} loading={projectOptions.isFetching}
+        options={projectOptions.data?.projects.map(project => ({
+          value: project.project_id, label: serviceChatProjectName(project) ?? project.project_id,
+        }))}
+        onChange={project_id => applyFilters({ project_id })} />
       <Select className={styles.filter} placeholder="Все состояния" aria-label="Состояние" allowClear options={states}
         value={filters.deleted === undefined ? undefined : filters.deleted ? 'deleted' : 'active'}
         onChange={state => applyFilters({ deleted: state === undefined ? undefined : state === 'deleted' })} />
       <Button className={styles.reset} disabled={!hasFilters} onClick={resetFilters}>Сбросить</Button>
     </div>
+    {projectOptions.isError && <DataState kind={denied(projectOptions.error) ? 'denied' : 'error'}
+      title="Не удалось загрузить список проектов" compact retryDenied busy={projectOptions.isFetching}
+      retry={() => { void projectOptions.refetch() }} />}
     {query.isPending ? loading : <>
       <div className={workspace.table}>
         <ConfigProvider theme={{ components: { Table: { rowHoverBg: '#f2eff4' } } }}>
@@ -122,15 +132,15 @@ export function AdminChatJournal({ user, viewing = false }: { user: string, view
                 title={chat.title} to={adminChatsPath + '/' + encodeURIComponent(chat.chat_id)}>{chat.title}</Link> },
               { title: 'Владелец', width: '26%', render: (_, chat) => <OwnerName user={user} id={chat.owner_id} /> },
               { title: 'Проект', dataIndex: 'project_id', width: '22%', ellipsis: true,
-                render: value => value ?? <span className={styles.muted}>—</span> },
+                render: (_, chat) => serviceChatProjectName(chat) ?? <span className={styles.muted}>—</span> },
               { title: 'Состояние', width: 124, render: (_, chat) => chat.deleted_at === null ? 'Не удалён' :
                 <span className={styles.deleted}>Удалён</span> },
             ]} />
         </ConfigProvider>
       </div>
       <FilePager label="Страницы журнала чатов" index={cursors.length} hasNext={!!nextCursor}
-        busy={query.isFetching} nextLabel="Вперёд" back={() => setCursors(current => current.slice(0, -1))}
-        next={() => { if (nextCursor) setCursors(current => current.includes(nextCursor) ? current : [...current, nextCursor]) }} />
+        busy={query.isFetching} nextLabel="Вперёд" back={() => dispatch({ type: 'back' })}
+        next={() => { if (nextCursor) dispatch({ type: 'next', cursor: nextCursor }) }} />
     </>}
   </section>
 }

@@ -11,7 +11,7 @@ import { authorName } from '../../chats/lib/messageHistory'
 import { denied } from '../../files/model/useFileInfo'
 import { getIncident, type IncidentDetail } from '../api/incidentsApi'
 import { formatIncidentDate } from '../model/incidentDates'
-import { delivery, kinds } from '../model/incidentLabels'
+import { delivery, incidentModelName, incidentUserName, kinds } from '../model/incidentLabels'
 import styles from './IncidentsPage.module.css'
 
 function UtcTime({ timestamp, showZone = false }: { timestamp: string, showZone?: boolean }) {
@@ -19,14 +19,12 @@ function UtcTime({ timestamp, showZone = false }: { timestamp: string, showZone?
   return <time dateTime={timestamp}>{date} {time}{showZone && ' UTC'}</time>
 }
 
-function IncidentInfo({ incident, original_message }: IncidentDetail) {
-  const author = original_message?.author
-  const displayName = author?.user_id === incident.user_id ? author.display_name.trim() : undefined
+function IncidentInfo({ incident }: Pick<IncidentDetail, 'incident'>) {
   const fields: [string, ReactNode][] = [
     ['Тип события', kinds[incident.kind]],
     ['Дата и время (UTC)', <UtcTime timestamp={incident.created_at} />],
-    ['Пользователь', displayName || incident.user_id],
-    ['Модель', incident.model_id ?? '—'],
+    ['Пользователь', incidentUserName(incident)],
+    ['Модель', incidentModelName(incident)],
     ['Количество замен', incident.replacement_count],
     ['Вызов модели', delivery[incident.delivery]],
     ['Правила DLP', incident.rule_ids.length ? incident.rule_ids.join(', ') : '—'],
@@ -90,7 +88,7 @@ export function IncidentDetailPage({ user, id }: { user: string, id: string }) {
       title={unavailable ? undefined : 'Не удалось получить инцидент'}
       busy={query.isFetching} retryDenied retry={() => { void query.refetch() }} /> :
       query.isPending ? <div className={styles.loading}><Spin delay={150} /></div> : <>
-        <IncidentInfo {...query.data} />
+        <IncidentInfo incident={query.data.incident} />
         <section className={styles.detailCard}>
           <h2>Исходное сообщение</h2>
           {query.data.original_message ? <article>

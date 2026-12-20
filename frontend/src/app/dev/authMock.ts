@@ -4,7 +4,7 @@ import { createSkillsMock } from './skillsMock'
 import { createAdminSettingsMock } from './adminSettingsMock'
 import { createDlpRulesMock } from './dlpRulesMock'
 import { createAdminChatJournalMock } from './adminChatJournalMock'
-import { getMockIncident, listMockIncidents, mockIncidentMaterial } from './incidentsMock'
+import { getMockIncident, getMockIncidentFilterOptions, listMockIncidents, mockIncidentMaterial } from './incidentsMock'
 import type { Session } from '../../features/auth/api/authApi'
 
 type Account = Session['account']
@@ -76,6 +76,7 @@ export function createMock() {
       if (!session || Date.parse(session.expires_at) <= Date.now()) return error(401, 'AUTH_REQUIRED')
       if (session.account.must_change_password) return error(403, 'PASSWORD_CHANGE_REQUIRED')
       if (session.account.role === 'user') return error(403, 'FORBIDDEN')
+      if (url.pathname === '/api/v1/security/incidents/filter-options') return getMockIncidentFilterOptions()
       const [, id, operation, file, action] = incidentPath
       if (!id) return listMockIncidents(url)
       return operation ? mockIncidentMaterial(decodeURIComponent(id), operation, url.searchParams, file && decodeURIComponent(file), action)

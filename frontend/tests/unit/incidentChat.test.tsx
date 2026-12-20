@@ -63,6 +63,7 @@ test.each(['demo_admin', 'demo_mod'])('reads a long incident chat and its file t
   expect(html).not.toContain('Связанные файлы')
   expect(html).not.toContain('Обработанный контекст')
   expect(html).toContain(' Только чтение</span>')
+  expect(html).toContain('<dt>Проект</dt><dd>Исследовательский проект</dd>')
   expect(html).toContain('Демо-пользователь 2')
   expect(html).not.toContain('>Демо-пользователь<')
   expect(html).not.toContain('>Вы<')

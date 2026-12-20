@@ -1,15 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
-import { ConfigProvider, DatePicker, Select, Spin, Table, Typography, type TableColumnsType } from 'antd'
-import { useState, type ComponentProps } from 'react'
+import { Button, ConfigProvider, DatePicker, Select, Spin, Table, Typography, type TableColumnsType } from 'antd'
+import ruDatePicker from 'antd/es/date-picker/locale/ru_RU.js'
+import 'dayjs/locale/ru.js'
+import { useId, useReducer, useState, type ComponentProps } from 'react'
 import { Link, Outlet, useNavigate } from 'react-router'
 import workspace from '../../../app/components/WorkspacePage.module.css'
 import { incidentsPath } from '../../../app/router/navigation'
 import { DataState } from '../../../shared/ui/DataState'
+import { SearchableFilter } from '../../../shared/ui/SearchableFilter'
 import { FilePager } from '../../files/components/FilePager'
 import { denied } from '../../files/model/useFileInfo'
-import { listIncidents, type Incident, type IncidentFilters } from '../api/incidentsApi'
+import { getIncidentFilterOptions, listIncidents, type Incident, type IncidentFilters } from '../api/incidentsApi'
 import { formatIncidentDate, incidentPeriod } from '../model/incidentDates'
-import { delivery, kinds } from '../model/incidentLabels'
+import { incidentJournal, initialIncidentJournal } from '../model/incidentJournal'
+import { delivery, incidentModelName, incidentUserName, kinds } from '../model/incidentLabels'
 import styles from './IncidentsPage.module.css'
 
 function incidentUrl(id: string) {
@@ -27,8 +31,9 @@ const columns: TableColumnsType<Incident> = [
       </time>
     </Link>
   } },
-  { title: 'Пользователь', dataIndex: 'user_id', width: 'max(180px, calc(30.5cqw - 76px))', ellipsis: true },
-  { title: 'Модель', dataIndex: 'model_id', ellipsis: true, render: value => value ?? '—' },
+  { title: 'Пользователь', dataIndex: 'user_id', width: 'max(180px, calc(30.5cqw - 76px))', ellipsis: true,
+    render: (_, item) => incidentUserName(item) },
+  { title: 'Модель', dataIndex: 'model_id', ellipsis: true, render: (_, item) => incidentModelName(item) },
   { title: 'Тип события', width: 152, className: styles.eventType, render: (_, item) =>
     <Typography.Text type={item.kind === 'technical_error' ? 'danger' : undefined}>
       {kinds[item.kind]}
@@ -39,20 +44,30 @@ const columns: TableColumnsType<Incident> = [
 
 export function IncidentsPage({ user, viewing = false }: { user: string, viewing?: boolean }) {
   const navigate = useNavigate()
+  const periodId = useId()
   const [period, setPeriod] = useState<ComponentProps<typeof DatePicker.RangePicker>['value']>(null)
   const [periodOpen, setPeriodOpen] = useState(false)
-  const [filters, setFilters] = useState<IncidentFilters>({})
-  const [cursors, setCursors] = useState<string[]>([])
+  const [{ filters, cursors }, dispatch] = useReducer(incidentJournal, initialIncidentJournal)
   const query = useQuery({
     queryKey: ['incidents', user, filters, cursors.at(-1)],
     queryFn: ({ signal }) => listIncidents(filters, cursors.at(-1), signal),
     enabled: !viewing,
     gcTime: 0,
   })
+  const filterOptions = useQuery({
+    queryKey: ['incidentFilterOptions', user],
+    queryFn: ({ signal }) => getIncidentFilterOptions(signal),
+    enabled: !viewing,
+  })
 
   function applyFilters(change: IncidentFilters) {
-    setFilters(current => ({ ...current, ...change }))
-    setCursors([])
+    dispatch({ type: 'filter', change })
+  }
+
+  function resetFilters() {
+    setPeriod(null)
+    setPeriodOpen(false)
+    dispatch({ type: 'reset' })
   }
 
   if (viewing) return <Outlet />
@@ -73,11 +88,20 @@ export function IncidentsPage({ user, viewing = false }: { user: string, viewing
 
   const next = query.data?.next_cursor
   const nextCursor = query.isSuccess && next && !cursors.includes(next) ? next : undefined
-  const compactPeriod = !periodOpen && !period?.some(Boolean)
+  const options = filterOptions.data
+  const dictionaryFilters = [
+    { key: 'user_id', label: 'Пользователь', options: options?.users.map(item => ({ value: item.user_id, label: item.display_name?.trim() || item.user_id })) },
+    { key: 'model_id', label: 'Модель', options: options?.models.map(item => ({ value: item.model_id, label: item.display_name?.trim() || item.model_id })) },
+    { key: 'rule_id', label: 'Правило DLP', options: options?.rules.map(item => ({ value: item.rule_id, label: item.rule_id })) },
+  ] as const
   return <section className={workspace.page} aria-label="Инциденты ИБ">
     <div className={workspace.controls}>
-      <DatePicker.RangePicker className={compactPeriod ? `${styles.period} ${styles.periodCompact}` : styles.period}
-        format="DD.MM.YYYY" placeholder={[compactPeriod ? 'Период (UTC)' : 'Дата начала', 'Дата окончания']}
+      <label className={styles.periodLabel} htmlFor={periodId + '-start'}>Начало периода (UTC)</label>
+      <label className={styles.periodLabel} htmlFor={periodId + '-end'}>Конец периода (UTC)</label>
+      <DatePicker.RangePicker className={styles.period} locale={ruDatePicker}
+        id={{ start: periodId + '-start', end: periodId + '-end' }}
+        format="DD.MM.YYYY" placeholder={['Период (UTC)', ' ']} separator={<span aria-hidden="true">–</span>}
+        allowClear={{ label: 'Очистить период', tabIndex: 0 }}
         open={periodOpen} onOpenChange={setPeriodOpen}
         allowEmpty={[true, true]} value={period} onChange={dates => {
           setPeriod(dates)
@@ -89,7 +113,15 @@ export function IncidentsPage({ user, viewing = false }: { user: string, viewing
           { value: 'masking', label: kinds.masking },
           { value: 'technical_error', label: kinds.technical_error },
         ]} onChange={kind => applyFilters({ kind })} />
+      {dictionaryFilters.map(({ key, label, options }) => <SearchableFilter key={key} className={styles.kindFilter}
+        aria-label={label} placeholder={label}
+        value={filters[key]} options={options} disabled={!filterOptions.isSuccess} loading={filterOptions.isFetching}
+        onChange={value => applyFilters({ [key]: value })} />)}
+      <Button disabled={!Object.values(filters).some(Boolean)} onClick={resetFilters}>Сбросить</Button>
     </div>
+    {filterOptions.isError && <DataState kind={denied(filterOptions.error) ? 'denied' : 'error'}
+      title="Не удалось загрузить варианты фильтров" compact retryDenied
+      retry={() => { void filterOptions.refetch() }} busy={filterOptions.isFetching} />}
     <div className={`${workspace.table} ${styles.table}`} hidden={query.isPending}>
       <ConfigProvider theme={{ components: { Table: { rowHoverBg: '#f2eff4' } } }}>
         <Table<Incident> size="small" rowKey="incident_id" columns={columns} dataSource={query.data?.items}
@@ -100,7 +132,7 @@ export function IncidentsPage({ user, viewing = false }: { user: string, viewing
     </div>
     {query.isPending && <div className={styles.loading}><Spin delay={150} /></div>}
     <FilePager label="Страницы журнала инцидентов" index={cursors.length} hasNext={!!nextCursor}
-      busy={query.isFetching} nextLabel="Вперёд" back={() => setCursors(current => current.slice(0, -1))}
-      next={() => { if (nextCursor) setCursors(current => current.includes(nextCursor) ? current : [...current, nextCursor]) }} />
+      busy={query.isFetching} nextLabel="Вперёд" back={() => dispatch({ type: 'back' })}
+      next={() => { if (nextCursor) dispatch({ type: 'next', cursor: nextCursor }) }} />
   </section>
 }
