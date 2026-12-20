@@ -1,0 +1,180 @@
+{
+  "note": "Синтетические JSON Schema кейсы. validate_dto.py проверяет схемы; безопасная проекция проверяется реализацией Backend.",
+  "cases": [
+    {
+      "id": "error-safe",
+      "schema": "Error",
+      "body": {
+        "code": "CHAT_BUSY",
+        "message": "Запрос уже выполняется",
+        "trace_id": "trace-test"
+      },
+      "public_valid": true,
+      "internal_valid": true
+    },
+    {
+      "id": "error-empty",
+      "schema": "Error",
+      "body": {
+        "code": "CHAT_BUSY",
+        "message": "",
+        "trace_id": "trace-test"
+      },
+      "public_valid": false,
+      "internal_valid": false
+    },
+    {
+      "id": "error-internal-details",
+      "schema": "Error",
+      "body": {
+        "code": "CHAT_BUSY",
+        "message": "Запрос уже выполняется",
+        "trace_id": "trace-test",
+        "details": {
+          "reason": "busy"
+        }
+      },
+      "public_valid": false,
+      "internal_valid": true
+    },
+    {
+      "id": "file-processing-no-stage",
+      "schema": "FileInfo",
+      "body": {
+        "file_id": "file-test",
+        "filename": "test.txt",
+        "size_bytes": 12,
+        "media_type": "text/plain",
+        "scope": {
+          "kind": "personal",
+          "chat_id": "chat-test"
+        },
+        "text_status": "processing",
+        "index_status": "not_started"
+      },
+      "public_valid": false,
+      "internal_valid": false
+    },
+    {
+      "id": "file-processing-ocr",
+      "schema": "FileInfo",
+      "body": {
+        "file_id": "file-test",
+        "filename": "test.txt",
+        "size_bytes": 12,
+        "media_type": "text/plain",
+        "scope": {
+          "kind": "personal",
+          "chat_id": "chat-test"
+        },
+        "text_status": "processing",
+        "index_status": "not_started",
+        "text_stage": "ocr"
+      },
+      "public_valid": true,
+      "internal_valid": true
+    },
+    {
+      "id": "file-processing-extract",
+      "schema": "FileInfo",
+      "body": {
+        "file_id": "file-test",
+        "filename": "test.txt",
+        "size_bytes": 12,
+        "media_type": "text/plain",
+        "scope": {
+          "kind": "personal",
+          "chat_id": "chat-test"
+        },
+        "text_status": "processing",
+        "index_status": "not_started",
+        "text_stage": "extracting"
+      },
+      "public_valid": true,
+      "internal_valid": true
+    },
+    {
+      "id": "file-ready-stage",
+      "schema": "FileInfo",
+      "body": {
+        "file_id": "file-test",
+        "filename": "test.txt",
+        "size_bytes": 12,
+        "media_type": "text/plain",
+        "scope": {
+          "kind": "personal",
+          "chat_id": "chat-test"
+        },
+        "text_status": "ready",
+        "index_status": "not_started",
+        "text_stage": "ocr"
+      },
+      "public_valid": false,
+      "internal_valid": false
+    },
+    {
+      "id": "file-ready",
+      "schema": "FileInfo",
+      "body": {
+        "file_id": "file-test",
+        "filename": "test.txt",
+        "size_bytes": 12,
+        "media_type": "text/plain",
+        "scope": {
+          "kind": "personal",
+          "chat_id": "chat-test"
+        },
+        "text_status": "ready",
+        "index_status": "not_started"
+      },
+      "public_valid": true,
+      "internal_valid": true
+    },
+    {
+      "id": "file-failed-public-message",
+      "schema": "FileInfo",
+      "body": {
+        "file_id": "file-test",
+        "filename": "test.txt",
+        "size_bytes": 12,
+        "media_type": "text/plain",
+        "scope": {
+          "kind": "personal",
+          "chat_id": "chat-test"
+        },
+        "text_status": "failed",
+        "index_status": "not_started",
+        "error_code": "OCR_FAILED",
+        "error_message": "Не удалось распознать файл"
+      },
+      "public_valid": true,
+      "internal_valid": false
+    },
+    {
+      "id": "source-ref",
+      "schema": "SourceRef",
+      "body": {
+        "kind": "file",
+        "source_id": "file-test",
+        "version": "v1",
+        "chat_id": "chat-test",
+        "project_id": "project-test",
+        "locator": {
+          "page": 1
+        }
+      },
+      "public_valid": true,
+      "internal_valid": true
+    },
+    {
+      "id": "source-no-version",
+      "schema": "SourceRef",
+      "body": {
+        "kind": "file",
+        "source_id": "file-test"
+      },
+      "public_valid": false,
+      "internal_valid": false
+    }
+  ]
+}

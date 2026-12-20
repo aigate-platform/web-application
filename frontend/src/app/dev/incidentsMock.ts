@@ -1,4 +1,4 @@
-import type { Incident, IncidentDetail, ServiceChat } from '../../features/incidents/api/incidentsApi'
+import type { Incident, IncidentDetail, IncidentFilterOptions, ServiceChat } from '../../features/incidents/api/incidentsApi'
 import type { Message } from '../../features/chats/api/chatsApi'
 import { incidentAttachmentId, serviceChatFiles } from './serviceChatFiles.fixtures'
 import { serviceContextRecords } from './serviceContext.fixtures'
@@ -12,13 +12,20 @@ function mockAuthor(userId: string): NonNullable<Message['author']> {
 const incidents = Array.from({ length: 46 }, (_, index): Incident => {
   const number = index + 1
   const technicalError = index % 5 === 3
+  const userId = `demo-user-${index % 9 + 1}`
+  const modelNumber = index % 3 + 1
+  const modelId = technicalError && index % 2 === 1 ? null :
+    index === 1 ? `demo-model-${'long-identifier-'.repeat(6)}v2` :
+      index === 40 ? 'demo-model-disabled' : `demo-model-${modelNumber}`
   return {
     incident_id: `demo-incident-${number}`,
     request_id: `demo-request-${number}`,
     chat_id: `demo-chat-${number}`,
-    user_id: `demo-user-${index % 9 + 1}`,
-    model_id: technicalError && index % 2 === 1 ? null :
-      index === 1 ? `demo-model-${'long-identifier-'.repeat(6)}v2` : `demo-model-${index % 3 + 1}`,
+    user_id: userId,
+    user_display_name: userId === 'demo-user-4' ? null : mockAuthor(userId).display_name,
+    model_id: modelId,
+    model_display_name: modelId === 'demo-model-disabled' ? 'Архивная модель (отключена)' :
+      modelId && index !== 1 ? `Демо-модель ${modelNumber}` : null,
     created_at: new Date(Date.UTC(2026, 11, 19, 16 - 4 * index, 21, 7)).toISOString(),
     kind: technicalError ? 'technical_error' : 'masking',
     replacement_count: technicalError ? 0 : index % 6 + 1,
@@ -30,6 +37,23 @@ const incidents = Array.from({ length: 46 }, (_, index): Incident => {
   }
 })
 
+export function getMockIncidentFilterOptions() {
+  const users = new Map<string, string | null>()
+  const models = new Map<string, string | null>()
+  const rules = new Set<string>()
+  for (const item of incidents) {
+    users.set(item.user_id, item.user_display_name)
+    if (item.model_id) models.set(item.model_id, item.model_display_name)
+    item.rule_ids.forEach(id => rules.add(id))
+  }
+  const options: IncidentFilterOptions = {
+    users: Array.from(users, ([user_id, display_name]) => ({ user_id, display_name })),
+    models: Array.from(models, ([model_id, display_name]) => ({ model_id, display_name })),
+    rules: Array.from(rules, rule_id => ({ rule_id })),
+  }
+  return Response.json(options, { headers: noStore })
+}
+
 export function listMockIncidents({ searchParams: params }: URL) {
   const cursor = params.get('cursor')
   const limit = Number(params.get('limit') ?? 20)
@@ -38,9 +62,14 @@ export function listMockIncidents({ searchParams: params }: URL) {
   const start = from === null ? -Infinity : Date.parse(from)
   const end = to === null ? Infinity : Date.parse(to)
   const kind = params.get('kind')
+  const userId = params.get('user_id')
+  const modelId = params.get('model_id')
+  const ruleId = params.get('rule_id')
   const rows = incidents.filter(item => {
     const timestamp = Date.parse(item.created_at)
-    return timestamp >= start && timestamp <= end && (kind === null || item.kind === kind)
+    return timestamp >= start && timestamp <= end && (kind === null || item.kind === kind) &&
+      (userId === null || item.user_id === userId) && (modelId === null || item.model_id === modelId) &&
+      (ruleId === null || item.rule_ids.includes(ruleId))
   })
   const index = cursor === null ? -1 : rows.findIndex(item => cursor === item.incident_id)
   if (Number.isNaN(start) || Number.isNaN(end) || start > end ||
@@ -89,10 +118,16 @@ export function getMockIncident(id: string) {
   return detail ? Response.json(detail, { headers: noStore }) : mockError(404, 'NOT_FOUND')
 }
 
+function mockIncidentProject(id: string) {
+  return id === 'demo-incident-2'
+    ? { project_id: 'demo-project-1', project_name: 'Исследовательский проект' }
+    : { project_id: null, project_name: null }
+}
+
 function mockFiles(detail: IncidentDetail) {
   const { incident } = detail
   if (incident.incident_id === 'demo-incident-3') return []
-  return serviceChatFiles(incident.chat_id, null, incidentAttachmentId(incident.chat_id))
+  return serviceChatFiles(incident.chat_id, mockIncidentProject(incident.incident_id).project_id, incidentAttachmentId(incident.chat_id))
 }
 
 function mockMessages(detail: IncidentDetail): Message[] {
@@ -140,7 +175,7 @@ export function mockIncidentMaterial(id: string, operation: string, params: URLS
   if (operation === 'chat') {
     const deleted = id === 'demo-incident-2'
     const chat: ServiceChat = {
-      chat_id: incident.chat_id, title: 'Демонстрационная служебная переписка', project_id: null,
+      chat_id: incident.chat_id, title: 'Демонстрационная служебная переписка', ...mockIncidentProject(id),
       owner_id: incident.user_id, deleted_at: deleted ? '2026-12-19T17:00:00Z' : null,
       deleted_by: deleted ? incident.user_id : null, purge_after: deleted ? '2027-01-18T17:00:00Z' : null,
     }

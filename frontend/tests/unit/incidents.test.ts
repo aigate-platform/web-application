@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { createMock } from '../../src/app/dev/authMock'
 import { activeCabinet, incidentsPath, isIncidentPath, sectionPath } from '../../src/app/router/navigation'
-import { getIncident, listIncidents } from '../../src/features/incidents/api/incidentsApi'
+import { getIncident, getIncidentFilterOptions, listIncidents } from '../../src/features/incidents/api/incidentsApi'
 import { formatIncidentDate, incidentPeriod } from '../../src/features/incidents/model/incidentDates'
+import { incidentJournal, initialIncidentJournal } from '../../src/features/incidents/model/incidentJournal'
 
 const origin = 'https://ui.test'
 let transport: ReturnType<typeof createMock>
@@ -80,12 +81,55 @@ test('sends UTC and incident kind filters before applying the server cursor', as
 })
 
 test('requires a valid session and denies the journal to an ordinary user', async () => {
+  await expect(getIncidentFilterOptions()).rejects.toMatchObject({ status: 401 })
   await expect(listIncidents({})).rejects.toMatchObject({ status: 401 })
   await expect(getIncident('demo-incident-1')).rejects.toMatchObject({ status: 401 })
   await login('demo_user')
+  await expect(getIncidentFilterOptions()).rejects.toMatchObject({ status: 403 })
   await expect(listIncidents({})).rejects.toMatchObject({ status: 403 })
   await expect(getIncident('demo-incident-1')).rejects.toMatchObject({ status: 403 })
   expect(activeCabinet('user', incidentsPath)).toBeUndefined()
+})
+
+test.each(['demo_admin', 'demo_mod'])('offers distinct options across all pages and combines filters for %s', async account => {
+  await login(account)
+  const first = await listIncidents({})
+  const options = await getIncidentFilterOptions()
+  expect(options.users).toContainEqual({ user_id: 'demo-user-1', display_name: 'Демо-пользователь 1' })
+  expect(new Set(options.users.map(item => item.user_id)).size).toBe(options.users.length)
+  expect(new Set(options.models.map(item => item.model_id)).size).toBe(options.models.length)
+  expect(new Set(options.rules.map(item => item.rule_id)).size).toBe(options.rules.length)
+  expect(options.models).toContainEqual({ model_id: 'demo-model-disabled', display_name: 'Архивная модель (отключена)' })
+  expect(first.items.some(item => item.model_id === 'demo-model-disabled')).toBe(false)
+  const filters = {
+    ...incidentPeriod('2026-12-01', '2026-12-19'), kind: 'masking' as const,
+    user_id: 'demo-user-5', model_id: 'demo-model-disabled', rule_id: 'demo-dlp-rule',
+  }
+  expect((await listIncidents(filters)).items.map(item => item.incident_id)).toEqual(['demo-incident-41'])
+  for (const change of [
+    { user_id: 'demo-user-1' }, { model_id: 'demo-model-1' }, { rule_id: 'missing' },
+    { kind: 'technical_error' }, incidentPeriod('2026-12-19', '2026-12-19'),
+  ] as const) {
+    expect((await listIncidents({ ...filters, ...change })).items).toEqual([])
+  }
+})
+
+test('resets the cursor on filter changes and clears all filters on reset', () => {
+  const filters = {
+    ...incidentPeriod('2026-12-01', '2026-12-19'), kind: 'masking' as const,
+    user_id: 'owner', model_id: 'model', rule_id: 'rule',
+  }
+  const page = incidentJournal({ filters, cursors: [] }, { type: 'next', cursor: 'next' })
+  expect(page.cursors).toEqual(['next'])
+  expect(incidentJournal(page, { type: 'filter', change: { model_id: undefined } }))
+    .toEqual({ filters: { ...filters, model_id: undefined }, cursors: [] })
+  expect(incidentJournal(page, { type: 'reset' })).toEqual({ filters: {}, cursors: [] })
+  expect(initialIncidentJournal).toEqual({ filters: {}, cursors: [] })
+})
+
+test('rejects a response without the agreed option arrays', async () => {
+  vi.stubGlobal('fetch', async () => Response.json({ users: [], models: [] }))
+  await expect(getIncidentFilterOptions()).rejects.toMatchObject({ kind: 'invalid-response' })
 })
 
 test('returns unavailable material as flags and rejects a missing incident', async () => {

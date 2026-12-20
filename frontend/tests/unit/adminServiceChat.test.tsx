@@ -79,7 +79,7 @@ test('shows metadata, UTC deletion details and read-only history without an inci
   expect(html.match(/>Обработанный контекст<\/a>/g)).toHaveLength(10)
   expect(html).toContain(' Только чтение</span>')
   expect(html).toContain('<dt>Владелец</dt><dd>Ирина Волкова</dd>')
-  expect(html).toContain('<dt>Проект</dt><dd>demo-project-1</dd>')
+  expect(html).toContain('<dt>Проект</dt><dd>Исследовательский проект</dd>')
   expect(html).toContain('<dt>Состояние</dt><dd>Удалён</dd>')
   expect(html).toContain('19.12.2026 15:00:00 UTC')
   expect(html).toContain('18.01.2027 15:00:00 UTC')
@@ -100,6 +100,14 @@ test('uses the owner ID and dash for a personal chat without a directory name or
   expect(html).toContain('<dt>Проект</dt><dd>—</dd>')
   expect(html).toContain('В чате нет сообщений')
   expect(html).not.toContain('Чат удалён')
+})
+
+test('shows the project ID when the service chat has no project name', async () => {
+  await login('demo_admin')
+  const chat = await getAdminChat('demo-admin-chat-2')
+  useQuery.mockReturnValueOnce({ isSuccess: true, data: chat }).mockReturnValueOnce({ isError: true })
+  useInfiniteQuery.mockReturnValue({ data: { pages: [{ items: [] }] } })
+  expect(renderChat(chat.chat_id)).toContain('<dt>Проект</dt><dd>demo-project-2</dd>')
 })
 
 test.each([403, 404, 410])('hides previously loaded messages on HTTP %s', async status => {

@@ -1,0 +1,159 @@
+{
+  "note": "Все три профиля используют один OpenAI Chat Completions-compatible API. Синтетические адреса и ключи только для mock; example_only policy содержит оба внешних API root и local. Артефакты токенизаторов и хеши необходимо предоставить отдельно; пустая эксплуатационная policy запрещает вызовы.",
+  "model_create": [
+    {
+      "provider": "Example A",
+      "deployment_type": "external",
+      "provider_model_id": "example-chat",
+      "display_name": "Example Chat",
+      "base_url": "https://api.example.test/v1",
+      "enabled": true,
+      "context_window": 8192,
+      "max_input_tokens": 4096,
+      "max_output_tokens": 512,
+      "tokenizer_profile": "test-tokenizer",
+      "generation_parameters": {
+        "output_limit_field": "max_tokens",
+        "temperature": 0.2
+      },
+      "api_key": "synthetic-not-a-real-key",
+      "price_rub_per_token": 0.0001
+    },
+    {
+      "provider": "Example B",
+      "deployment_type": "external",
+      "provider_model_id": "other-chat",
+      "display_name": "Example Chat",
+      "base_url": "https://second.example.test/api",
+      "enabled": true,
+      "context_window": 8192,
+      "max_input_tokens": 4096,
+      "max_output_tokens": 512,
+      "tokenizer_profile": "test-tokenizer",
+      "generation_parameters": {
+        "output_limit_field": "max_completion_tokens"
+      },
+      "api_key": "synthetic-key-b",
+      "price_rub_per_token": 0.0001
+    },
+    {
+      "provider": "Local llama.cpp",
+      "deployment_type": "local",
+      "provider_model_id": "Qwen3.5-2B",
+      "display_name": "Example Chat",
+      "base_url": "https://llama.internal:8080/v1",
+      "enabled": true,
+      "context_window": 8192,
+      "max_input_tokens": 4096,
+      "max_output_tokens": 512,
+      "tokenizer_profile": "qwen35-local",
+      "generation_parameters": {
+        "output_limit_field": "max_tokens",
+        "temperature": 0.2
+      },
+      "price_rub_per_token": 0
+    }
+  ],
+  "requests": [
+    {
+      "url": "https://api.example.test/v1/chat/completions",
+      "body": {
+        "model": "example-chat",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Пример <EMAIL_1>"
+          }
+        ],
+        "stream": false,
+        "max_tokens": 512,
+        "temperature": 0.2
+      }
+    },
+    {
+      "url": "https://second.example.test/api/chat/completions",
+      "body": {
+        "model": "other-chat",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Пример <EMAIL_1>"
+          }
+        ],
+        "stream": false,
+        "max_completion_tokens": 512
+      }
+    },
+    {
+      "url": "https://llama.internal:8080/v1/chat/completions",
+      "body": {
+        "model": "Qwen3.5-2B",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Пример <EMAIL_1>"
+          }
+        ],
+        "stream": false,
+        "max_tokens": 512,
+        "temperature": 0.2
+      }
+    }
+  ],
+  "responses": [
+    {
+      "choices": [
+        {
+          "message": {
+            "role": "assistant",
+            "content": "Ответ <EMAIL_1>"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 23,
+        "completion_tokens": 8
+      }
+    },
+    {
+      "choices": [
+        {
+          "message": {
+            "role": "assistant",
+            "content": "Ответ"
+          },
+          "finish_reason": "length"
+        }
+      ]
+    },
+    {
+      "choices": [
+        {
+          "message": {
+            "role": "assistant",
+            "content": "Ответ <EMAIL_1>"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 8
+      }
+    }
+  ],
+  "negative_cases": [
+    "external_without_key",
+    "base_url_change_without_new_key",
+    "unapproved_origin",
+    "dns_rebinding",
+    "redirect",
+    "unknown_tokenizer_profile",
+    "unsupported_parameter",
+    "unexpected_tool_calls",
+    "malformed_choices",
+    "timeout_no_retry",
+    "stale_availability_observation"
+  ]
+}

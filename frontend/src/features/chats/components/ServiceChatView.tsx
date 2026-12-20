@@ -9,6 +9,7 @@ import detail from '../../../app/components/WorkspaceDetail.module.css'
 import { formatUtcDateTime } from '../../../shared/lib/formatUtcDateTime'
 import { DataState } from '../../../shared/ui/DataState'
 import { serviceAccessLost } from '../lib/messageHistory'
+import { serviceChatProjectName } from '../lib/serviceChatProject'
 import { ServiceConversation } from './ServiceConversation'
 import styles from './ServiceChatView.module.css'
 
@@ -44,10 +45,8 @@ export function ServiceChatView({ chat, ownerName, administrative, related, back
           <dl className={styles.fields}>
             <div><dt>Владелец</dt><dd>{ownerName || author?.display_name || chat.owner_id}</dd></div>
             <div><dt>ID чата</dt><dd>{chat.chat_id}</dd></div>
-            {administrative && <>
-              <div><dt>Проект</dt><dd>{chat.project_id ?? '—'}</dd></div>
-              <div><dt>Состояние</dt><dd>{chat.deleted_at === null ? 'Не удалён' : 'Удалён'}</dd></div>
-            </>}
+            <div><dt>Проект</dt><dd>{serviceChatProjectName(chat) ?? '—'}</dd></div>
+            {administrative && <div><dt>Состояние</dt><dd>{chat.deleted_at === null ? 'Не удалён' : 'Удалён'}</dd></div>}
           </dl>
           {related && <div className={styles.related}>{related}</div>}
           {chat.deleted_at && <section className={styles.deleted}>

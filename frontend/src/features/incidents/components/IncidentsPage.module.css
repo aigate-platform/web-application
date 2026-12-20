@@ -3,21 +3,33 @@
 }
 
 .period {
-  width: 256px;
+  flex: 0 0 256px;
   max-width: 100%;
+}
+
+.periodLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.period:global(.ant-picker.ant-picker-outlined) {
+  box-shadow: none;
+}
+
+.period :global(.ant-picker-active-bar) {
+  display: none;
 }
 
 .period :global(.ant-picker-range-separator) {
   padding-inline: 4px;
 }
 
-.periodCompact {
-  width: 152px;
-}
-
-.periodCompact :global(.ant-picker-range-separator),
-.periodCompact :global(.ant-picker-range-separator + .ant-picker-input) {
-  display: none;
+.period:not(:has(input:not(:placeholder-shown))) :global(.ant-picker-range-separator) {
+  visibility: hidden;
 }
 
 .table :global(.ant-table-row) {

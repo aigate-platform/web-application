@@ -31,11 +31,15 @@ export function createAdminChatJournalMock(accounts: () => Account[]) {
   const owners = ['demo_user', 'demo_mod', former.user_id, 'demo_unknown']
   const chats = Array.from({ length: 26 }, (_, index): AdminChat => {
     const deleted = index % 4 === 2
+    // These projects are outside the administrator's personal project directory.
+    const project_id = index === 25 ? 'demo-project-archived' :
+      index % 3 === 0 ? null : `demo-project-${index % 2 + 1}`
     return {
       chat_id: `demo-admin-chat-${index + 1}`,
       title: `Демонстрационная переписка ${index + 1}`,
       owner_id: owners[index % owners.length] ?? 'demo_user',
-      project_id: index % 3 === 0 ? null : `demo-project-${index % 2 + 1}`,
+      project_id,
+      project_name: project_id === 'demo-project-1' ? 'Исследовательский проект' : null,
       deleted_at: deleted ? '2026-12-19T15:00:00Z' : null,
       deleted_by: deleted ? 'demo_admin' : null,
       purge_after: deleted ? '2027-01-18T15:00:00Z' : null,
@@ -44,10 +48,20 @@ export function createAdminChatJournalMock(accounts: () => Account[]) {
   const filesByChat = new Map(chats.map(chat => [chat.chat_id, chat.chat_id === 'demo-admin-chat-26' ? [] :
     serviceChatFiles(chat.chat_id, chat.project_id, 'demo-admin-file-' + chat.chat_id)]))
   const filesById = new Map([...filesByChat.values()].flat().map(file => [file.info.file_id, file]))
+  const projects = new Map<string, string | null>()
+  for (const chat of chats) {
+    if (chat.project_id) projects.set(chat.project_id, chat.project_name)
+  }
 
   return (url: URL) => {
     const query = url.searchParams
     const search = query.get('q')?.toLocaleLowerCase('ru') ?? ''
+    if (url.pathname === '/api/v1/admin/chats/filter-options') {
+      const options: components['schemas']['AdminChatFilterOptions'] = {
+        projects: Array.from(projects, ([project_id, project_name]) => ({ project_id, project_name })),
+      }
+      return Response.json(options, { headers: noStore })
+    }
     if (url.pathname === '/api/v1/admin/chats') {
       const owner = query.get('user_id')
       const project = query.get('project_id')

@@ -1,0 +1,72 @@
+{
+  "api_format": "openai_chat_completions_compatible",
+  "external_api_roots": [],
+  "local_api_root": null,
+  "tokenizer_profiles": {},
+  "comment": "Без заполнения разрешений и локальных профилей LLM недоступны. Пример ниже синтетический, не включать в production policy.",
+  "example_only": {
+    "external_api_roots": [
+      {
+        "base_url": "https://api.example.test/v1",
+        "probe_path": "/v1/models",
+        "probe_kind": "model_catalog",
+        "allowed_model_profiles": [
+          {
+            "provider_model_id": "example-chat",
+            "tokenizer_profile": "test-tokenizer",
+            "output_limit_field": "max_tokens",
+            "optional_parameters": [
+              "temperature",
+              "top_p"
+            ]
+          }
+        ]
+      },
+      {
+        "base_url": "https://second.example.test/api",
+        "probe_path": "/api/models",
+        "probe_kind": "model_catalog",
+        "allowed_model_profiles": [
+          {
+            "provider_model_id": "other-chat",
+            "tokenizer_profile": "test-tokenizer",
+            "output_limit_field": "max_completion_tokens",
+            "optional_parameters": []
+          }
+        ]
+      }
+    ],
+    "local_api_root": {
+      "base_url": "https://llama.internal:8080/v1",
+      "probe_path": "/health",
+      "probe_kind": "local_health",
+      "allowed_model_profiles": [
+        {
+          "provider_model_id": "Qwen3.5-2B",
+          "tokenizer_profile": "qwen35-local",
+          "output_limit_field": "max_tokens",
+          "optional_parameters": [
+            "temperature",
+            "top_p"
+          ]
+        }
+      ]
+    },
+    "tokenizer_profiles": {
+      "test-tokenizer": {
+        "artifact_path": "/opt/tokenizers/test-tokenizer",
+        "artifact_sha256": null,
+        "chat_template_path": "/opt/tokenizers/test-tokenizer/chat_template.jinja",
+        "chat_template_sha256": null,
+        "overhead_tokens": null
+      },
+      "qwen35-local": {
+        "artifact_path": "/opt/tokenizers/qwen35-local",
+        "artifact_sha256": null,
+        "chat_template_path": "/opt/tokenizers/qwen35-local/chat_template.jinja",
+        "chat_template_sha256": null,
+        "overhead_tokens": null
+      }
+    }
+  }
+}

@@ -4,11 +4,18 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ApiError } from '../../src/api/errors'
 import { createMock } from '../../src/app/dev/authMock'
 import { activeCabinet } from '../../src/app/router/navigation'
-import { getChatOwner, listAdminChats, listChatOwners } from '../../src/features/adminChats/api/adminChatsApi'
+import { getChatOwner, listAdminChatFilterOptions, listAdminChats, listChatOwners, type AdminChatFilters } from '../../src/features/adminChats/api/adminChatsApi'
 import { AdminChatJournal } from '../../src/features/adminChats/components/AdminChatJournal'
+import { cursorFilters } from '../../src/shared/lib/cursorFilters'
 
-const { useQuery, useInfiniteQuery } = vi.hoisted(() => ({ useQuery: vi.fn(), useInfiniteQuery: vi.fn() }))
-vi.mock('@tanstack/react-query', () => ({ useQuery, useInfiniteQuery }))
+const { useQuery, projectQuery, useInfiniteQuery } = vi.hoisted(() => ({
+  useQuery: vi.fn(), projectQuery: vi.fn(), useInfiniteQuery: vi.fn(),
+}))
+vi.mock('@tanstack/react-query', () => ({
+  useQuery: (options: { queryKey: string[] }) => options.queryKey[0] === 'adminChatFilterOptions'
+    ? projectQuery(options) : useQuery(options),
+  useInfiniteQuery,
+}))
 
 const origin = 'https://ui.test'
 let transport: ReturnType<typeof createMock>
@@ -18,6 +25,7 @@ beforeEach(() => {
   vi.stubGlobal('location', { origin })
   vi.stubGlobal('fetch', transport)
   useQuery.mockReset()
+  projectQuery.mockReset().mockReturnValue({})
   useInfiniteQuery.mockReturnValue({})
 })
 afterEach(() => vi.unstubAllGlobals())
@@ -57,9 +65,38 @@ test('resolves known owners including deleted accounts through the administrativ
   expect(items.map(account => account.user_id)).toEqual(['demo_former'])
 })
 
+test('lists distinct project options from all available chats, including later pages', async () => {
+  await expect(listAdminChatFilterOptions()).rejects.toMatchObject({ status: 401 })
+  await login('demo_admin')
+  const first = await listAdminChats({})
+  const { projects } = await listAdminChatFilterOptions()
+  expect(projects).toEqual([
+    { project_id: 'demo-project-2', project_name: null },
+    { project_id: 'demo-project-1', project_name: 'Исследовательский проект' },
+    { project_id: 'demo-project-archived', project_name: null },
+  ])
+  expect(first.items.some(item => item.project_id === 'demo-project-archived')).toBe(false)
+  const selected = await listAdminChats({ project_id: 'demo-project-archived' })
+  expect(selected.items.map(item => item.chat_id)).toEqual(['demo-admin-chat-26'])
+})
+
+test('changing or clearing the project resets the cursor without discarding other filters', () => {
+  const reduce = cursorFilters<AdminChatFilters>
+  const filters = { q: 'переписка', user_id: 'demo_former', deleted: true }
+  const page2 = reduce({ filters, cursors: [] }, { type: 'next', cursor: '10' })
+  expect(page2.cursors).toEqual(['10'])
+  const selected = reduce(page2, { type: 'filter', change: { project_id: 'demo-project-1' } })
+  expect(selected).toEqual({ filters: { ...filters, project_id: 'demo-project-1' }, cursors: [] })
+  const selectedPage2 = reduce(selected, { type: 'next', cursor: '10' })
+  expect(reduce(selectedPage2, { type: 'filter', change: { project_id: undefined } }))
+    .toEqual({ filters: { ...filters, project_id: undefined }, cursors: [] })
+  expect(reduce(selectedPage2, { type: 'reset' })).toEqual({ filters: {}, cursors: [] })
+})
+
 test.each([['demo_mod', 'moderator'], ['demo_user', 'user']] as const)('rejects non-administrator %s', async (account, role) => {
   await login(account)
   await expect(listAdminChats({})).rejects.toMatchObject({ status: 403 })
+  await expect(listAdminChatFilterOptions()).rejects.toMatchObject({ status: 403 })
   await expect(listChatOwners('')).rejects.toMatchObject({ status: 403 })
   await expect(getChatOwner('demo_user')).rejects.toMatchObject({ status: 403 })
   expect(activeCabinet(role, '/admin/chats')).toBeUndefined()
@@ -67,10 +104,11 @@ test.each([['demo_mod', 'moderator'], ['demo_user', 'user']] as const)('rejects 
   expect(activeCabinet('administrator', '/admin/chats/demo-admin-chat-1')).toBeTruthy()
 })
 
-test('renders project IDs, deletion states, owner labels and links to the reserved chat route', async () => {
+test('renders project names with an ID fallback, deletion states, owner labels and chat links', async () => {
   await login('demo_admin')
   const data = await listAdminChats({})
   const owner = await getChatOwner('demo_former')
+  projectQuery.mockReturnValue({ isSuccess: true, data: await listAdminChatFilterOptions() })
   useQuery.mockImplementation(({ queryKey }) => queryKey[0] === 'adminChats' ? { data } :
     queryKey[2] === owner.user_id ? { isSuccess: true, data: owner } : { isError: true })
   const html = renderJournal()
@@ -79,7 +117,10 @@ test('renders project IDs, deletion states, owner labels and links to the reserv
   expect(html).toContain('demo_unknown')
   expect(html).toMatch(/<span[^>]*class="[^"]*muted[^"]*">—<\/span>/)
   expect(html).not.toContain('Личный чат')
-  expect(html).toContain('demo-project-1')
+  expect(html).toContain('Исследовательский проект')
+  expect(html).toContain('demo-project-2')
+  expect(html).not.toContain('demo-project-1')
+  expect(html).toMatch(/<input[^>]*aria-label="Проект"[^>]*role="combobox"/)
   expect(html).toContain('Не удалён')
   expect(html).toMatch(/<span[^>]*class="[^"]*deleted[^"]*">Удалён<\/span>/)
   expect(html).toContain('Страницы журнала чатов')
@@ -102,6 +143,15 @@ test('keeps filters visible on a successful empty result', () => {
   const html = renderJournal()
   expect(html).toContain('Чаты не найдены')
   expect(html).toContain('Поиск чатов')
-  expect(html).toContain('ID проекта')
+  expect(html).toContain('Все проекты')
   expect(html).toMatch(/<button[^>]*disabled[^>]*><span>Сбросить<\/span><\/button>/)
+})
+
+test('keeps the journal and other filters available when project options fail', () => {
+  useQuery.mockReturnValue({ data: { items: [] } })
+  projectQuery.mockReturnValue({ isError: true, error: new ApiError('http', 500) })
+  const html = renderJournal()
+  expect(html).toContain('Не удалось загрузить список проектов')
+  expect(html).toContain('Чаты не найдены')
+  expect(html).toContain('Поиск чатов')
 })

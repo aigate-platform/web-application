@@ -1,0 +1,331 @@
+[
+  {
+    "id": "IT-01",
+    "packages": [
+      "C01-W01",
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-02",
+    "packages": [
+      "C01-W01",
+      "C01-W02",
+      "C01-W03",
+      "C01-W04",
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-03",
+    "packages": [
+      "C01-W02",
+      "C01-W04",
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-04",
+    "packages": [
+      "C01-W02",
+      "C01-W04",
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-06",
+    "packages": [
+      "C01-W02",
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-07",
+    "packages": [
+      "C01-W01",
+      "C01-W02",
+      "C01-W03",
+      "C01-W04",
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-08",
+    "packages": [
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-10",
+    "packages": [
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-11",
+    "packages": [
+      "C01-W02",
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-14",
+    "packages": [
+      "C01-W01",
+      "C01-W02",
+      "C01-W03",
+      "C01-W04",
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-16",
+    "packages": [
+      "C01-W01",
+      "C01-W02",
+      "C01-W03",
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-17",
+    "packages": [
+      "C01-W04",
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-19",
+    "packages": [
+      "C01-W01",
+      "C01-W02",
+      "C01-W03",
+      "C01-W04",
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-20",
+    "packages": [
+      "C01-W01",
+      "C01-W02",
+      "C01-W03",
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-21",
+    "packages": [
+      "C01-W02",
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-22",
+    "packages": [
+      "C01-W01",
+      "C01-W02",
+      "C01-W03",
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-23",
+    "packages": [
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-24",
+    "packages": [
+      "C01-W02",
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-25",
+    "packages": [
+      "C01-W02",
+      "C01-W03",
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-26",
+    "packages": [
+      "C01-W01",
+      "C01-W02",
+      "C01-W03",
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-27",
+    "packages": [
+      "C01-W02",
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-28",
+    "packages": [
+      "C01-W02",
+      "C01-W04",
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-29",
+    "packages": [
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-30",
+    "packages": [
+      "C01-W02",
+      "C01-W04",
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-31",
+    "packages": [
+      "C01-W02",
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-33",
+    "packages": [
+      "C01-W01",
+      "C01-W02",
+      "C01-W03",
+      "C01-W04",
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-34",
+    "packages": [
+      "C01-W01",
+      "C01-W05",
+      "C01-W06"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-37",
+    "packages": [
+      "C01-W01",
+      "C01-W02",
+      "C01-W05",
+      "C01-W06"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-40",
+    "packages": [
+      "C01-W01"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-41",
+    "packages": [
+      "C01-W02",
+      "C01-W03"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-42",
+    "packages": [
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-43",
+    "packages": [
+      "C01-W06"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-44",
+    "packages": [
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-45",
+    "packages": [
+      "C01-W06"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-46",
+    "packages": [
+      "C01-W05"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-47",
+    "packages": [
+      "C01-W02"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-48",
+    "packages": [
+      "C01-W04"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-50",
+    "packages": [
+      "C01-W06"
+    ],
+    "status": "not_run"
+  },
+  {
+    "id": "IT-53",
+    "packages": [
+      "C01-W05"
+    ],
+    "status": "not_run"
+  }
+]

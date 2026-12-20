@@ -59,6 +59,10 @@
   composes: actions from '../../../app/components/WorkspacePage.module.css';
 }
 
+.actions :global(.ant-btn) {
+  font-size: 15px;
+}
+
 .editor {
   display: grid;
   gap: 10px;
