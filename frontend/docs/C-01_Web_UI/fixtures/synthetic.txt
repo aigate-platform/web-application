@@ -1,0 +1,5 @@
+Тестовый документ.
+Email: demo@example.com
+Телефон: +7 900 000-00-00
+<EMAIL_1>
+<script>test-only</script>

@@ -1,0 +1,158 @@
+{
+  "status": "agreed_profile_initial_values_require_smoke",
+  "session_seconds": 604800,
+  "block": "manual_unblock_only",
+  "role_administrator": "administrator",
+  "password": {
+    "algorithm": "Argon2id",
+    "initial_length": 20,
+    "min_new_length": 12
+  },
+  "generation_deadline_seconds": 600,
+  "extraction_deadline_seconds": 900,
+  "indexing_deadline_seconds": 1200,
+  "timeouts_seconds": {
+    "connect": 3,
+    "internal_http": 10,
+    "mask": 10,
+    "restore": 10,
+    "rag": 15,
+    "compression": 30,
+    "ocr_page": 60,
+    "upload": 120,
+    "finalization_reserve": 15
+  },
+  "auto": {
+    "rank": "min_estimated_rub_cost",
+    "currency": "RUB",
+    "price_unit": "token",
+    "cost": "(estimated_input_tokens + max_output_tokens) * price_rub_per_token",
+    "tie": "model_id",
+    "no_eligible": "NO_ELIGIBLE_MODEL",
+    "availability_interval_seconds": 60
+  },
+  "quota": {
+    "timezone": "UTC",
+    "week_start": "monday",
+    "warnings_remaining_percent": [
+      20,
+      10
+    ],
+    "missing_limit": "deny"
+  },
+  "compression": {
+    "model": "microsoft/llmlingua-2-bert-base-multilingual-cased-meetingbank",
+    "default": "gentle",
+    "rates": {
+      "gentle": 0.9,
+      "medium": 0.8,
+      "strong": 0.7
+    },
+    "caveman_modes": [
+      "off",
+      "lite",
+      "medium",
+      "strong"
+    ],
+    "caveman_default": "lite",
+    "all_text_roles": true
+  },
+  "rag": {
+    "embedding": "intfloat/multilingual-e5-small",
+    "dimensions": 384,
+    "chunk_tokens": 384,
+    "overlap_tokens": 64,
+    "recent_messages": 6,
+    "candidates": 20,
+    "max_fragments": 6,
+    "similarity_threshold": 0.75
+  },
+  "ocr": {
+    "initial": "PP-OCRv6_medium",
+    "fallback": [
+      "PP-OCRv6_small"
+    ],
+    "workers": 1,
+    "threads": 2
+  },
+  "local_llm": {
+    "status": "selected_initial_profile_requires_smoke",
+    "model": "Qwen3.5-2B",
+    "quantization": "Q4_K_M",
+    "context_tokens": 8192,
+    "max_output_tokens": 512,
+    "threads": 3,
+    "parallel": 1,
+    "gpu_layers": 0,
+    "fallback": {
+      "model": "Qwen3.5-0.8B",
+      "quantization": "Q8_0",
+      "condition": "insufficient_resources"
+    },
+    "context_config_env": "LLAMA_CTX_SIZE",
+    "context_config_restart": true,
+    "admin_context_field": "context_window"
+  },
+  "native_dlp": {
+    "storage": "ram",
+    "ttl_extra_seconds": 60,
+    "ttl_max_seconds": 660,
+    "on_mask_failure": "fail_closed",
+    "on_restore_failure_after_success": "complete_with_RESTORE_INCOMPLETE"
+  },
+  "retention_days": {
+    "deleted_chats_projects_files_kb": 30,
+    "incidents_context": 90,
+    "audit": 180,
+    "usage_receipts_after_purge": 365,
+    "expired_revoked_sessions": 7
+  },
+  "prometheus": {
+    "scrape_seconds": 15,
+    "timeout_seconds": 5,
+    "retention_days": 7,
+    "retention_size_bytes": 8000000000
+  },
+  "ui": {
+    "poll_seconds": 2,
+    "page_default": 20,
+    "page_max": 100
+  },
+  "backup": false,
+  "guardrails": {
+    "source_commit": "bbd6f27467a53ff3869b59449edf4209f85ae675",
+    "api": "POST /v1/scan",
+    "store_backend": "postgres",
+    "database": "guardrails",
+    "native_mapping": "adapter_ram",
+    "audit_enabled": false,
+    "data_plane_allowed": false,
+    "rule_management": "upstream",
+    "occurrence_count": "adapter_exact_placeholder_count"
+  },
+  "llm_provider": {
+    "api_format": "openai_chat_completions_compatible",
+    "http_client": "httpx",
+    "deployment_types": [
+      "external",
+      "local"
+    ],
+    "provider_name_free_text": true,
+    "endpoint_suffix": "/chat/completions",
+    "external_auth": "bearer",
+    "stream": false,
+    "retry": 0,
+    "follow_redirects": false,
+    "trust_env": false,
+    "output_limit_fields": [
+      "max_tokens",
+      "max_completion_tokens"
+    ],
+    "default_output_limit_field": "max_tokens",
+    "tokenizer_profile": "local_registered_required",
+    "availability_probe_seconds": 60,
+    "external_allowlist": "infrastructure_managed_origin_and_api_root",
+    "local_target": "C-09:8080",
+    "unsupported_profile": "unavailable"
+  }
+}

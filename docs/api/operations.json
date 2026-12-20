@@ -1,0 +1,2459 @@
+[
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "POST",
+    "path": "/auth/login",
+    "operation_id": "login",
+    "groups": [
+      "B01"
+    ],
+    "anchor": "op-public-api-login",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [
+      "application/json"
+    ],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "429",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/auth/me",
+    "operation_id": "getMe",
+    "groups": [
+      "B01",
+      "B04"
+    ],
+    "anchor": "op-public-api-getme",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "POST",
+    "path": "/auth/password",
+    "operation_id": "changePassword",
+    "groups": [
+      "B01"
+    ],
+    "anchor": "op-public-api-changepassword",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [
+      "application/json"
+    ],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "POST",
+    "path": "/auth/logout",
+    "operation_id": "logout",
+    "groups": [
+      "B01"
+    ],
+    "anchor": "op-public-api-logout",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [],
+    "response_codes": [
+      "204",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/chats",
+    "operation_id": "listChats",
+    "groups": [
+      "B06"
+    ],
+    "anchor": "op-public-api-listchats",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "POST",
+    "path": "/chats",
+    "operation_id": "createChat",
+    "groups": [
+      "B06"
+    ],
+    "anchor": "op-public-api-createchat",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [
+      "application/json"
+    ],
+    "response_codes": [
+      "201",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/chats/search",
+    "operation_id": "searchChats",
+    "groups": [
+      "B06"
+    ],
+    "anchor": "op-public-api-searchchats",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/chats/{id}",
+    "operation_id": "getChat",
+    "groups": [
+      "B06"
+    ],
+    "anchor": "op-public-api-getchat",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "PATCH",
+    "path": "/chats/{id}",
+    "operation_id": "renameChat",
+    "groups": [
+      "B06",
+      "B20"
+    ],
+    "anchor": "op-public-api-renamechat",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [
+      "application/json"
+    ],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "DELETE",
+    "path": "/chats/{id}",
+    "operation_id": "deleteChat",
+    "groups": [
+      "B06",
+      "B20"
+    ],
+    "anchor": "op-public-api-deletechat",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/chats/{id}/messages",
+    "operation_id": "listMessages",
+    "groups": [
+      "B06",
+      "B10"
+    ],
+    "anchor": "op-public-api-listmessages",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "POST",
+    "path": "/chats/{id}/messages",
+    "operation_id": "sendMessage",
+    "groups": [
+      "B09"
+    ],
+    "anchor": "op-public-api-sendmessage",
+    "callers": [],
+    "required_headers": [
+      "Idempotency-Key",
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [
+      "application/json"
+    ],
+    "response_codes": [
+      "202",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "429",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/requests/{id}",
+    "operation_id": "getRequest",
+    "groups": [
+      "B10"
+    ],
+    "anchor": "op-public-api-getrequest",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/projects",
+    "operation_id": "listProjects",
+    "groups": [
+      "B07"
+    ],
+    "anchor": "op-public-api-listprojects",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "POST",
+    "path": "/projects",
+    "operation_id": "createProject",
+    "groups": [
+      "B07"
+    ],
+    "anchor": "op-public-api-createproject",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [
+      "application/json"
+    ],
+    "response_codes": [
+      "201",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/projects/{id}",
+    "operation_id": "getProject",
+    "groups": [
+      "B07"
+    ],
+    "anchor": "op-public-api-getproject",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "PATCH",
+    "path": "/projects/{id}",
+    "operation_id": "renameProject",
+    "groups": [
+      "B07",
+      "B20"
+    ],
+    "anchor": "op-public-api-renameproject",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [
+      "application/json"
+    ],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "DELETE",
+    "path": "/projects/{id}",
+    "operation_id": "deleteProject",
+    "groups": [
+      "B07",
+      "B20"
+    ],
+    "anchor": "op-public-api-deleteproject",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/projects/{id}/members",
+    "operation_id": "listMembers",
+    "groups": [
+      "B07"
+    ],
+    "anchor": "op-public-api-listmembers",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "PATCH",
+    "path": "/projects/{id}/members/{user_id}",
+    "operation_id": "changeMemberRole",
+    "groups": [
+      "B07",
+      "B20"
+    ],
+    "anchor": "op-public-api-changememberrole",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [
+      "application/json"
+    ],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "DELETE",
+    "path": "/projects/{id}/members/{user_id}",
+    "operation_id": "removeMember",
+    "groups": [
+      "B07",
+      "B20"
+    ],
+    "anchor": "op-public-api-removemember",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [],
+    "response_codes": [
+      "204",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/projects/{id}/invitations",
+    "operation_id": "listInvites",
+    "groups": [
+      "B08"
+    ],
+    "anchor": "op-public-api-listinvites",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "POST",
+    "path": "/projects/{id}/invitations",
+    "operation_id": "createInvite",
+    "groups": [
+      "B08",
+      "B20"
+    ],
+    "anchor": "op-public-api-createinvite",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [
+      "application/json"
+    ],
+    "response_codes": [
+      "201",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "DELETE",
+    "path": "/projects/{id}/invitations/{invite_id}",
+    "operation_id": "revokeInvite",
+    "groups": [
+      "B08",
+      "B20"
+    ],
+    "anchor": "op-public-api-revokeinvite",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [],
+    "response_codes": [
+      "204",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "POST",
+    "path": "/invitations/accept",
+    "operation_id": "acceptInvite",
+    "groups": [
+      "B08"
+    ],
+    "anchor": "op-public-api-acceptinvite",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [
+      "application/json"
+    ],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "410",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "POST",
+    "path": "/files",
+    "operation_id": "uploadFile",
+    "groups": [
+      "B28",
+      "F01"
+    ],
+    "anchor": "op-public-api-uploadfile",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [
+      "multipart/form-data"
+    ],
+    "response_codes": [
+      "201",
+      "400",
+      "401",
+      "403",
+      "404",
+      "413",
+      "415",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/files",
+    "operation_id": "listFiles",
+    "groups": [
+      "B28",
+      "F02"
+    ],
+    "anchor": "op-public-api-listfiles",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/files/{id}",
+    "operation_id": "getFile",
+    "groups": [
+      "B28",
+      "F02"
+    ],
+    "anchor": "op-public-api-getfile",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "DELETE",
+    "path": "/files/{id}",
+    "operation_id": "deleteFile",
+    "groups": [
+      "B20",
+      "B28",
+      "F03"
+    ],
+    "anchor": "op-public-api-deletefile",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [],
+    "response_codes": [
+      "204",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/files/{id}/download",
+    "operation_id": "downloadFile",
+    "groups": [
+      "B28",
+      "F02"
+    ],
+    "anchor": "op-public-api-downloadfile",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/files/{id}/preview",
+    "operation_id": "previewFile",
+    "groups": [
+      "B28",
+      "F02"
+    ],
+    "anchor": "op-public-api-previewfile",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/skills",
+    "operation_id": "listSkills",
+    "groups": [
+      "B28",
+      "F04"
+    ],
+    "anchor": "op-public-api-listskills",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "POST",
+    "path": "/skills",
+    "operation_id": "createSkill",
+    "groups": [
+      "B28",
+      "F04"
+    ],
+    "anchor": "op-public-api-createskill",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [
+      "application/json"
+    ],
+    "response_codes": [
+      "201",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/skills/{id}",
+    "operation_id": "getSkill",
+    "groups": [
+      "B28",
+      "F04"
+    ],
+    "anchor": "op-public-api-getskill",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "PATCH",
+    "path": "/skills/{id}",
+    "operation_id": "updateSkill",
+    "groups": [
+      "B28",
+      "F04"
+    ],
+    "anchor": "op-public-api-updateskill",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [
+      "application/json"
+    ],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "DELETE",
+    "path": "/skills/{id}",
+    "operation_id": "deleteSkill",
+    "groups": [
+      "B28",
+      "F04"
+    ],
+    "anchor": "op-public-api-deleteskill",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [],
+    "response_codes": [
+      "204",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/knowledge",
+    "operation_id": "listKnowledge",
+    "groups": [
+      "B28",
+      "F05"
+    ],
+    "anchor": "op-public-api-listknowledge",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/knowledge/{id}",
+    "operation_id": "getKnowledge",
+    "groups": [
+      "B28",
+      "F05"
+    ],
+    "anchor": "op-public-api-getknowledge",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/knowledge/{id}/download",
+    "operation_id": "downloadKnowledge",
+    "groups": [
+      "B28",
+      "F05"
+    ],
+    "anchor": "op-public-api-downloadknowledge",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "POST",
+    "path": "/admin/knowledge",
+    "operation_id": "uploadKnowledge",
+    "groups": [
+      "B20",
+      "B28",
+      "F05"
+    ],
+    "anchor": "op-public-api-uploadknowledge",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [
+      "multipart/form-data"
+    ],
+    "response_codes": [
+      "201",
+      "400",
+      "401",
+      "403",
+      "413",
+      "415",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "DELETE",
+    "path": "/admin/knowledge/{id}",
+    "operation_id": "deleteKnowledge",
+    "groups": [
+      "B20",
+      "B28",
+      "F05"
+    ],
+    "anchor": "op-public-api-deleteknowledge",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [],
+    "response_codes": [
+      "204",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/models",
+    "operation_id": "listModels",
+    "groups": [
+      "B18"
+    ],
+    "anchor": "op-public-api-listmodels",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/settings/client",
+    "operation_id": "getClientSettings",
+    "groups": [
+      "B18"
+    ],
+    "anchor": "op-public-api-getclientsettings",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/me/quotas",
+    "operation_id": "getMyQuotas",
+    "groups": [
+      "B17"
+    ],
+    "anchor": "op-public-api-getmyquotas",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/me/usage",
+    "operation_id": "getMyUsage",
+    "groups": [
+      "B17"
+    ],
+    "anchor": "op-public-api-getmyusage",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/admin/users",
+    "operation_id": "listUsers",
+    "groups": [
+      "B02",
+      "B04"
+    ],
+    "anchor": "op-public-api-listusers",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "POST",
+    "path": "/admin/users",
+    "operation_id": "createUser",
+    "groups": [
+      "B02",
+      "B20"
+    ],
+    "anchor": "op-public-api-createuser",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [
+      "application/json"
+    ],
+    "response_codes": [
+      "201",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/admin/users/{id}",
+    "operation_id": "getUser",
+    "groups": [
+      "B04"
+    ],
+    "anchor": "op-public-api-getuser",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "PATCH",
+    "path": "/admin/users/{id}",
+    "operation_id": "updateUser",
+    "groups": [
+      "B02",
+      "B20"
+    ],
+    "anchor": "op-public-api-updateuser",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [
+      "application/json"
+    ],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "DELETE",
+    "path": "/admin/users/{id}",
+    "operation_id": "deleteUser",
+    "groups": [
+      "B03",
+      "B20"
+    ],
+    "anchor": "op-public-api-deleteuser",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [],
+    "response_codes": [
+      "204",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "POST",
+    "path": "/admin/users/{id}/reset-password",
+    "operation_id": "resetUserPassword",
+    "groups": [
+      "B03",
+      "B20"
+    ],
+    "anchor": "op-public-api-resetuserpassword",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "POST",
+    "path": "/security/users/{id}/block",
+    "operation_id": "blockUser",
+    "groups": [
+      "B03",
+      "B20"
+    ],
+    "anchor": "op-public-api-blockuser",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [
+      "application/json"
+    ],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "POST",
+    "path": "/security/users/{id}/unblock",
+    "operation_id": "unblockUser",
+    "groups": [
+      "B03",
+      "B20"
+    ],
+    "anchor": "op-public-api-unblockuser",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/admin/models",
+    "operation_id": "listAdminModels",
+    "groups": [
+      "B18",
+      "B20"
+    ],
+    "anchor": "op-public-api-listadminmodels",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "POST",
+    "path": "/admin/models",
+    "operation_id": "createModel",
+    "groups": [
+      "B18",
+      "B20"
+    ],
+    "anchor": "op-public-api-createmodel",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [
+      "application/json"
+    ],
+    "response_codes": [
+      "201",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/admin/models/{id}",
+    "operation_id": "getAdminModel",
+    "groups": [
+      "B18"
+    ],
+    "anchor": "op-public-api-getadminmodel",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "PATCH",
+    "path": "/admin/models/{id}",
+    "operation_id": "updateModel",
+    "groups": [
+      "B18",
+      "B20"
+    ],
+    "anchor": "op-public-api-updatemodel",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [
+      "application/json"
+    ],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/admin/settings",
+    "operation_id": "getAdminSettings",
+    "groups": [
+      "B18"
+    ],
+    "anchor": "op-public-api-getadminsettings",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "PATCH",
+    "path": "/admin/settings",
+    "operation_id": "updateAdminSettings",
+    "groups": [
+      "B18",
+      "B20"
+    ],
+    "anchor": "op-public-api-updateadminsettings",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [
+      "application/json"
+    ],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/admin/users/{id}/quotas",
+    "operation_id": "getUserQuotas",
+    "groups": [
+      "B16",
+      "B17"
+    ],
+    "anchor": "op-public-api-getuserquotas",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "PUT",
+    "path": "/admin/users/{id}/quotas/{model_id}",
+    "operation_id": "setUserQuota",
+    "groups": [
+      "B16",
+      "B20"
+    ],
+    "anchor": "op-public-api-setuserquota",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [
+      "application/json"
+    ],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "POST",
+    "path": "/admin/users/{id}/quotas/reset",
+    "operation_id": "resetUserQuota",
+    "groups": [
+      "B16",
+      "B20"
+    ],
+    "anchor": "op-public-api-resetuserquota",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [
+      "application/json"
+    ],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/admin/usage",
+    "operation_id": "getOrgUsage",
+    "groups": [
+      "B17"
+    ],
+    "anchor": "op-public-api-getorgusage",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/admin/dlp/rules",
+    "operation_id": "listRules",
+    "groups": [
+      "B27",
+      "D03"
+    ],
+    "anchor": "op-public-api-listrules",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "POST",
+    "path": "/admin/dlp/rules",
+    "operation_id": "createRule",
+    "groups": [
+      "B20",
+      "B27",
+      "D03"
+    ],
+    "anchor": "op-public-api-createrule",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [
+      "application/json"
+    ],
+    "response_codes": [
+      "201",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "PATCH",
+    "path": "/admin/dlp/rules/{id}",
+    "operation_id": "updateRule",
+    "groups": [
+      "B20",
+      "B27",
+      "D03"
+    ],
+    "anchor": "op-public-api-updaterule",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [
+      "application/json"
+    ],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "DELETE",
+    "path": "/admin/dlp/rules/{id}",
+    "operation_id": "deleteRule",
+    "groups": [
+      "B20",
+      "B27",
+      "D03"
+    ],
+    "anchor": "op-public-api-deleterule",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [],
+    "response_codes": [
+      "204",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/notifications",
+    "operation_id": "listNotifications",
+    "groups": [
+      "B19"
+    ],
+    "anchor": "op-public-api-listnotifications",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "PATCH",
+    "path": "/notifications/{id}",
+    "operation_id": "markNotificationRead",
+    "groups": [
+      "B19"
+    ],
+    "anchor": "op-public-api-marknotificationread",
+    "callers": [],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "request_content_types": [
+      "application/json"
+    ],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/security/incidents",
+    "operation_id": "listIncidents",
+    "groups": [
+      "B19"
+    ],
+    "anchor": "op-public-api-listincidents",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/security/incidents/filter-options",
+    "operation_id": "listIncidentFilterOptions",
+    "groups": [
+      "B19"
+    ],
+    "anchor": "op-public-api-listincidentfilteroptions",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "401",
+      "403",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/security/incidents/{id}",
+    "operation_id": "getIncident",
+    "groups": [
+      "B19",
+      "B20"
+    ],
+    "anchor": "op-public-api-getincident",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/security/incidents/{id}/chat",
+    "operation_id": "getIncidentChat",
+    "groups": [
+      "B19",
+      "B20"
+    ],
+    "anchor": "op-public-api-getincidentchat",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "401",
+      "403",
+      "404",
+      "410",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/security/incidents/{id}/messages",
+    "operation_id": "getIncidentMessages",
+    "groups": [
+      "B19",
+      "B20"
+    ],
+    "anchor": "op-public-api-getincidentmessages",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "410",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/security/incidents/{id}/context",
+    "operation_id": "getIncidentContext",
+    "groups": [
+      "B19",
+      "B20"
+    ],
+    "anchor": "op-public-api-getincidentcontext",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "410",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/security/incidents/{id}/files",
+    "operation_id": "getIncidentFiles",
+    "groups": [
+      "B19",
+      "B20",
+      "B28"
+    ],
+    "anchor": "op-public-api-getincidentfiles",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "410",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/security/incidents/{id}/files/{file_id}/download",
+    "operation_id": "downloadIncidentFile",
+    "groups": [
+      "B19",
+      "B20",
+      "B28"
+    ],
+    "anchor": "op-public-api-downloadincidentfile",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "401",
+      "403",
+      "404",
+      "410",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/security/incidents/{id}/files/{file_id}/preview",
+    "operation_id": "previewIncidentFile",
+    "groups": [
+      "B19",
+      "B20",
+      "B28"
+    ],
+    "anchor": "op-public-api-previewincidentfile",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "401",
+      "403",
+      "404",
+      "410",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/admin/chats",
+    "operation_id": "listAdminChats",
+    "groups": [
+      "B06",
+      "B20"
+    ],
+    "anchor": "op-public-api-listadminchats",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/admin/chats/filter-options",
+    "operation_id": "listAdminChatFilterOptions",
+    "groups": [
+      "B06",
+      "B20"
+    ],
+    "anchor": "op-public-api-listadminchatfilteroptions",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "401",
+      "403",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/admin/chats/{id}",
+    "operation_id": "getAdminChat",
+    "groups": [
+      "B06",
+      "B20"
+    ],
+    "anchor": "op-public-api-getadminchat",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "401",
+      "403",
+      "404",
+      "410",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/admin/chats/{id}/messages",
+    "operation_id": "getAdminMessages",
+    "groups": [
+      "B06",
+      "B20"
+    ],
+    "anchor": "op-public-api-getadminmessages",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "410",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/admin/chats/{id}/files",
+    "operation_id": "getAdminChatFiles",
+    "groups": [
+      "B20",
+      "B28"
+    ],
+    "anchor": "op-public-api-getadminchatfiles",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "410",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/admin/users/{id}/files",
+    "operation_id": "getAdminUserFiles",
+    "groups": [
+      "B20",
+      "B28"
+    ],
+    "anchor": "op-public-api-getadminuserfiles",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/admin/files/{id}/download",
+    "operation_id": "downloadAdminFile",
+    "groups": [
+      "B20",
+      "B28"
+    ],
+    "anchor": "op-public-api-downloadadminfile",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "401",
+      "403",
+      "404",
+      "410",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/admin/files/{id}/preview",
+    "operation_id": "previewAdminFile",
+    "groups": [
+      "B20",
+      "B28"
+    ],
+    "anchor": "op-public-api-previewadminfile",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "401",
+      "403",
+      "404",
+      "410",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/admin/requests/{id}/context",
+    "operation_id": "getAdminRequestContext",
+    "groups": [
+      "B19",
+      "B20"
+    ],
+    "anchor": "op-public-api-getadminrequestcontext",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "410",
+      "503",
+      "500",
+      "504"
+    ]
+  },
+  {
+    "direction": "consume",
+    "spec": "public-api.yaml",
+    "method": "GET",
+    "path": "/admin/audit",
+    "operation_id": "getAudit",
+    "groups": [
+      "B20"
+    ],
+    "anchor": "op-public-api-getaudit",
+    "callers": [],
+    "required_headers": [],
+    "request_content_types": [],
+    "response_codes": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ]
+  }
+]

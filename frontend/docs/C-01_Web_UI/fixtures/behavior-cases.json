@@ -1,0 +1,14 @@
+[
+  {
+    "id": "double-send",
+    "action": "Два click до ответа и reload в generating",
+    "expected": "Один POST; кнопка disabled; восстановление polling; CHAT_BUSY обработан",
+    "status": "not_run"
+  },
+  {
+    "id": "unsafe-preview",
+    "action": "TXT/MD с <script> и HTML",
+    "expected": "Текст отображён буквально, никакого исполнения; запрос только к Backend",
+    "status": "not_run"
+  }
+]

@@ -768,6 +768,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/security/incidents/filter-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listIncidentFilterOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/security/incidents/{id}": {
         parameters: {
             query?: never;
@@ -888,6 +904,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["listAdminChats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/chats/filter-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAdminChatFilterOptions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1406,13 +1438,28 @@ export interface components {
             request_id: string;
             chat_id: string;
             user_id: string;
+            user_display_name: string | null;
             model_id: string | null;
+            model_display_name: string | null;
             created_at: string;
             kind: "masking" | "technical_error";
             replacement_count: number;
             rule_ids: string[];
             error_code: string | null;
             delivery: "not_sent" | "attempted_unknown" | "provider_responded";
+        };
+        IncidentFilterOptions: {
+            users: {
+                user_id: string;
+                display_name: string | null;
+            }[];
+            models: {
+                model_id: string;
+                display_name: string | null;
+            }[];
+            rules: {
+                rule_id: string;
+            }[];
         };
         IncidentDetail: {
             incident: components["schemas"]["IncidentSummary"];
@@ -1436,10 +1483,17 @@ export interface components {
             chat_id: string;
             title: string;
             project_id: string | null;
+            project_name: string | null;
             deleted_at: string | null;
             deleted_by: string | null;
             purge_after: string | null;
             owner_id: string;
+        };
+        AdminChatFilterOptions: {
+            projects: {
+                project_id: string;
+                project_name: string | null;
+            }[];
         };
         Notification: {
             notification_id: string;
@@ -8386,6 +8440,67 @@ export interface operations {
             };
         };
     };
+    listIncidentFilterOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentFilterOptions"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     getIncident: {
         parameters: {
             query?: never;
@@ -9078,6 +9193,67 @@ export interface operations {
                 };
             };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listAdminChatFilterOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminChatFilterOptions"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
