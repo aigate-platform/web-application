@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Cryptography;
 using Gateway.Api.Auth;
 using Gateway.Api.Middleware;
+using Gateway.Api.Services;
 using Gateway.Api.Settings;
 using Gateway.DataAccess.Repositories;
 using Microsoft.AspNetCore.Authentication;
@@ -34,6 +35,7 @@ internal static class SessionExtensions
 
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<SessionReader>();
+        services.AddScoped<JournalReader>();
         services.AddHttpContextAccessor();
         services.AddScoped(provider => CurrentUser.FromPrincipal(
             provider.GetRequiredService<IHttpContextAccessor>().HttpContext!.User));

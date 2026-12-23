@@ -40,6 +40,7 @@ public static class ApiErrors
         404 => new(status, "NOT_FOUND", "Ресурс не найден."),
         405 => new(status, "METHOD_NOT_ALLOWED", "Метод не поддерживается."),
         409 => new(status, "STATE_CONFLICT", "Состояние изменилось. Обновите данные."),
+        410 => new(status, "GONE", "Срок хранения данных истёк."),
         413 => new(status, "REQUEST_TOO_LARGE", "Превышен размер запроса."),
         415 => new(status, "UNSUPPORTED_MEDIA_TYPE", "Формат данных не поддерживается."),
         422 => new(status, "VALIDATION_ERROR", "Проверьте введённые данные."),
