@@ -27,10 +27,11 @@ public static class LifecycleRows
         TransitionAsync(factory, id, null, null, ct);
 
     public static Task<bool> AcknowledgeLifecycleAsync(this IDbContextFactory<GatewayDbContext> factory, Guid id,
-        LifecycleParticipant participant, Guid responseId, bool completed, CancellationToken ct)
+        LifecycleParticipant participant, Guid responseId, bool completed, CancellationToken ct,
+        Func<GatewayDbContext, LifecycleOperation, CancellationToken, Task<bool>>? beforeComplete = null)
     {
         if (id != responseId || !Enum.IsDefined(participant)) return Task.FromResult(false);
-        return TransitionAsync(factory, id, participant, completed, ct);
+        return TransitionAsync(factory, id, participant, completed, ct, beforeComplete);
     }
 
     public static async Task<int> ExpireLifecycleAsync(this IDbContextFactory<GatewayDbContext> factory,
@@ -44,10 +45,12 @@ public static class LifecycleRows
     }
 
     private static async Task<bool> TransitionAsync(IDbContextFactory<GatewayDbContext> factory, Guid id,
-        LifecycleParticipant? participant, bool? completed, CancellationToken ct)
+        LifecycleParticipant? participant, bool? completed, CancellationToken ct,
+        Func<GatewayDbContext, LifecycleOperation, CancellationToken, Task<bool>>? beforeComplete = null)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
+        if (beforeComplete != null) await db.LockAccessAsync(ct);
         var row = await db.LifecycleOperations.FromSql(
             $"SELECT * FROM backend.lifecycle_operations WHERE id = {id} FOR UPDATE").SingleOrDefaultAsync(ct);
         if (row == null || row.State is "completed" or "failed") return false;
@@ -77,7 +80,14 @@ public static class LifecycleRows
             }
         }
         if (row.State == "processing" && row.FileState != "pending" && row.MlState != "pending")
-            row.State = "completed";
+        {
+            if (beforeComplete == null || await beforeComplete(db, row, ct)) row.State = "completed";
+            else
+            {
+                row.State = "failed";
+                row.ErrorCode = "PURGE_BLOCKED";
+            }
+        }
         if (row.State is "completed" or "failed") row.FinishedAt = now;
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);

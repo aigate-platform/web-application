@@ -292,7 +292,8 @@ public sealed partial class GenerationTests(PostgresFixture pg) : IClassFixture<
         {
             static string Digest(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
             ServiceCredential[] credentials = [new("Routing", "Backend", Digest(secret), ["claim", "context", "quotas/reserve", "finalize"]),
-                new("File", "Backend", Digest("file-secret"), ["claim"])];
+                new("File", "Backend", Digest("file-secret"), ["claim", "sources/messages/read"]),
+                new("ML", "Backend", Digest("ml-secret"), ["sources/messages/read", "sources/messages/index-status"])];
             await File.WriteAllTextAsync(file, JsonSerializer.Serialize(credentials));
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
             builder.WebHost.UseTestServer();
@@ -321,6 +322,20 @@ public sealed partial class GenerationTests(PostgresFixture pg) : IClassFixture<
             Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync(url + "/claim", worker)).StatusCode);
             client.DefaultRequestHeaders.Authorization = new("Bearer", "file-secret");
             Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync(url + "/claim", worker)).StatusCode);
+            var source = await db.Messages.SingleAsync(m => m.RequestId == request);
+            var index = IndexingService.Register(source, DateTime.UtcNow);
+            await db.SaveChangesAsync();
+            var payload = new { source_id = source.Id, version = source.Version, job_id = index.JobId, purpose = "index" };
+            const string read = "sources/messages/read";
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync(read, payload)).StatusCode);
+            client.DefaultRequestHeaders.Authorization = new("Bearer", "ml-secret");
+            var claimed = await client.PatchAsJsonAsync($"sources/messages/{source.Id}/index-status",
+                new { job_id = index.JobId, version = source.Version, status = "processing" });
+            Assert.Equal(HttpStatusCode.OK, claimed.StatusCode);
+            var text = await client.PostAsJsonAsync(read, payload);
+            Assert.Equal(HttpStatusCode.OK, text.StatusCode);
+            Assert.Equal(Text.Text, (await text.Content.ReadFromJsonAsync<JsonElement>())
+                .GetProperty("segments")[0].GetProperty("text").GetString());
             client.DefaultRequestHeaders.Authorization = new("Bearer", secret);
             Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync(
                 "http://backend.test/internal/v1/" + url + "/claim", worker)).StatusCode);

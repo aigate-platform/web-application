@@ -58,7 +58,14 @@ internal sealed class ServiceAuthenticationHandler(
             !value.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ||
             credentials.Match(value[7..]) is not { } service)
             return Task.FromResult(AuthenticateResult.NoResult());
-        if (!service.Operations.Contains(operation) || (service.Caller != "Routing" && operation != "access/check"))
+        var allowed = operation switch
+        {
+            "access/check" => true,
+            "settings" => service.Caller is "Routing" or "File",
+            "sources/messages/read" or "sources/messages/index-status" => service.Caller == "ML",
+            _ => service.Caller == "Routing"
+        };
+        if (!service.Operations.Contains(operation) || !allowed)
         {
             forbidden = true;
             return Task.FromResult(AuthenticateResult.Fail("Service operation denied."));

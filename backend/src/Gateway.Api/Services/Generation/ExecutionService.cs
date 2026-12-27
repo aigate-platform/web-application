@@ -76,7 +76,7 @@ public sealed class ExecutionService(IDbContextFactory<GatewayDbContext> factory
         await tx.CommitAsync(ct);
     }
 
-    private static async Task<LockedRequest> BeforeDispatchAsync(GatewayDbContext db, Guid id, Guid execution, CancellationToken ct)
+    internal static async Task<LockedRequest> BeforeDispatchAsync(GatewayDbContext db, Guid id, Guid execution, CancellationToken ct)
     {
         await db.LockAccessAsync(ct);
         var ids = await (from job in db.Requests join receipt in db.RequestAccounting on job.Id equals receipt.RequestId
@@ -88,6 +88,22 @@ public sealed class ExecutionService(IDbContextFactory<GatewayDbContext> factory
         return locked;
     }
 
+    internal static async Task<ContextModel[]> ReadModelsAsync(IQueryable<Model> query, CancellationToken ct)
+    {
+        var rows = await query.OrderBy(m => m.Id)
+            .Select(m => new { ModelId = m.Id, m.Provider, m.DeploymentType, m.ProviderModelId, m.TokenizerProfile,
+                m.Enabled, m.Available, m.ContextWindow, m.MaxInputTokens, m.MaxOutputTokens, m.GenerationParameters,
+                m.PriceRubPerToken, ModelConfigVersion = m.ConfigVersion }).ToArrayAsync(ct);
+        return rows.Select(m => new ContextModel(m.ModelId, m.Provider, m.DeploymentType, m.ProviderModelId, m.TokenizerProfile,
+            m.Enabled, m.Available, m.ContextWindow, m.MaxInputTokens, m.MaxOutputTokens,
+            JsonSerializer.Deserialize<JsonElement>(m.GenerationParameters),
+            m.PriceRubPerToken, m.ModelConfigVersion)).ToArray();
+    }
+
+    internal static bool MatchesSnapshot(JsonElement config, Guid modelId, long version) =>
+        config.GetProperty("Models").EnumerateArray().Any(m => m.GetProperty("ModelId").GetGuid() == modelId &&
+            m.GetProperty("ModelConfigVersion").GetInt64() == version);
+
     public async Task<RequestContext> ContextAsync(Guid id, Guid execution, CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
@@ -95,18 +111,11 @@ public sealed class ExecutionService(IDbContextFactory<GatewayDbContext> factory
         var (job, receipt) = await BeforeDispatchAsync(db, id, execution, ct);
         var project = await db.Chats.Where(c => c.Id == job.ChatId).Select(c => c.ProjectId).SingleAsync(ct);
         var settings = await db.GatewaySettings.AsNoTracking().SingleAsync(ct);
-        var rows = await db.Models.AsNoTracking().Where(m => m.Enabled && m.Available &&
-                (job.SelectedModelId == null || m.Id == job.SelectedModelId)).OrderBy(m => m.Id)
-            .Select(m => new { ModelId = m.Id, m.Provider, m.DeploymentType, m.ProviderModelId, m.TokenizerProfile,
-                m.Enabled, m.Available, m.ContextWindow, m.MaxInputTokens, m.MaxOutputTokens, m.GenerationParameters,
-                m.PriceRubPerToken, ModelConfigVersion = m.ConfigVersion }).ToArrayAsync(ct);
-        var models = rows.Select(m => new ContextModel(m.ModelId, m.Provider, m.DeploymentType, m.ProviderModelId, m.TokenizerProfile,
-            m.Enabled, m.Available, m.ContextWindow, m.MaxInputTokens, m.MaxOutputTokens,
-            JsonSerializer.Deserialize<JsonElement>(m.GenerationParameters),
-            m.PriceRubPerToken, m.ModelConfigVersion)).ToArray();
+        var models = await ReadModelsAsync(db.Models.Where(m => m.Enabled && m.Available &&
+            (job.SelectedModelId == null || m.Id == job.SelectedModelId)), ct);
         // Pin versions only. No prompts, message bodies, URLs or API keys in the snapshot.
         var versions = JsonSerializer.Serialize(new { settings.ConfigVersion,
-            Models = rows.Select(m => new { m.ModelId, m.ModelConfigVersion }) });
+            Models = models.Select(m => new { m.ModelId, m.ModelConfigVersion }) });
         if (job.ProcessingConfig != null && !JsonElement.DeepEquals(JsonSerializer.Deserialize<JsonElement>(versions),
                 JsonSerializer.Deserialize<JsonElement>(job.ProcessingConfig))) throw new ConfigurationChangedException();
         job.ProcessingConfig = versions;
@@ -137,8 +146,7 @@ public sealed class ExecutionService(IDbContextFactory<GatewayDbContext> factory
         using var snapshot = JsonDocument.Parse(job.ProcessingConfig);
         var config = snapshot.RootElement;
         if (input.SettingsVersion != config.GetProperty("ConfigVersion").GetInt64() ||
-            !config.GetProperty("Models").EnumerateArray().Any(m => m.GetProperty("ModelId").GetGuid() == input.ModelId &&
-                m.GetProperty("ModelConfigVersion").GetInt64() == input.ModelConfigVersion) ||
+            !MatchesSnapshot(config, input.ModelId, input.ModelConfigVersion) ||
             !await db.GatewaySettings.AnyAsync(s => s.ConfigVersion == input.SettingsVersion, ct) ||
             !await db.Models.AnyAsync(m => m.Id == input.ModelId && m.Enabled && m.Available &&
                 m.ConfigVersion == input.ModelConfigVersion, ct)) throw new ConfigurationChangedException();

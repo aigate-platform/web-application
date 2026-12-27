@@ -13,6 +13,7 @@ internal sealed class GenerationWatchdog(IServiceScopeFactory scopes, ILogger<Ge
             {
                 await using var scope = scopes.CreateAsyncScope();
                 await scope.ServiceProvider.GetRequiredService<FinalizationService>().SweepAsync(stoppingToken);
+                await scope.ServiceProvider.GetRequiredService<IndexingService>().ExpireAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception ex)
