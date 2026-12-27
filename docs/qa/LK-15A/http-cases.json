@@ -1,0 +1,1474 @@
+{
+  "task": "LK-15A",
+  "contract": "docs/api/public-api.yaml",
+  "base_commit": "5073879d7d507b80f2930e1b68c5a0b64a4b7009",
+  "base_path": "/api/v1",
+  "test_origin": "https://ui.test",
+  "test_clock": "2026-12-10T09:00:00Z",
+  "note": "Фикстуры ожидаемых HTTP-ответов. Cookie, пароли и токены — заведомо вымышленные строки, не рабочие учётные данные. Для стенда получать реальные тестовые cookie/CSRF динамически. Примеры независимы, если предусловие не устанавливает переход.",
+  "cases": [
+    {
+      "id": "login-ok",
+      "description": "Вход с правильными данными",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "valid",
+      "request": {
+        "method": "POST",
+        "path_template": "/auth/login",
+        "operation_id": "login",
+        "headers": {
+          "Origin": "https://ui.test",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "login": "qa_user",
+          "password": "Synthetic-Only-2026"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-login-ok",
+          "Content-Type": "application/json",
+          "Set-Cookie": "__Host-gateway_session=qa-session-user-A; Path=/; Secure; HttpOnly; SameSite=Lax; Expires=Thu, 17 Dec 2026 09:00:00 GMT"
+        },
+        "json": {
+          "account": {
+            "user_id": "10000000-0000-4000-8000-000000000001",
+            "login": "qa_user",
+            "display_name": "Тестовый пользователь",
+            "role": "user",
+            "is_primary_admin": false,
+            "status": "active",
+            "must_change_password": false,
+            "created_at": "2026-12-07T08:00:00Z",
+            "blocked_at": null
+          },
+          "csrf_token": "qa-csrf-user-A",
+          "expires_at": "2026-12-17T09:00:00Z"
+        }
+      }
+    },
+    {
+      "id": "login-first",
+      "description": "Вход с временным паролем",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "valid",
+      "request": {
+        "method": "POST",
+        "path_template": "/auth/login",
+        "operation_id": "login",
+        "headers": {
+          "Origin": "https://ui.test",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "login": "qa_first",
+          "password": "Synthetic-Initial-01"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-login-first",
+          "Content-Type": "application/json",
+          "Set-Cookie": "__Host-gateway_session=qa-session-first-A; Path=/; Secure; HttpOnly; SameSite=Lax; Expires=Thu, 17 Dec 2026 09:00:00 GMT"
+        },
+        "json": {
+          "account": {
+            "user_id": "10000000-0000-4000-8000-000000000005",
+            "login": "qa_first",
+            "display_name": "Первый вход",
+            "role": "user",
+            "is_primary_admin": false,
+            "status": "active",
+            "must_change_password": true,
+            "created_at": "2026-12-07T08:00:00Z",
+            "blocked_at": null
+          },
+          "csrf_token": "qa-csrf-first-A",
+          "expires_at": "2026-12-17T09:00:00Z"
+        }
+      }
+    },
+    {
+      "id": "login-bad-password",
+      "description": "Неверные учётные данные",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "valid",
+      "request": {
+        "method": "POST",
+        "path_template": "/auth/login",
+        "operation_id": "login",
+        "headers": {
+          "Origin": "https://ui.test",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "login": "qa_user",
+          "password": "Wrong-only"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-login-bad-password",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "INVALID_CREDENTIALS",
+          "message": "Неверный логин или пароль.",
+          "trace_id": "qa-lk15a-login-bad-password"
+        }
+      }
+    },
+    {
+      "id": "login-blocked",
+      "description": "Заблокированная учётная запись",
+      "precondition": "Пользователь заранее заблокирован; синтетический ожидаемый ответ, не проверка действующего контроллера.",
+      "request_schema": "valid",
+      "request": {
+        "method": "POST",
+        "path_template": "/auth/login",
+        "operation_id": "login",
+        "headers": {
+          "Origin": "https://ui.test",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "login": "qa_blocked",
+          "password": "Synthetic-Only-2026"
+        }
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-login-blocked",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "FORBIDDEN",
+          "message": "Недостаточно прав.",
+          "trace_id": "qa-lk15a-login-blocked"
+        }
+      }
+    },
+    {
+      "id": "login-missing-origin",
+      "description": "Origin отсутствует",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "valid",
+      "request": {
+        "method": "POST",
+        "path_template": "/auth/login",
+        "operation_id": "login",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "login": "qa_user",
+          "password": "Synthetic-Only-2026"
+        }
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-login-missing-origin",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "FORBIDDEN",
+          "message": "Недостаточно прав.",
+          "trace_id": "qa-lk15a-login-missing-origin"
+        }
+      }
+    },
+    {
+      "id": "login-other-origin",
+      "description": "Недоверенный Origin",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "valid",
+      "request": {
+        "method": "POST",
+        "path_template": "/auth/login",
+        "operation_id": "login",
+        "headers": {
+          "Origin": "https://other.test",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "login": "qa_user",
+          "password": "Synthetic-Only-2026"
+        }
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-login-other-origin",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "FORBIDDEN",
+          "message": "Недостаточно прав.",
+          "trace_id": "qa-lk15a-login-other-origin"
+        }
+      }
+    },
+    {
+      "id": "login-null-origin",
+      "description": "Недоверенный Origin",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "valid",
+      "request": {
+        "method": "POST",
+        "path_template": "/auth/login",
+        "operation_id": "login",
+        "headers": {
+          "Origin": "null",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "login": "qa_user",
+          "password": "Synthetic-Only-2026"
+        }
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-login-null-origin",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "FORBIDDEN",
+          "message": "Недостаточно прав.",
+          "trace_id": "qa-lk15a-login-null-origin"
+        }
+      }
+    },
+    {
+      "id": "login-http-origin",
+      "description": "Недоверенный Origin",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "valid",
+      "request": {
+        "method": "POST",
+        "path_template": "/auth/login",
+        "operation_id": "login",
+        "headers": {
+          "Origin": "http://ui.test",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "login": "qa_user",
+          "password": "Synthetic-Only-2026"
+        }
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-login-http-origin",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "FORBIDDEN",
+          "message": "Недостаточно прав.",
+          "trace_id": "qa-lk15a-login-http-origin"
+        }
+      }
+    },
+    {
+      "id": "login-bad-json",
+      "description": "Некорректный JSON",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "malformed",
+      "request": {
+        "method": "POST",
+        "path_template": "/auth/login",
+        "operation_id": "login",
+        "headers": {
+          "Origin": "https://ui.test",
+          "Content-Type": "application/json"
+        },
+        "raw_body": "{\"login\":"
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-login-bad-json",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "INVALID_REQUEST",
+          "message": "Некорректный запрос.",
+          "trace_id": "qa-lk15a-login-bad-json"
+        }
+      }
+    },
+    {
+      "id": "login-rate-limit",
+      "description": "Лимит частоты входа",
+      "precondition": "Лимит входа исчерпан тестовым транспортом; не выполнять перебор в стенде.",
+      "request_schema": "valid",
+      "request": {
+        "method": "POST",
+        "path_template": "/auth/login",
+        "operation_id": "login",
+        "headers": {
+          "Origin": "https://ui.test",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "login": "qa_user",
+          "password": "Synthetic-Only-2026"
+        }
+      },
+      "response": {
+        "status": 429,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-login-rate-limit",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "RATE_LIMITED",
+          "message": "Слишком много запросов. Повторите позже.",
+          "trace_id": "qa-lk15a-login-rate-limit"
+        }
+      }
+    },
+    {
+      "id": "me-ok",
+      "description": "Восстановление сессии",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "valid",
+      "request": {
+        "method": "GET",
+        "path_template": "/auth/me",
+        "operation_id": "getMe",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-user-A"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-me-ok",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "account": {
+            "user_id": "10000000-0000-4000-8000-000000000001",
+            "login": "qa_user",
+            "display_name": "Тестовый пользователь",
+            "role": "user",
+            "is_primary_admin": false,
+            "status": "active",
+            "must_change_password": false,
+            "created_at": "2026-12-07T08:00:00Z",
+            "blocked_at": null
+          },
+          "csrf_token": "qa-csrf-user-A",
+          "expires_at": "2026-12-17T09:00:00Z"
+        }
+      }
+    },
+    {
+      "id": "me-first",
+      "description": "Профиль до обязательной смены пароля",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "valid",
+      "request": {
+        "method": "GET",
+        "path_template": "/auth/me",
+        "operation_id": "getMe",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-first-A"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-me-first",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "account": {
+            "user_id": "10000000-0000-4000-8000-000000000005",
+            "login": "qa_first",
+            "display_name": "Первый вход",
+            "role": "user",
+            "is_primary_admin": false,
+            "status": "active",
+            "must_change_password": true,
+            "created_at": "2026-12-07T08:00:00Z",
+            "blocked_at": null
+          },
+          "csrf_token": "qa-csrf-first-A",
+          "expires_at": "2026-12-17T09:00:00Z"
+        }
+      }
+    },
+    {
+      "id": "me-no-session",
+      "description": "Cookie отсутствует",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "valid",
+      "request": {
+        "method": "GET",
+        "path_template": "/auth/me",
+        "operation_id": "getMe",
+        "headers": {}
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-me-no-session",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "AUTH_REQUIRED",
+          "message": "Войдите в систему.",
+          "trace_id": "qa-lk15a-me-no-session"
+        }
+      }
+    },
+    {
+      "id": "me-expired",
+      "description": "Абсолютный срок 7 дней истёк",
+      "precondition": "Тестовые часы: 2026-12-17T09:00:00Z; cookie сессии A.",
+      "request_schema": "valid",
+      "request": {
+        "method": "GET",
+        "path_template": "/auth/me",
+        "operation_id": "getMe",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-user-A"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-me-expired",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "SESSION_EXPIRED",
+          "message": "Сессия истекла. Войдите снова.",
+          "trace_id": "qa-lk15a-me-expired"
+        }
+      }
+    },
+    {
+      "id": "me-revoked",
+      "description": "Сессия отозвана или учётная запись заблокирована/удалена",
+      "precondition": "В изолированном тесте сессия заранее отозвана либо учётная запись блокирована/удалена.",
+      "request_schema": "valid",
+      "request": {
+        "method": "GET",
+        "path_template": "/auth/me",
+        "operation_id": "getMe",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-user-A"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-me-revoked",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "AUTH_REQUIRED",
+          "message": "Войдите в систему.",
+          "trace_id": "qa-lk15a-me-revoked"
+        }
+      }
+    },
+    {
+      "id": "chats-first-denied",
+      "description": "Чаты недоступны до смены пароля",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "valid",
+      "request": {
+        "method": "GET",
+        "path_template": "/chats",
+        "operation_id": "listChats",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-first-A"
+        }
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-chats-first-denied",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "PASSWORD_CHANGE_REQUIRED",
+          "message": "Необходимо сменить пароль.",
+          "trace_id": "qa-lk15a-chats-first-denied"
+        }
+      }
+    },
+    {
+      "id": "chats-ok",
+      "description": "Доступный GET без CSRF",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "valid",
+      "request": {
+        "method": "GET",
+        "path_template": "/chats",
+        "operation_id": "listChats",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-user-A"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-chats-ok",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "items": []
+        }
+      }
+    },
+    {
+      "id": "admin-user-denied",
+      "description": "Пользователь не имеет роли administrator",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "valid",
+      "request": {
+        "method": "GET",
+        "path_template": "/admin/users",
+        "operation_id": "listUsers",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-user-A"
+        }
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-admin-user-denied",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "FORBIDDEN",
+          "message": "Недостаточно прав.",
+          "trace_id": "qa-lk15a-admin-user-denied"
+        }
+      }
+    },
+    {
+      "id": "create-no-session",
+      "description": "Изменение без сессии",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "valid",
+      "request": {
+        "method": "POST",
+        "path_template": "/chats",
+        "operation_id": "createChat",
+        "headers": {
+          "X-CSRF-Token": "qa-csrf-user-A",
+          "Origin": "https://ui.test",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "title": "Тестовый чат"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-create-no-session",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "AUTH_REQUIRED",
+          "message": "Войдите в систему.",
+          "trace_id": "qa-lk15a-create-no-session"
+        }
+      }
+    },
+    {
+      "id": "create-no-csrf",
+      "description": "Изменение без заголовка CSRF",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "valid",
+      "request": {
+        "method": "POST",
+        "path_template": "/chats",
+        "operation_id": "createChat",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-user-A",
+          "Origin": "https://ui.test",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "title": "Тестовый чат"
+        }
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-create-no-csrf",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "CSRF_INVALID",
+          "message": "Обновите страницу и повторите действие.",
+          "trace_id": "qa-lk15a-create-no-csrf"
+        }
+      }
+    },
+    {
+      "id": "create-bad-csrf",
+      "description": "Неверный токен",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "valid",
+      "request": {
+        "method": "POST",
+        "path_template": "/chats",
+        "operation_id": "createChat",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-user-A",
+          "X-CSRF-Token": "qa-csrf-invalid",
+          "Origin": "https://ui.test",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "title": "Тестовый чат"
+        }
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-create-bad-csrf",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "CSRF_INVALID",
+          "message": "Обновите страницу и повторите действие.",
+          "trace_id": "qa-lk15a-create-bad-csrf"
+        }
+      }
+    },
+    {
+      "id": "create-other-session-csrf",
+      "description": "Токен другой сессии",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "valid",
+      "request": {
+        "method": "POST",
+        "path_template": "/chats",
+        "operation_id": "createChat",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-user-A",
+          "X-CSRF-Token": "qa-csrf-first-A",
+          "Origin": "https://ui.test",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "title": "Тестовый чат"
+        }
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-create-other-session-csrf",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "CSRF_INVALID",
+          "message": "Обновите страницу и повторите действие.",
+          "trace_id": "qa-lk15a-create-other-session-csrf"
+        }
+      }
+    },
+    {
+      "id": "create-no-origin",
+      "description": "Изменение с верным токеном, но без Origin",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "valid",
+      "request": {
+        "method": "POST",
+        "path_template": "/chats",
+        "operation_id": "createChat",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-user-A",
+          "X-CSRF-Token": "qa-csrf-user-A",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "title": "Тестовый чат"
+        }
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-create-no-origin",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "FORBIDDEN",
+          "message": "Недостаточно прав.",
+          "trace_id": "qa-lk15a-create-no-origin"
+        }
+      }
+    },
+    {
+      "id": "create-other-origin",
+      "description": "Изменение с недоверенным Origin",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "valid",
+      "request": {
+        "method": "POST",
+        "path_template": "/chats",
+        "operation_id": "createChat",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-user-A",
+          "X-CSRF-Token": "qa-csrf-user-A",
+          "Origin": "https://other.test",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "title": "Тестовый чат"
+        }
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-create-other-origin",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "FORBIDDEN",
+          "message": "Недостаточно прав.",
+          "trace_id": "qa-lk15a-create-other-origin"
+        }
+      }
+    },
+    {
+      "id": "create-ok",
+      "description": "Изменение с действительной сессией, CSRF и Origin",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "valid",
+      "request": {
+        "method": "POST",
+        "path_template": "/chats",
+        "operation_id": "createChat",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-user-A",
+          "X-CSRF-Token": "qa-csrf-user-A",
+          "Origin": "https://ui.test",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "title": "Тестовый чат"
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-create-ok",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "chat_id": "20000000-0000-4000-8000-000000000001",
+          "title": "Тестовый чат",
+          "project_id": null,
+          "created_at": "2026-12-10T09:00:00Z",
+          "updated_at": "2026-12-10T09:00:00Z",
+          "active_request_id": null,
+          "can_write": true
+        }
+      }
+    },
+    {
+      "id": "password-wrong-current",
+      "description": "Неверный текущий пароль",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "valid",
+      "request": {
+        "method": "POST",
+        "path_template": "/auth/password",
+        "operation_id": "changePassword",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-first-A",
+          "X-CSRF-Token": "qa-csrf-first-A",
+          "Origin": "https://ui.test",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "current_password": "Wrong-only",
+          "new_password": "Synthetic-Changed-02"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-password-wrong-current",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "INVALID_CREDENTIALS",
+          "message": "Неверный логин или пароль.",
+          "trace_id": "qa-lk15a-password-wrong-current"
+        }
+      }
+    },
+    {
+      "id": "password-short",
+      "description": "Новый пароль короче 12 символов",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "invalid",
+      "request": {
+        "method": "POST",
+        "path_template": "/auth/password",
+        "operation_id": "changePassword",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-first-A",
+          "X-CSRF-Token": "qa-csrf-first-A",
+          "Origin": "https://ui.test",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "current_password": "Synthetic-Initial-01",
+          "new_password": "short"
+        }
+      },
+      "response": {
+        "status": 422,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-password-short",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "VALIDATION_ERROR",
+          "message": "Проверьте введённые данные.",
+          "trace_id": "qa-lk15a-password-short"
+        }
+      }
+    },
+    {
+      "id": "password-ok",
+      "description": "Смена пароля с ротацией сессии и CSRF",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "valid",
+      "request": {
+        "method": "POST",
+        "path_template": "/auth/password",
+        "operation_id": "changePassword",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-first-A",
+          "X-CSRF-Token": "qa-csrf-first-A",
+          "Origin": "https://ui.test",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "current_password": "Synthetic-Initial-01",
+          "new_password": "Synthetic-Changed-02"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-password-ok",
+          "Content-Type": "application/json",
+          "Set-Cookie": "__Host-gateway_session=qa-session-first-B; Path=/; Secure; HttpOnly; SameSite=Lax; Expires=Thu, 17 Dec 2026 09:05:00 GMT"
+        },
+        "json": {
+          "account": {
+            "user_id": "10000000-0000-4000-8000-000000000005",
+            "login": "qa_first",
+            "display_name": "Первый вход",
+            "role": "user",
+            "is_primary_admin": false,
+            "status": "active",
+            "must_change_password": false,
+            "created_at": "2026-12-07T08:00:00Z",
+            "blocked_at": null
+          },
+          "csrf_token": "qa-csrf-first-B",
+          "expires_at": "2026-12-17T09:05:00Z"
+        }
+      }
+    },
+    {
+      "id": "old-session-after-password",
+      "description": "Старая cookie после смены пароля",
+      "precondition": "После password-ok.",
+      "request_schema": "valid",
+      "request": {
+        "method": "GET",
+        "path_template": "/auth/me",
+        "operation_id": "getMe",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-first-A"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-old-session-after-password",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "AUTH_REQUIRED",
+          "message": "Войдите в систему.",
+          "trace_id": "qa-lk15a-old-session-after-password"
+        }
+      }
+    },
+    {
+      "id": "old-csrf-new-session",
+      "description": "Старая CSRF при новой cookie",
+      "precondition": "После password-ok.",
+      "request_schema": "valid",
+      "request": {
+        "method": "POST",
+        "path_template": "/chats",
+        "operation_id": "createChat",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-first-B",
+          "X-CSRF-Token": "qa-csrf-first-A",
+          "Origin": "https://ui.test",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "title": "Тестовый чат"
+        }
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-old-csrf-new-session",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "CSRF_INVALID",
+          "message": "Обновите страницу и повторите действие.",
+          "trace_id": "qa-lk15a-old-csrf-new-session"
+        }
+      }
+    },
+    {
+      "id": "me-after-password",
+      "description": "Восстановление новой сессии",
+      "precondition": "После password-ok.",
+      "request_schema": "valid",
+      "request": {
+        "method": "GET",
+        "path_template": "/auth/me",
+        "operation_id": "getMe",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-first-B"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-me-after-password",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "account": {
+            "user_id": "10000000-0000-4000-8000-000000000005",
+            "login": "qa_first",
+            "display_name": "Первый вход",
+            "role": "user",
+            "is_primary_admin": false,
+            "status": "active",
+            "must_change_password": false,
+            "created_at": "2026-12-07T08:00:00Z",
+            "blocked_at": null
+          },
+          "csrf_token": "qa-csrf-first-B",
+          "expires_at": "2026-12-17T09:05:00Z"
+        }
+      }
+    },
+    {
+      "id": "logout-first",
+      "description": "Выход до смены временного пароля",
+      "precondition": "Отдельный прогон login-first без password-ok.",
+      "request_schema": "valid",
+      "request": {
+        "method": "POST",
+        "path_template": "/auth/logout",
+        "operation_id": "logout",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-first-A",
+          "X-CSRF-Token": "qa-csrf-first-A",
+          "Origin": "https://ui.test"
+        }
+      },
+      "response": {
+        "status": 204,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-logout-first",
+          "Set-Cookie": "__Host-gateway_session=; Path=/; Secure; HttpOnly; SameSite=Lax; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+        },
+        "json": null
+      }
+    },
+    {
+      "id": "logout-ok",
+      "description": "Выход и очистка cookie",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "valid",
+      "request": {
+        "method": "POST",
+        "path_template": "/auth/logout",
+        "operation_id": "logout",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-user-A",
+          "X-CSRF-Token": "qa-csrf-user-A",
+          "Origin": "https://ui.test"
+        }
+      },
+      "response": {
+        "status": 204,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-logout-ok",
+          "Set-Cookie": "__Host-gateway_session=; Path=/; Secure; HttpOnly; SameSite=Lax; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+        },
+        "json": null
+      }
+    },
+    {
+      "id": "logout-no-csrf",
+      "description": "Выход без токена запрещён",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "valid",
+      "request": {
+        "method": "POST",
+        "path_template": "/auth/logout",
+        "operation_id": "logout",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-user-A",
+          "Origin": "https://ui.test"
+        }
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-logout-no-csrf",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "CSRF_INVALID",
+          "message": "Обновите страницу и повторите действие.",
+          "trace_id": "qa-lk15a-logout-no-csrf"
+        }
+      }
+    },
+    {
+      "id": "me-after-logout",
+      "description": "Повторная попытка со старой cookie",
+      "precondition": "После logout-ok.",
+      "request_schema": "valid",
+      "request": {
+        "method": "GET",
+        "path_template": "/auth/me",
+        "operation_id": "getMe",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-user-A"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-me-after-logout",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "AUTH_REQUIRED",
+          "message": "Войдите в систему.",
+          "trace_id": "qa-lk15a-me-after-logout"
+        }
+      }
+    },
+    {
+      "id": "resource-not-found",
+      "description": "Ресурс не найден или недоступен",
+      "precondition": "Изолированный тестовый сценарий, синтетические данные.",
+      "request_schema": "valid",
+      "request": {
+        "method": "GET",
+        "path_template": "/chats/{id}",
+        "operation_id": "getChat",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-user-A"
+        },
+        "path_params": {
+          "id": "20000000-0000-4000-8000-000000000099"
+        }
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-resource-not-found",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "NOT_FOUND",
+          "message": "Ресурс не найден.",
+          "trace_id": "qa-lk15a-resource-not-found"
+        }
+      }
+    },
+    {
+      "id": "conflict-state",
+      "description": "Состояние изменилось; требуется обновление",
+      "precondition": "Синтетический ответ общей обработки ошибок; не утверждает, что обычное создание чата вызывает конфликт.",
+      "request_schema": "valid",
+      "request": {
+        "method": "POST",
+        "path_template": "/chats",
+        "operation_id": "createChat",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-user-A",
+          "X-CSRF-Token": "qa-csrf-user-A",
+          "Origin": "https://ui.test",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "title": "Тестовый чат"
+        }
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-conflict-state",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "STATE_CONFLICT",
+          "message": "Состояние изменилось. Обновите данные.",
+          "trace_id": "qa-lk15a-conflict-state"
+        }
+      }
+    },
+    {
+      "id": "service-error",
+      "description": "Синтетическая общая ошибка при восстановлении сессии",
+      "precondition": "Ошибка задаётся тестовым транспортом; сервер не ломать.",
+      "request_schema": "valid",
+      "request": {
+        "method": "GET",
+        "path_template": "/auth/me",
+        "operation_id": "getMe",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-user-A"
+        }
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-service-error",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "INTERNAL_ERROR",
+          "message": "Внутренняя ошибка сервера.",
+          "trace_id": "qa-lk15a-service-error"
+        }
+      }
+    },
+    {
+      "id": "service-unavailable",
+      "description": "Синтетическая общая ошибка при восстановлении сессии",
+      "precondition": "Ошибка задаётся тестовым транспортом; сервер не ломать.",
+      "request_schema": "valid",
+      "request": {
+        "method": "GET",
+        "path_template": "/auth/me",
+        "operation_id": "getMe",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-user-A"
+        }
+      },
+      "response": {
+        "status": 503,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-service-unavailable",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "Сервис временно недоступен.",
+          "trace_id": "qa-lk15a-service-unavailable"
+        }
+      }
+    },
+    {
+      "id": "service-timeout",
+      "description": "Синтетическая общая ошибка при восстановлении сессии",
+      "precondition": "Ошибка задаётся тестовым транспортом; сервер не ломать.",
+      "request_schema": "valid",
+      "request": {
+        "method": "GET",
+        "path_template": "/auth/me",
+        "operation_id": "getMe",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-user-A"
+        }
+      },
+      "response": {
+        "status": 504,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-service-timeout",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "DEADLINE_EXCEEDED",
+          "message": "Время ожидания истекло.",
+          "trace_id": "qa-lk15a-service-timeout"
+        }
+      }
+    },
+    {
+      "id": "invite-gone",
+      "description": "Срок действия приглашения истёк",
+      "precondition": "Синтетический ответ тестового транспорта; реальную загрузку/приглашение/большой запрос не выполнять.",
+      "request_schema": "valid",
+      "request": {
+        "method": "POST",
+        "operation_id": "acceptInvite",
+        "path_template": "/invitations/accept",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-user-A",
+          "X-CSRF-Token": "qa-csrf-user-A",
+          "Origin": "https://ui.test",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "token": "qa-expired-invite"
+        }
+      },
+      "response": {
+        "status": 410,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-invite-gone",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "GONE",
+          "message": "Срок хранения данных истёк.",
+          "trace_id": "qa-lk15a-invite-gone"
+        }
+      }
+    },
+    {
+      "id": "request-too-large",
+      "description": "Предельный размер запроса превышен",
+      "precondition": "Синтетический ответ тестового транспорта; реальную загрузку/приглашение/большой запрос не выполнять.",
+      "request_schema": "valid",
+      "request": {
+        "method": "POST",
+        "operation_id": "sendMessage",
+        "path_template": "/chats/{id}/messages",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-user-A",
+          "X-CSRF-Token": "qa-csrf-user-A",
+          "Origin": "https://ui.test",
+          "Content-Type": "application/json",
+          "Idempotency-Key": "qa-lk15a-size"
+        },
+        "path_params": {
+          "id": "20000000-0000-4000-8000-000000000001"
+        },
+        "json": {
+          "text": "Тестовый текст",
+          "model": {
+            "mode": "auto"
+          },
+          "file_ids": [],
+          "skill_ids": []
+        }
+      },
+      "response": {
+        "status": 413,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-request-too-large",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "REQUEST_TOO_LARGE",
+          "message": "Превышен размер запроса.",
+          "trace_id": "qa-lk15a-request-too-large"
+        }
+      }
+    },
+    {
+      "id": "file-unsupported",
+      "description": "Формат данных не поддерживается",
+      "precondition": "Синтетический ответ тестового транспорта; реальную загрузку/приглашение/большой запрос не выполнять.",
+      "request_schema": "multipart-metadata",
+      "request": {
+        "method": "POST",
+        "operation_id": "uploadFile",
+        "path_template": "/files",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-user-A",
+          "X-CSRF-Token": "qa-csrf-user-A",
+          "Origin": "https://ui.test",
+          "Content-Type": "multipart/form-data"
+        },
+        "multipart_metadata": {
+          "file": "<synthetic binary placeholder>",
+          "metadata": {
+            "chat_id": "20000000-0000-4000-8000-000000000001"
+          }
+        }
+      },
+      "response": {
+        "status": 415,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-file-unsupported",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "UNSUPPORTED_MEDIA_TYPE",
+          "message": "Формат данных не поддерживается.",
+          "trace_id": "qa-lk15a-file-unsupported"
+        }
+      }
+    },
+    {
+      "id": "me-invalid-cookie",
+      "description": "Cookie с несуществующим идентификатором",
+      "precondition": "Тестовый идентификатор отсутствует в хранилище.",
+      "request_schema": "valid",
+      "request": {
+        "method": "GET",
+        "path_template": "/auth/me",
+        "operation_id": "getMe",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-nonexistent-session"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-me-invalid-cookie",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "AUTH_REQUIRED",
+          "message": "Войдите в систему.",
+          "trace_id": "qa-lk15a-me-invalid-cookie"
+        }
+      }
+    },
+    {
+      "id": "me-forged-actor",
+      "description": "Произвольный X-Actor-Id не заменяет проверенную сессию",
+      "precondition": "Нет cookie сессии.",
+      "request_schema": "valid",
+      "request": {
+        "method": "GET",
+        "path_template": "/auth/me",
+        "operation_id": "getMe",
+        "headers": {
+          "X-Actor-Id": "10000000-0000-4000-8000-000000000001"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-me-forged-actor",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "code": "AUTH_REQUIRED",
+          "message": "Войдите в систему.",
+          "trace_id": "qa-lk15a-me-forged-actor"
+        }
+      }
+    },
+    {
+      "id": "me-before-expiry",
+      "description": "За секунду до истечения сессия действует без продления",
+      "precondition": "Тестовые часы 2026-12-17T08:59:59Z; cookie сессии A.",
+      "request_schema": "valid",
+      "request": {
+        "method": "GET",
+        "path_template": "/auth/me",
+        "operation_id": "getMe",
+        "headers": {
+          "Cookie": "__Host-gateway_session=qa-session-user-A"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Trace-Id": "qa-lk15a-me-before-expiry",
+          "Content-Type": "application/json"
+        },
+        "json": {
+          "account": {
+            "user_id": "10000000-0000-4000-8000-000000000001",
+            "login": "qa_user",
+            "display_name": "Тестовый пользователь",
+            "role": "user",
+            "is_primary_admin": false,
+            "status": "active",
+            "must_change_password": false,
+            "created_at": "2026-12-07T08:00:00Z",
+            "blocked_at": null
+          },
+          "csrf_token": "qa-csrf-user-A",
+          "expires_at": "2026-12-17T09:00:00Z"
+        }
+      }
+    }
+  ]
+}
