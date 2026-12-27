@@ -1,0 +1,3484 @@
+[
+  {
+    "operation_id": "login",
+    "method": "POST",
+    "path": "/auth/login",
+    "groups": [
+      "B01"
+    ],
+    "access": "Без сессии; проверка Origin.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "429",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/login",
+    "ui_scope": "connected",
+    "notes": "Вход с mock-аккаунтами; Origin проверяется на стенде.",
+    "fr_group": "FR-AUTH",
+    "local_e2e": "UX-05 01–04; UI-20A: smoke роли/профиль",
+    "adapter_file": "frontend/src/features/auth/api/authApi.ts",
+    "adapter_symbol": "authApi.login",
+    "call_sites": [
+      "frontend/src/features/auth/model/session.ts"
+    ],
+    "test_references": [
+      "frontend/tests/contract/client.types.test.ts",
+      "frontend/tests/unit/client.test.ts"
+    ],
+    "schema_fixture": "LK-15A",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getMe",
+    "method": "GET",
+    "path": "/auth/me",
+    "groups": [
+      "B01",
+      "B04"
+    ],
+    "access": "Действующая сессия, включая обязательную смену пароля.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/profile, SessionGate (фон)",
+    "ui_scope": "connected",
+    "notes": "Восстановление сессии, роль и обязательная смена.",
+    "fr_group": "FR-AUTH",
+    "local_e2e": "UX-05 04, 11 (HTTP-stub); UI-20A: smoke роли/профиль",
+    "adapter_file": "frontend/src/features/auth/api/authApi.ts",
+    "adapter_symbol": "authApi.getMe",
+    "call_sites": [
+      "frontend/src/features/auth/model/session.ts"
+    ],
+    "test_references": [
+      "frontend/tests/contract/client.types.test.ts",
+      "frontend/tests/unit/client.test.ts"
+    ],
+    "schema_fixture": "LK-15A",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "changePassword",
+    "method": "POST",
+    "path": "/auth/password",
+    "groups": [
+      "B01"
+    ],
+    "access": "Действующая сессия, включая обязательную смену пароля.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/change-password, /profile, меню",
+    "ui_scope": "connected",
+    "notes": "Обязательная и добровольная смена.",
+    "fr_group": "FR-AUTH",
+    "local_e2e": "UX-05 03",
+    "adapter_file": "frontend/src/features/auth/api/authApi.ts",
+    "adapter_symbol": "authApi.changePassword",
+    "call_sites": [
+      "frontend/src/features/auth/model/session.ts"
+    ],
+    "test_references": [
+      "frontend/tests/unit/auth.test.ts"
+    ],
+    "schema_fixture": "LK-15A",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "logout",
+    "method": "POST",
+    "path": "/auth/logout",
+    "groups": [
+      "B01"
+    ],
+    "access": "Действующая сессия, включая обязательную смену пароля.",
+    "success": [
+      "204"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "Меню пользователя, /change-password",
+    "ui_scope": "connected",
+    "notes": "Выход; реальное завершение cookie не проверено.",
+    "fr_group": "FR-AUTH",
+    "local_e2e": "UX-05 04; UI-20A: smoke роли/профиль",
+    "adapter_file": "frontend/src/features/auth/api/authApi.ts",
+    "adapter_symbol": "authApi.logout",
+    "call_sites": [
+      "frontend/src/features/auth/model/session.ts"
+    ],
+    "test_references": [
+      "frontend/tests/contract/client.types.test.ts",
+      "frontend/tests/unit/client.test.ts"
+    ],
+    "schema_fixture": "LK-15A",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "listChats",
+    "method": "GET",
+    "path": "/chats",
+    "groups": [
+      "B06"
+    ],
+    "access": "Авторизованный сотрудник.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/chats, поиск",
+    "ui_scope": "partial",
+    "notes": "Личные чаты; отдельный проектный список и поиск не подключены.",
+    "fr_group": "FR-CHAT / FR-PROJ",
+    "local_e2e": "UX-05 05, 06",
+    "adapter_file": "frontend/src/features/chats/api/chatsApi.ts",
+    "adapter_symbol": "chatsApi.list",
+    "call_sites": [
+      "frontend/src/features/chats/model/useChatList.ts"
+    ],
+    "test_references": [
+      "frontend/tests/contract/client.types.test.ts",
+      "frontend/tests/unit/auth.test.ts",
+      "frontend/tests/unit/chats.test.ts"
+    ],
+    "schema_fixture": "LK-15A",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "createChat",
+    "method": "POST",
+    "path": "/chats",
+    "groups": [
+      "B06"
+    ],
+    "access": "Владелец личного чата или владелец/редактор проекта.",
+    "success": [
+      "201"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/chats, действия чата",
+    "ui_scope": "partial",
+    "notes": "CRUD личных чатов; проектный контекст отсутствует.",
+    "fr_group": "FR-CHAT / FR-PROJ",
+    "local_e2e": "UX-05 06",
+    "adapter_file": "frontend/src/features/chats/api/chatsApi.ts",
+    "adapter_symbol": "chatsApi.create",
+    "call_sites": [
+      "frontend/src/features/chats/model/useChatMutations.ts"
+    ],
+    "test_references": [
+      "frontend/tests/contract/client.types.test.ts",
+      "frontend/tests/unit/chats.test.ts",
+      "frontend/tests/unit/files.test.ts"
+    ],
+    "schema_fixture": "LK-15A",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "searchChats",
+    "method": "GET",
+    "path": "/chats/search",
+    "groups": [
+      "B06"
+    ],
+    "access": "Авторизованный сотрудник.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/chats, поиск",
+    "ui_scope": "partial",
+    "notes": "Личные чаты; отдельный проектный список и поиск не подключены.",
+    "fr_group": "FR-CHAT / FR-PROJ",
+    "local_e2e": "UX-05 05, 06",
+    "adapter_file": "frontend/src/features/chats/api/chatsApi.ts",
+    "adapter_symbol": "chatsApi.search",
+    "call_sites": [
+      "frontend/src/features/chats/model/useChatList.ts"
+    ],
+    "test_references": [
+      "frontend/tests/contract/client.types.test.ts",
+      "frontend/tests/unit/chats.test.ts",
+      "frontend/tests/unit/messageHistory.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getChat",
+    "method": "GET",
+    "path": "/chats/{id}",
+    "groups": [
+      "B06"
+    ],
+    "access": "Владелец личного чата или участник проекта.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/chats/:chatId, история",
+    "ui_scope": "partial",
+    "notes": "Личный маршрут отклоняет project_id; проектная история ожидает экран.",
+    "fr_group": "FR-CHAT / FR-PROJ",
+    "local_e2e": "UX-05 05, 07–11; UX-06 (отказ файла)",
+    "adapter_file": "frontend/src/features/chats/api/chatsApi.ts",
+    "adapter_symbol": "chatsApi.get",
+    "call_sites": [
+      "frontend/src/features/chats/model/generationStore.ts",
+      "frontend/src/features/chats/model/useChat.ts"
+    ],
+    "test_references": [
+      "frontend/tests/contract/client.types.test.ts",
+      "frontend/tests/unit/chats.test.ts",
+      "frontend/tests/unit/client.test.ts",
+      "frontend/tests/unit/generation.test.ts"
+    ],
+    "schema_fixture": "LK-15A",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "renameChat",
+    "method": "PATCH",
+    "path": "/chats/{id}",
+    "groups": [
+      "B06",
+      "B20"
+    ],
+    "access": "Владелец личного чата или владелец/редактор проекта.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/chats, действия чата",
+    "ui_scope": "partial",
+    "notes": "CRUD личных чатов; проектный контекст отсутствует.",
+    "fr_group": "FR-CHAT / FR-PROJ",
+    "local_e2e": "UX-05 06",
+    "adapter_file": "frontend/src/features/chats/api/chatsApi.ts",
+    "adapter_symbol": "chatsApi.rename",
+    "call_sites": [
+      "frontend/src/features/chats/model/useChatMutations.ts"
+    ],
+    "test_references": [
+      "frontend/tests/contract/client.types.test.ts",
+      "frontend/tests/unit/chats.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "deleteChat",
+    "method": "DELETE",
+    "path": "/chats/{id}",
+    "groups": [
+      "B06",
+      "B20"
+    ],
+    "access": "Владелец личного чата или владелец/редактор проекта.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/chats, действия чата",
+    "ui_scope": "partial",
+    "notes": "CRUD личных чатов; проектный контекст отсутствует.",
+    "fr_group": "FR-CHAT / FR-PROJ",
+    "local_e2e": "UX-05 06",
+    "adapter_file": "frontend/src/features/chats/api/chatsApi.ts",
+    "adapter_symbol": "chatsApi.remove",
+    "call_sites": [
+      "frontend/src/features/chats/model/useChatMutations.ts"
+    ],
+    "test_references": [
+      "frontend/tests/contract/client.types.test.ts",
+      "frontend/tests/unit/chats.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "listMessages",
+    "method": "GET",
+    "path": "/chats/{id}/messages",
+    "groups": [
+      "B06",
+      "B10"
+    ],
+    "access": "Владелец личного чата или участник проекта.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/chats/:chatId, история",
+    "ui_scope": "partial",
+    "notes": "Личный маршрут отклоняет project_id; проектная история ожидает экран.",
+    "fr_group": "FR-CHAT / FR-PROJ",
+    "local_e2e": "UX-05 05, 07–11; UX-06 (отказ файла)",
+    "adapter_file": "frontend/src/features/chats/api/chatsApi.ts",
+    "adapter_symbol": "chatsApi.messages",
+    "call_sites": [
+      "frontend/src/features/chats/model/useChatMessages.ts"
+    ],
+    "test_references": [
+      "frontend/tests/contract/client.types.test.ts",
+      "frontend/tests/unit/chats.test.ts",
+      "frontend/tests/unit/client.test.ts",
+      "frontend/tests/unit/files.test.ts",
+      "frontend/tests/unit/generation.test.ts",
+      "frontend/tests/unit/messageHistory.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "sendMessage",
+    "method": "POST",
+    "path": "/chats/{id}/messages",
+    "groups": [
+      "B09"
+    ],
+    "access": "Владелец личного чата или владелец/редактор проекта.",
+    "success": [
+      "202"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "429",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "Idempotency-Key",
+      "X-CSRF-Token"
+    ],
+    "screen": "/chats/:chatId, отправка и polling",
+    "ui_scope": "partial",
+    "notes": "Подключены личные чаты, Auto/manual, статусы и восстановление; проектный экран не подключён.",
+    "fr_group": "FR-CHAT / FR-JOB / FR-PROJ",
+    "local_e2e": "UX-05 07–11; UX-06 IT-03/28",
+    "adapter_file": "frontend/src/features/chats/api/chatsApi.ts",
+    "adapter_symbol": "chatsApi.send",
+    "call_sites": [
+      "frontend/src/features/chats/model/generationStore.ts"
+    ],
+    "test_references": [
+      "frontend/tests/contract/client.types.test.ts",
+      "frontend/tests/unit/chats.test.ts",
+      "frontend/tests/unit/client.test.ts",
+      "frontend/tests/unit/files.test.ts",
+      "frontend/tests/unit/generation.test.ts",
+      "frontend/tests/unit/skills.test.ts"
+    ],
+    "schema_fixture": "LK-15A",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getRequest",
+    "method": "GET",
+    "path": "/requests/{id}",
+    "groups": [
+      "B10"
+    ],
+    "access": "Владелец личного чата или участник проекта.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/chats/:chatId, отправка и polling",
+    "ui_scope": "partial",
+    "notes": "Подключены личные чаты, Auto/manual, статусы и восстановление; проектный экран не подключён.",
+    "fr_group": "FR-CHAT / FR-JOB / FR-PROJ",
+    "local_e2e": "UX-05 07–11; UX-06 IT-03/28",
+    "adapter_file": "frontend/src/features/chats/api/chatsApi.ts",
+    "adapter_symbol": "chatsApi.request",
+    "call_sites": [
+      "frontend/src/features/chats/model/generationStore.ts"
+    ],
+    "test_references": [
+      "frontend/tests/contract/client.types.test.ts",
+      "frontend/tests/unit/generation.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "listProjects",
+    "method": "GET",
+    "path": "/projects",
+    "groups": [
+      "B07"
+    ],
+    "access": "Авторизованный сотрудник.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/files → Файлы проектов; /projects (план)",
+    "ui_scope": "partial",
+    "notes": "Список используется для файловой библиотеки, экран управления проектами заглушка.",
+    "fr_group": "FR-PROJ / FR-FILE",
+    "local_e2e": "UX-06 IT-02",
+    "adapter_file": "frontend/src/features/files/api/filesApi.ts",
+    "adapter_symbol": "filesApi.projects",
+    "call_sites": [
+      "frontend/src/features/files/components/FileLibrary.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/files.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "createProject",
+    "method": "POST",
+    "path": "/projects",
+    "groups": [
+      "B07"
+    ],
+    "access": "Авторизованный сотрудник.",
+    "success": [
+      "201"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/projects, карточка проекта и участники (план)",
+    "ui_scope": "missing",
+    "notes": "Нет клиентской обёртки и готовой страницы.",
+    "fr_group": "FR-PROJ",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getProject",
+    "method": "GET",
+    "path": "/projects/{id}",
+    "groups": [
+      "B07"
+    ],
+    "access": "Участник проекта.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/projects, карточка проекта и участники (план)",
+    "ui_scope": "missing",
+    "notes": "Нет клиентской обёртки и готовой страницы.",
+    "fr_group": "FR-PROJ",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "renameProject",
+    "method": "PATCH",
+    "path": "/projects/{id}",
+    "groups": [
+      "B07",
+      "B20"
+    ],
+    "access": "Владелец или редактор проекта.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/projects, карточка проекта и участники (план)",
+    "ui_scope": "missing",
+    "notes": "Нет клиентской обёртки и готовой страницы.",
+    "fr_group": "FR-PROJ",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "deleteProject",
+    "method": "DELETE",
+    "path": "/projects/{id}",
+    "groups": [
+      "B07",
+      "B20"
+    ],
+    "access": "Владелец проекта.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/projects, карточка проекта и участники (план)",
+    "ui_scope": "missing",
+    "notes": "Нет клиентской обёртки и готовой страницы.",
+    "fr_group": "FR-PROJ",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "listMembers",
+    "method": "GET",
+    "path": "/projects/{id}/members",
+    "groups": [
+      "B07"
+    ],
+    "access": "Участник проекта.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/projects, карточка проекта и участники (план)",
+    "ui_scope": "missing",
+    "notes": "Нет клиентской обёртки и готовой страницы.",
+    "fr_group": "FR-PROJ",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "changeMemberRole",
+    "method": "PATCH",
+    "path": "/projects/{id}/members/{user_id}",
+    "groups": [
+      "B07",
+      "B20"
+    ],
+    "access": "Владелец проекта.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/projects, карточка проекта и участники (план)",
+    "ui_scope": "missing",
+    "notes": "Нет клиентской обёртки и готовой страницы.",
+    "fr_group": "FR-PROJ",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "removeMember",
+    "method": "DELETE",
+    "path": "/projects/{id}/members/{user_id}",
+    "groups": [
+      "B07",
+      "B20"
+    ],
+    "access": "Владелец проекта.",
+    "success": [
+      "204"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/projects, карточка проекта и участники (план)",
+    "ui_scope": "missing",
+    "notes": "Нет клиентской обёртки и готовой страницы.",
+    "fr_group": "FR-PROJ",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "listInvites",
+    "method": "GET",
+    "path": "/projects/{id}/invitations",
+    "groups": [
+      "B08"
+    ],
+    "access": "Владелец проекта.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/projects, приглашения / переход по ссылке (план)",
+    "ui_scope": "missing",
+    "notes": "UI приглашений и обработчик перехода отсутствуют, IT-16/25 заблокированы.",
+    "fr_group": "FR-PROJ",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "createInvite",
+    "method": "POST",
+    "path": "/projects/{id}/invitations",
+    "groups": [
+      "B08",
+      "B20"
+    ],
+    "access": "Владелец проекта.",
+    "success": [
+      "201"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/projects, приглашения / переход по ссылке (план)",
+    "ui_scope": "missing",
+    "notes": "UI приглашений и обработчик перехода отсутствуют, IT-16/25 заблокированы.",
+    "fr_group": "FR-PROJ",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "revokeInvite",
+    "method": "DELETE",
+    "path": "/projects/{id}/invitations/{invite_id}",
+    "groups": [
+      "B08",
+      "B20"
+    ],
+    "access": "Владелец проекта.",
+    "success": [
+      "204"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/projects, приглашения / переход по ссылке (план)",
+    "ui_scope": "missing",
+    "notes": "UI приглашений и обработчик перехода отсутствуют, IT-16/25 заблокированы.",
+    "fr_group": "FR-PROJ",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "acceptInvite",
+    "method": "POST",
+    "path": "/invitations/accept",
+    "groups": [
+      "B08"
+    ],
+    "access": "Авторизованный сотрудник, действующая ссылка.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "410",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/projects, приглашения / переход по ссылке (план)",
+    "ui_scope": "missing",
+    "notes": "UI приглашений и обработчик перехода отсутствуют, IT-16/25 заблокированы.",
+    "fr_group": "FR-PROJ",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "LK-15A",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "uploadFile",
+    "method": "POST",
+    "path": "/files",
+    "groups": [
+      "B28",
+      "F01"
+    ],
+    "access": "Владелец личного чата или владелец/редактор проекта.",
+    "success": [
+      "201"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "413",
+      "415",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/chats, вложения",
+    "ui_scope": "partial",
+    "notes": "Загрузка личных чатов, общий компонент готов; проектный чат не подключён.",
+    "fr_group": "FR-FILE",
+    "local_e2e": "UX-06 IT-03/17",
+    "adapter_file": "frontend/src/features/files/api/filesApi.ts",
+    "adapter_symbol": "filesApi.upload",
+    "call_sites": [
+      "frontend/src/features/files/model/attachmentDrafts.ts"
+    ],
+    "test_references": [
+      "frontend/tests/contract/client.types.test.ts",
+      "frontend/tests/unit/client.test.ts",
+      "frontend/tests/unit/files.test.ts",
+      "frontend/tests/unit/generation.test.ts"
+    ],
+    "schema_fixture": "LK-15A",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "listFiles",
+    "method": "GET",
+    "path": "/files",
+    "groups": [
+      "B28",
+      "F02"
+    ],
+    "access": "Авторизованный сотрудник.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/files, вкладки; /chats, вложения",
+    "ui_scope": "connected",
+    "notes": "Личная/проектная библиотека и доступные оригиналы; реальная ACL и File Service не проверены.",
+    "fr_group": "FR-FILE",
+    "local_e2e": "UX-06 IT-02/03/17",
+    "adapter_file": "frontend/src/features/files/api/filesApi.ts",
+    "adapter_symbol": "filesApi.list",
+    "call_sites": [
+      "frontend/src/features/files/model/library.ts",
+      "frontend/src/features/files/model/useFiles.ts"
+    ],
+    "test_references": [
+      "frontend/tests/unit/files.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getFile",
+    "method": "GET",
+    "path": "/files/{id}",
+    "groups": [
+      "B28",
+      "F02"
+    ],
+    "access": "Пользователь с актуальным доступом к файлу.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/files, вкладки; /chats, вложения",
+    "ui_scope": "connected",
+    "notes": "Личная/проектная библиотека и доступные оригиналы; реальная ACL и File Service не проверены.",
+    "fr_group": "FR-FILE",
+    "local_e2e": "UX-06 IT-02/03/17",
+    "adapter_file": "frontend/src/features/files/api/filesApi.ts",
+    "adapter_symbol": "filesApi.info",
+    "call_sites": [
+      "frontend/src/features/files/model/attachmentDrafts.ts",
+      "frontend/src/features/files/model/useFileInfo.ts"
+    ],
+    "test_references": [
+      "frontend/tests/contract/client.types.test.ts",
+      "frontend/tests/unit/files.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "deleteFile",
+    "method": "DELETE",
+    "path": "/files/{id}",
+    "groups": [
+      "B20",
+      "B28",
+      "F03"
+    ],
+    "access": "Владелец личного файла либо владелец/редактор проекта.",
+    "success": [
+      "204"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/files, вкладки; /chats, вложения",
+    "ui_scope": "connected",
+    "notes": "Личная/проектная библиотека и доступные оригиналы; реальная ACL и File Service не проверены.",
+    "fr_group": "FR-FILE",
+    "local_e2e": "UX-06 IT-02/03/17",
+    "adapter_file": "frontend/src/features/files/api/filesApi.ts",
+    "adapter_symbol": "filesApi.remove",
+    "call_sites": [
+      "frontend/src/features/files/components/FileLibrary.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/files.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "downloadFile",
+    "method": "GET",
+    "path": "/files/{id}/download",
+    "groups": [
+      "B28",
+      "F02"
+    ],
+    "access": "Пользователь с актуальным доступом к файлу.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/files, вкладки; /chats, вложения",
+    "ui_scope": "connected",
+    "notes": "Личная/проектная библиотека и доступные оригиналы; реальная ACL и File Service не проверены.",
+    "fr_group": "FR-FILE",
+    "local_e2e": "UX-06 IT-02/03/17",
+    "adapter_file": "frontend/src/features/files/api/filesApi.ts",
+    "adapter_symbol": "filesApi.download",
+    "call_sites": [
+      "frontend/src/features/files/components/MessageAttachments.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/contract/client.types.test.ts",
+      "frontend/tests/unit/client.test.ts",
+      "frontend/tests/unit/files.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "previewFile",
+    "method": "GET",
+    "path": "/files/{id}/preview",
+    "groups": [
+      "B28",
+      "F02"
+    ],
+    "access": "Пользователь с актуальным доступом к файлу.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/files, вкладки; /chats, вложения",
+    "ui_scope": "connected",
+    "notes": "Личная/проектная библиотека и доступные оригиналы; реальная ACL и File Service не проверены.",
+    "fr_group": "FR-FILE",
+    "local_e2e": "UX-06 IT-02/03/17",
+    "adapter_file": "frontend/src/features/files/api/filesApi.ts",
+    "adapter_symbol": "filesApi.preview",
+    "call_sites": [
+      "frontend/src/features/files/components/MessageAttachments.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/contract/client.types.test.ts",
+      "frontend/tests/unit/files.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "listSkills",
+    "method": "GET",
+    "path": "/skills",
+    "groups": [
+      "B28",
+      "F04"
+    ],
+    "access": "Авторизованный сотрудник.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/skills, выбор в чате",
+    "ui_scope": "connected",
+    "notes": "Личные скиллы, CRUD, проверка доступности перед отправкой.",
+    "fr_group": "FR-SKILL",
+    "local_e2e": "UX-06 IT-28",
+    "adapter_file": "frontend/src/features/skills/api/skillsApi.ts",
+    "adapter_symbol": "skillsApi.list",
+    "call_sites": [
+      "frontend/src/features/skills/model/useSkillCatalog.ts"
+    ],
+    "test_references": [
+      "frontend/tests/unit/skills.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "createSkill",
+    "method": "POST",
+    "path": "/skills",
+    "groups": [
+      "B28",
+      "F04"
+    ],
+    "access": "Авторизованный сотрудник.",
+    "success": [
+      "201"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/skills, выбор в чате",
+    "ui_scope": "connected",
+    "notes": "Личные скиллы, CRUD, проверка доступности перед отправкой.",
+    "fr_group": "FR-SKILL",
+    "local_e2e": "UX-06 IT-28",
+    "adapter_file": "frontend/src/features/skills/api/skillsApi.ts",
+    "adapter_symbol": "skillsApi.create",
+    "call_sites": [
+      "frontend/src/features/skills/components/SkillsPage.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/contract/client.types.test.ts",
+      "frontend/tests/unit/generation.test.ts",
+      "frontend/tests/unit/skills.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getSkill",
+    "method": "GET",
+    "path": "/skills/{id}",
+    "groups": [
+      "B28",
+      "F04"
+    ],
+    "access": "Владелец объекта.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/skills, выбор в чате",
+    "ui_scope": "connected",
+    "notes": "Личные скиллы, CRUD, проверка доступности перед отправкой.",
+    "fr_group": "FR-SKILL",
+    "local_e2e": "UX-06 IT-28; отказ недоступного скилла (HTTP-stub)",
+    "adapter_file": "frontend/src/features/skills/api/skillsApi.ts",
+    "adapter_symbol": "skillsApi.info",
+    "call_sites": [
+      "frontend/src/features/chats/model/useSendMessage.ts",
+      "frontend/src/features/skills/components/SkillsPage.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/generation.test.ts",
+      "frontend/tests/unit/skills.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "updateSkill",
+    "method": "PATCH",
+    "path": "/skills/{id}",
+    "groups": [
+      "B28",
+      "F04"
+    ],
+    "access": "Владелец объекта.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/skills, выбор в чате",
+    "ui_scope": "connected",
+    "notes": "Личные скиллы, CRUD, проверка доступности перед отправкой.",
+    "fr_group": "FR-SKILL",
+    "local_e2e": "UX-06 IT-28",
+    "adapter_file": "frontend/src/features/skills/api/skillsApi.ts",
+    "adapter_symbol": "skillsApi.update",
+    "call_sites": [
+      "frontend/src/features/skills/components/SkillsPage.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/contract/client.types.test.ts",
+      "frontend/tests/unit/skills.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "deleteSkill",
+    "method": "DELETE",
+    "path": "/skills/{id}",
+    "groups": [
+      "B28",
+      "F04"
+    ],
+    "access": "Владелец объекта.",
+    "success": [
+      "204"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/skills, выбор в чате",
+    "ui_scope": "connected",
+    "notes": "Личные скиллы, CRUD, проверка доступности перед отправкой.",
+    "fr_group": "FR-SKILL",
+    "local_e2e": "UX-06 IT-28",
+    "adapter_file": "frontend/src/features/skills/api/skillsApi.ts",
+    "adapter_symbol": "skillsApi.remove",
+    "call_sites": [
+      "frontend/src/features/skills/components/SkillsPage.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/generation.test.ts",
+      "frontend/tests/unit/skills.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "listKnowledge",
+    "method": "GET",
+    "path": "/knowledge",
+    "groups": [
+      "B28",
+      "F05"
+    ],
+    "access": "Авторизованный сотрудник.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/files → База знаний; /admin/knowledge",
+    "ui_scope": "connected",
+    "notes": "Чтение и скачивание; общий доступ авторизованных сотрудников.",
+    "fr_group": "FR-KB",
+    "local_e2e": "UI-20A: раздел администратора/библиотека (smoke страницы)",
+    "adapter_file": "frontend/src/features/knowledge/api/knowledgeApi.ts",
+    "adapter_symbol": "knowledgeApi.list",
+    "call_sites": [
+      "frontend/src/features/knowledge/components/KnowledgeLibrary.tsx",
+      "frontend/src/features/knowledge/model/useKnowledge.ts"
+    ],
+    "test_references": [
+      "frontend/tests/unit/knowledge.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getKnowledge",
+    "method": "GET",
+    "path": "/knowledge/{id}",
+    "groups": [
+      "B28",
+      "F05"
+    ],
+    "access": "Авторизованный сотрудник.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/files → База знаний; /admin/knowledge",
+    "ui_scope": "adapter_only",
+    "notes": "knowledgeApi.info существует и тестируется; экран метаданные берёт из списка, прямого вызова в src нет.",
+    "fr_group": "FR-KB",
+    "local_e2e": "",
+    "adapter_file": "frontend/src/features/knowledge/api/knowledgeApi.ts",
+    "adapter_symbol": "knowledgeApi.info",
+    "call_sites": [],
+    "test_references": [
+      "frontend/tests/unit/knowledge.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "downloadKnowledge",
+    "method": "GET",
+    "path": "/knowledge/{id}/download",
+    "groups": [
+      "B28",
+      "F05"
+    ],
+    "access": "Авторизованный сотрудник.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/files → База знаний; /admin/knowledge",
+    "ui_scope": "connected",
+    "notes": "Чтение и скачивание; общий доступ авторизованных сотрудников.",
+    "fr_group": "FR-KB",
+    "local_e2e": "",
+    "adapter_file": "frontend/src/features/knowledge/api/knowledgeApi.ts",
+    "adapter_symbol": "knowledgeApi.download",
+    "call_sites": [
+      "frontend/src/features/knowledge/components/KnowledgeLibrary.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/knowledge.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "uploadKnowledge",
+    "method": "POST",
+    "path": "/admin/knowledge",
+    "groups": [
+      "B20",
+      "B28",
+      "F05"
+    ],
+    "access": "Администратор; защита административных записей.",
+    "success": [
+      "201"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "413",
+      "415",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/admin/knowledge",
+    "ui_scope": "connected",
+    "notes": "Администратор загружает/удаляет; фоновое чтение списка.",
+    "fr_group": "FR-KB",
+    "local_e2e": "",
+    "adapter_file": "frontend/src/features/knowledge/api/knowledgeApi.ts",
+    "adapter_symbol": "knowledgeApi.upload",
+    "call_sites": [
+      "frontend/src/features/knowledge/components/KnowledgeLibrary.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/knowledge.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "deleteKnowledge",
+    "method": "DELETE",
+    "path": "/admin/knowledge/{id}",
+    "groups": [
+      "B20",
+      "B28",
+      "F05"
+    ],
+    "access": "Администратор; защита административных записей.",
+    "success": [
+      "204"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/admin/knowledge",
+    "ui_scope": "connected",
+    "notes": "Администратор загружает/удаляет; фоновое чтение списка.",
+    "fr_group": "FR-KB",
+    "local_e2e": "",
+    "adapter_file": "frontend/src/features/knowledge/api/knowledgeApi.ts",
+    "adapter_symbol": "knowledgeApi.remove",
+    "call_sites": [
+      "frontend/src/features/knowledge/components/KnowledgeLibrary.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/knowledge.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "listModels",
+    "method": "GET",
+    "path": "/models",
+    "groups": [
+      "B18"
+    ],
+    "access": "Авторизованный сотрудник.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/chats, выбор модели (фон)",
+    "ui_scope": "connected",
+    "notes": "Auto/ручной выбор, недоступная модель отключена.",
+    "fr_group": "FR-MODEL / FR-CHAT",
+    "local_e2e": "UX-05 07/08",
+    "adapter_file": "frontend/src/features/chats/api/chatsApi.ts",
+    "adapter_symbol": "chatsApi.models",
+    "call_sites": [
+      "frontend/src/features/chats/model/useModels.ts"
+    ],
+    "test_references": [
+      "frontend/tests/contract/client.types.test.ts",
+      "frontend/tests/unit/files.test.ts",
+      "frontend/tests/unit/generation.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getClientSettings",
+    "method": "GET",
+    "path": "/settings/client",
+    "groups": [
+      "B18"
+    ],
+    "access": "Авторизованный сотрудник.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/chats, /admin/knowledge (фон)",
+    "ui_scope": "connected",
+    "notes": "Ограничения файла и расширения из ответа API.",
+    "fr_group": "FR-FILE",
+    "local_e2e": "",
+    "adapter_file": "frontend/src/features/files/api/filesApi.ts",
+    "adapter_symbol": "filesApi.settings",
+    "call_sites": [
+      "frontend/src/features/chats/model/useSendMessage.ts",
+      "frontend/src/features/knowledge/components/KnowledgeLibrary.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/contract/client.types.test.ts",
+      "frontend/tests/unit/adminSettings.test.ts",
+      "frontend/tests/unit/files.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getMyQuotas",
+    "method": "GET",
+    "path": "/me/quotas",
+    "groups": [
+      "B17"
+    ],
+    "access": "Авторизованный сотрудник.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/usage (план)",
+    "ui_scope": "missing",
+    "notes": "Расход и лимиты: раздел в разработке.",
+    "fr_group": "FR-QUOTA / FR-STAT",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getMyUsage",
+    "method": "GET",
+    "path": "/me/usage",
+    "groups": [
+      "B17"
+    ],
+    "access": "Авторизованный сотрудник.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/usage (план)",
+    "ui_scope": "missing",
+    "notes": "Расход и лимиты: раздел в разработке.",
+    "fr_group": "FR-QUOTA / FR-STAT",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "listUsers",
+    "method": "GET",
+    "path": "/admin/users",
+    "groups": [
+      "B02",
+      "B04"
+    ],
+    "access": "Администратор; защита административных записей.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/admin/chats, фильтр владельца; /admin/users (план)",
+    "ui_scope": "partial",
+    "notes": "Используется как справочник владельцев, самостоятельное управление пользователями заглушка.",
+    "fr_group": "FR-AUTH / FR-AUDIT",
+    "local_e2e": "UI-20A: журнал чатов (smoke страницы; не все фильтры)",
+    "adapter_file": "frontend/src/features/adminChats/api/adminChatsApi.ts",
+    "adapter_symbol": "listChatOwners",
+    "call_sites": [
+      "frontend/src/features/adminChats/components/AdminChatJournal.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/adminChatJournal.test.tsx"
+    ],
+    "schema_fixture": "LK-15A",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "createUser",
+    "method": "POST",
+    "path": "/admin/users",
+    "groups": [
+      "B02",
+      "B20"
+    ],
+    "access": "Администратор; защита административных записей.",
+    "success": [
+      "201"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/admin/users, карточка (план)",
+    "ui_scope": "missing",
+    "notes": "Нет клиентской обёртки и экрана управления учётными записями.",
+    "fr_group": "FR-AUTH",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getUser",
+    "method": "GET",
+    "path": "/admin/users/{id}",
+    "groups": [
+      "B04"
+    ],
+    "access": "Администратор; защита административных записей.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/admin/chats, фильтр владельца; /admin/users (план)",
+    "ui_scope": "partial",
+    "notes": "Используется как справочник владельцев, самостоятельное управление пользователями заглушка.",
+    "fr_group": "FR-AUTH / FR-AUDIT",
+    "local_e2e": "",
+    "adapter_file": "frontend/src/features/adminChats/api/adminChatsApi.ts",
+    "adapter_symbol": "getChatOwner",
+    "call_sites": [
+      "frontend/src/features/adminChats/model/useAdminChatOwner.ts"
+    ],
+    "test_references": [
+      "frontend/tests/unit/adminChatJournal.test.tsx"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "updateUser",
+    "method": "PATCH",
+    "path": "/admin/users/{id}",
+    "groups": [
+      "B02",
+      "B20"
+    ],
+    "access": "Администратор; защита административных записей.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/admin/users, карточка (план)",
+    "ui_scope": "missing",
+    "notes": "Нет клиентской обёртки и экрана управления учётными записями.",
+    "fr_group": "FR-AUTH",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "deleteUser",
+    "method": "DELETE",
+    "path": "/admin/users/{id}",
+    "groups": [
+      "B03",
+      "B20"
+    ],
+    "access": "Администратор; защита административных записей.",
+    "success": [
+      "204"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/admin/users, карточка (план)",
+    "ui_scope": "missing",
+    "notes": "Нет клиентской обёртки и экрана управления учётными записями.",
+    "fr_group": "FR-AUTH",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "resetUserPassword",
+    "method": "POST",
+    "path": "/admin/users/{id}/reset-password",
+    "groups": [
+      "B03",
+      "B20"
+    ],
+    "access": "Администратор; защита административных записей.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/admin/users, карточка (план)",
+    "ui_scope": "missing",
+    "notes": "Нет клиентской обёртки и экрана управления учётными записями.",
+    "fr_group": "FR-AUTH",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "blockUser",
+    "method": "POST",
+    "path": "/security/users/{id}/block",
+    "groups": [
+      "B03",
+      "B20"
+    ],
+    "access": "Администратор или модератор.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/admin/users и связанный инцидент (план)",
+    "ui_scope": "missing",
+    "notes": "Нет клиентской обёртки; роль и ограничения проверить после реализации.",
+    "fr_group": "FR-AUTH / FR-INC",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "unblockUser",
+    "method": "POST",
+    "path": "/security/users/{id}/unblock",
+    "groups": [
+      "B03",
+      "B20"
+    ],
+    "access": "Администратор или модератор.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/admin/users и связанный инцидент (план)",
+    "ui_scope": "missing",
+    "notes": "Нет клиентской обёртки; роль и ограничения проверить после реализации.",
+    "fr_group": "FR-AUTH / FR-INC",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "listAdminModels",
+    "method": "GET",
+    "path": "/admin/models",
+    "groups": [
+      "B18",
+      "B20"
+    ],
+    "access": "Администратор; защита административных записей.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/admin/models (план)",
+    "ui_scope": "missing",
+    "notes": "Управление моделями — заглушка; доступ для администратора.",
+    "fr_group": "FR-MODEL",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "createModel",
+    "method": "POST",
+    "path": "/admin/models",
+    "groups": [
+      "B18",
+      "B20"
+    ],
+    "access": "Администратор; защита административных записей.",
+    "success": [
+      "201"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/admin/models (план)",
+    "ui_scope": "missing",
+    "notes": "Управление моделями — заглушка; доступ для администратора.",
+    "fr_group": "FR-MODEL",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getAdminModel",
+    "method": "GET",
+    "path": "/admin/models/{id}",
+    "groups": [
+      "B18"
+    ],
+    "access": "Администратор; защита административных записей.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/admin/models (план)",
+    "ui_scope": "missing",
+    "notes": "Управление моделями — заглушка; доступ для администратора.",
+    "fr_group": "FR-MODEL",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "updateModel",
+    "method": "PATCH",
+    "path": "/admin/models/{id}",
+    "groups": [
+      "B18",
+      "B20"
+    ],
+    "access": "Администратор; защита административных записей.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/admin/models (план)",
+    "ui_scope": "missing",
+    "notes": "Управление моделями — заглушка; доступ для администратора.",
+    "fr_group": "FR-MODEL",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getAdminSettings",
+    "method": "GET",
+    "path": "/admin/settings",
+    "groups": [
+      "B18"
+    ],
+    "access": "Администратор; защита административных записей.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/admin/settings",
+    "ui_scope": "connected",
+    "notes": "Настройки, редактирование; реальные ответы Backend не проверены.",
+    "fr_group": "FR-CTX / FR-QUOTA / FR-FILE / FR-AUDIT",
+    "local_e2e": "UI-20A: раздел администратора/библиотека (smoke страницы)",
+    "adapter_file": "frontend/src/features/adminSettings/api/adminSettingsApi.ts",
+    "adapter_symbol": "adminSettingsApi.get",
+    "call_sites": [
+      "frontend/src/features/adminSettings/components/AdminSettingsPage.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/adminSettings.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "updateAdminSettings",
+    "method": "PATCH",
+    "path": "/admin/settings",
+    "groups": [
+      "B18",
+      "B20"
+    ],
+    "access": "Администратор; защита административных записей.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/admin/settings",
+    "ui_scope": "connected",
+    "notes": "Настройки, редактирование; реальные ответы Backend не проверены.",
+    "fr_group": "FR-CTX / FR-QUOTA / FR-FILE / FR-AUDIT",
+    "local_e2e": "",
+    "adapter_file": "frontend/src/features/adminSettings/api/adminSettingsApi.ts",
+    "adapter_symbol": "adminSettingsApi.update",
+    "call_sites": [
+      "frontend/src/features/adminSettings/components/AdminSettingsPage.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/adminSettings.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getUserQuotas",
+    "method": "GET",
+    "path": "/admin/users/{id}/quotas",
+    "groups": [
+      "B16",
+      "B17"
+    ],
+    "access": "Администратор; защита административных записей.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/admin/users, квоты сотрудника (план)",
+    "ui_scope": "missing",
+    "notes": "Нет формы и клиентской обёртки; не путать с системными порогами предупреждений.",
+    "fr_group": "FR-QUOTA",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "setUserQuota",
+    "method": "PUT",
+    "path": "/admin/users/{id}/quotas/{model_id}",
+    "groups": [
+      "B16",
+      "B20"
+    ],
+    "access": "Администратор; защита административных записей.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/admin/users, квоты сотрудника (план)",
+    "ui_scope": "missing",
+    "notes": "Нет формы и клиентской обёртки; не путать с системными порогами предупреждений.",
+    "fr_group": "FR-QUOTA",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "resetUserQuota",
+    "method": "POST",
+    "path": "/admin/users/{id}/quotas/reset",
+    "groups": [
+      "B16",
+      "B20"
+    ],
+    "access": "Администратор; защита административных записей.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/admin/users, квоты сотрудника (план)",
+    "ui_scope": "missing",
+    "notes": "Нет формы и клиентской обёртки; не путать с системными порогами предупреждений.",
+    "fr_group": "FR-QUOTA",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getOrgUsage",
+    "method": "GET",
+    "path": "/admin/usage",
+    "groups": [
+      "B17"
+    ],
+    "access": "Администратор; защита административных записей.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/admin/usage (план)",
+    "ui_scope": "missing",
+    "notes": "Статистика организации — заглушка.",
+    "fr_group": "FR-STAT",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "listRules",
+    "method": "GET",
+    "path": "/admin/dlp/rules",
+    "groups": [
+      "B27",
+      "D03"
+    ],
+    "access": "Администратор; защита административных записей.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/admin/dlp/rules",
+    "ui_scope": "connected",
+    "notes": "Правила Guardrails по контракту, mock, обработка ошибок.",
+    "fr_group": "FR-DLP",
+    "local_e2e": "UI-20A: раздел администратора/библиотека (smoke страницы)",
+    "adapter_file": "frontend/src/features/dlpRules/api/dlpRulesApi.ts",
+    "adapter_symbol": "dlpRulesApi.list",
+    "call_sites": [
+      "frontend/src/features/dlpRules/components/DlpRulesPage.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/dlpRules.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "createRule",
+    "method": "POST",
+    "path": "/admin/dlp/rules",
+    "groups": [
+      "B20",
+      "B27",
+      "D03"
+    ],
+    "access": "Администратор; защита административных записей.",
+    "success": [
+      "201"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/admin/dlp/rules",
+    "ui_scope": "connected",
+    "notes": "Правила Guardrails по контракту, mock, обработка ошибок.",
+    "fr_group": "FR-DLP",
+    "local_e2e": "",
+    "adapter_file": "frontend/src/features/dlpRules/api/dlpRulesApi.ts",
+    "adapter_symbol": "dlpRulesApi.create",
+    "call_sites": [
+      "frontend/src/features/dlpRules/components/DlpRulesPage.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/dlpRules.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "updateRule",
+    "method": "PATCH",
+    "path": "/admin/dlp/rules/{id}",
+    "groups": [
+      "B20",
+      "B27",
+      "D03"
+    ],
+    "access": "Администратор; защита административных записей.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/admin/dlp/rules",
+    "ui_scope": "connected",
+    "notes": "Правила Guardrails по контракту, mock, обработка ошибок.",
+    "fr_group": "FR-DLP",
+    "local_e2e": "",
+    "adapter_file": "frontend/src/features/dlpRules/api/dlpRulesApi.ts",
+    "adapter_symbol": "dlpRulesApi.update",
+    "call_sites": [
+      "frontend/src/features/dlpRules/components/DlpRulesPage.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/dlpRules.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "deleteRule",
+    "method": "DELETE",
+    "path": "/admin/dlp/rules/{id}",
+    "groups": [
+      "B20",
+      "B27",
+      "D03"
+    ],
+    "access": "Администратор; защита административных записей.",
+    "success": [
+      "204"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "/admin/dlp/rules",
+    "ui_scope": "connected",
+    "notes": "Правила Guardrails по контракту, mock, обработка ошибок.",
+    "fr_group": "FR-DLP",
+    "local_e2e": "",
+    "adapter_file": "frontend/src/features/dlpRules/api/dlpRulesApi.ts",
+    "adapter_symbol": "dlpRulesApi.remove",
+    "call_sites": [
+      "frontend/src/features/dlpRules/components/DlpRulesPage.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/dlpRules.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "listNotifications",
+    "method": "GET",
+    "path": "/notifications",
+    "groups": [
+      "B19"
+    ],
+    "access": "Авторизованный сотрудник.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "Шапка, уведомления (план)",
+    "ui_scope": "missing",
+    "notes": "Popover сообщает «Уведомления пока недоступны», нет API вызовов.",
+    "fr_group": "FR-INC / FR-QUOTA",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "markNotificationRead",
+    "method": "PATCH",
+    "path": "/notifications/{id}",
+    "groups": [
+      "B19"
+    ],
+    "access": "Владелец объекта.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [
+      "X-CSRF-Token"
+    ],
+    "screen": "Шапка, уведомления (план)",
+    "ui_scope": "missing",
+    "notes": "Popover сообщает «Уведомления пока недоступны», нет API вызовов.",
+    "fr_group": "FR-INC / FR-QUOTA",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "listIncidents",
+    "method": "GET",
+    "path": "/security/incidents",
+    "groups": [
+      "B19"
+    ],
+    "access": "Администратор или модератор.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/security/incidents",
+    "ui_scope": "connected",
+    "notes": "Список, серверные фильтры, курсор; filter-options добавлен после версии 86.",
+    "fr_group": "FR-INC",
+    "local_e2e": "UI-20A: журнал ИБ (smoke страницы)",
+    "adapter_file": "frontend/src/features/incidents/api/incidentsApi.ts",
+    "adapter_symbol": "listIncidents",
+    "call_sites": [
+      "frontend/src/features/incidents/components/IncidentsPage.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/incidents.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "listIncidentFilterOptions",
+    "method": "GET",
+    "path": "/security/incidents/filter-options",
+    "groups": [
+      "B19"
+    ],
+    "access": "Администратор или модератор.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "401",
+      "403",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/security/incidents",
+    "ui_scope": "connected",
+    "notes": "Список, серверные фильтры, курсор; filter-options добавлен после версии 86.",
+    "fr_group": "FR-INC",
+    "local_e2e": "UI-20A: журнал ИБ (smoke страницы)",
+    "adapter_file": "frontend/src/features/incidents/api/incidentsApi.ts",
+    "adapter_symbol": "getIncidentFilterOptions",
+    "call_sites": [
+      "frontend/src/features/incidents/components/IncidentsPage.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/incidents.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getIncident",
+    "method": "GET",
+    "path": "/security/incidents/{id}",
+    "groups": [
+      "B19",
+      "B20"
+    ],
+    "access": "Администратор или модератор; только связанный инцидент, чтение с аудитом.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/security/incidents/:incidentId",
+    "ui_scope": "connected",
+    "notes": "Детали, исходное сообщение и доступность материалов.",
+    "fr_group": "FR-INC",
+    "local_e2e": "",
+    "adapter_file": "frontend/src/features/incidents/api/incidentsApi.ts",
+    "adapter_symbol": "getIncident",
+    "call_sites": [
+      "frontend/src/features/incidents/components/IncidentContextPage.tsx",
+      "frontend/src/features/incidents/components/IncidentDetailPage.tsx",
+      "frontend/src/features/incidents/model/useIncidentChat.ts"
+    ],
+    "test_references": [
+      "frontend/tests/unit/incidentChat.test.tsx",
+      "frontend/tests/unit/incidents.test.ts"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getIncidentChat",
+    "method": "GET",
+    "path": "/security/incidents/{id}/chat",
+    "groups": [
+      "B19",
+      "B20"
+    ],
+    "access": "Администратор или модератор; только связанный инцидент, чтение с аудитом.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "401",
+      "403",
+      "404",
+      "410",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/security/incidents/:incidentId/chat",
+    "ui_scope": "connected",
+    "notes": "Служебное чтение чата/истории, без редактирования.",
+    "fr_group": "FR-INC",
+    "local_e2e": "",
+    "adapter_file": "frontend/src/features/incidents/api/incidentsApi.ts",
+    "adapter_symbol": "getIncidentChat",
+    "call_sites": [
+      "frontend/src/features/incidents/model/useIncidentChat.ts"
+    ],
+    "test_references": [
+      "frontend/tests/unit/incidentChat.test.tsx"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getIncidentMessages",
+    "method": "GET",
+    "path": "/security/incidents/{id}/messages",
+    "groups": [
+      "B19",
+      "B20"
+    ],
+    "access": "Администратор или модератор; только связанный инцидент, чтение с аудитом.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "410",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/security/incidents/:incidentId/chat",
+    "ui_scope": "connected",
+    "notes": "Служебное чтение чата/истории, без редактирования.",
+    "fr_group": "FR-INC",
+    "local_e2e": "",
+    "adapter_file": "frontend/src/features/incidents/api/incidentsApi.ts",
+    "adapter_symbol": "getIncidentMessages",
+    "call_sites": [
+      "frontend/src/features/incidents/model/useIncidentChat.ts"
+    ],
+    "test_references": [
+      "frontend/tests/unit/incidentChat.test.tsx"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getIncidentContext",
+    "method": "GET",
+    "path": "/security/incidents/{id}/context",
+    "groups": [
+      "B19",
+      "B20"
+    ],
+    "access": "Администратор или модератор; только связанный инцидент, чтение с аудитом.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "410",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/security/incidents/:incidentId/context",
+    "ui_scope": "connected",
+    "notes": "Контекст с признаками доступности; реальный Backend не проверен.",
+    "fr_group": "FR-INC / FR-AUDIT",
+    "local_e2e": "",
+    "adapter_file": "frontend/src/features/incidents/api/incidentsApi.ts",
+    "adapter_symbol": "getIncidentContext",
+    "call_sites": [
+      "frontend/src/features/incidents/components/IncidentContextPage.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/incidentContext.test.tsx"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getIncidentFiles",
+    "method": "GET",
+    "path": "/security/incidents/{id}/files",
+    "groups": [
+      "B19",
+      "B20",
+      "B28"
+    ],
+    "access": "Администратор или модератор; только связанный инцидент, чтение с аудитом.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "410",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/security/incidents/:incidentId/files и /chat",
+    "ui_scope": "connected",
+    "notes": "Связанные файлы, безопасный preview и download для ИБ.",
+    "fr_group": "FR-INC / FR-FILE",
+    "local_e2e": "",
+    "adapter_file": "frontend/src/features/incidents/api/incidentsApi.ts",
+    "adapter_symbol": "getIncidentFiles",
+    "call_sites": [
+      "frontend/src/features/incidents/components/IncidentChatPage.tsx",
+      "frontend/src/features/incidents/components/IncidentFilesPage.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/incidentChat.test.tsx",
+      "frontend/tests/unit/incidentFiles.test.tsx"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "downloadIncidentFile",
+    "method": "GET",
+    "path": "/security/incidents/{id}/files/{file_id}/download",
+    "groups": [
+      "B19",
+      "B20",
+      "B28"
+    ],
+    "access": "Администратор или модератор; только связанный инцидент, чтение с аудитом.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "401",
+      "403",
+      "404",
+      "410",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/security/incidents/:incidentId/files и /chat",
+    "ui_scope": "connected",
+    "notes": "Связанные файлы, безопасный preview и download для ИБ.",
+    "fr_group": "FR-INC / FR-FILE",
+    "local_e2e": "",
+    "adapter_file": "frontend/src/features/incidents/api/incidentsApi.ts",
+    "adapter_symbol": "downloadIncidentFile",
+    "call_sites": [
+      "frontend/src/features/incidents/components/IncidentChatPage.tsx",
+      "frontend/src/features/incidents/components/IncidentFilesPage.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/incidentChat.test.tsx",
+      "frontend/tests/unit/incidentFiles.test.tsx"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "previewIncidentFile",
+    "method": "GET",
+    "path": "/security/incidents/{id}/files/{file_id}/preview",
+    "groups": [
+      "B19",
+      "B20",
+      "B28"
+    ],
+    "access": "Администратор или модератор; только связанный инцидент, чтение с аудитом.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "401",
+      "403",
+      "404",
+      "410",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/security/incidents/:incidentId/files и /chat",
+    "ui_scope": "connected",
+    "notes": "Связанные файлы, безопасный preview и download для ИБ.",
+    "fr_group": "FR-INC / FR-FILE",
+    "local_e2e": "",
+    "adapter_file": "frontend/src/features/incidents/api/incidentsApi.ts",
+    "adapter_symbol": "previewIncidentFile",
+    "call_sites": [
+      "frontend/src/features/incidents/components/IncidentChatPage.tsx",
+      "frontend/src/features/incidents/components/IncidentFilesPage.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/incidentChat.test.tsx",
+      "frontend/tests/unit/incidentFiles.test.tsx"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "listAdminChats",
+    "method": "GET",
+    "path": "/admin/chats",
+    "groups": [
+      "B06",
+      "B20"
+    ],
+    "access": "Администратор; служебное чтение с аудитом.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/admin/chats",
+    "ui_scope": "connected",
+    "notes": "Журнал, фильтр проекта и владельца; filter-options добавлен после версии 86.",
+    "fr_group": "FR-AUDIT",
+    "local_e2e": "UI-20A: журнал чатов (smoke страницы; не все фильтры)",
+    "adapter_file": "frontend/src/features/adminChats/api/adminChatsApi.ts",
+    "adapter_symbol": "listAdminChats",
+    "call_sites": [
+      "frontend/src/features/adminChats/components/AdminChatJournal.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/adminChatJournal.test.tsx"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "listAdminChatFilterOptions",
+    "method": "GET",
+    "path": "/admin/chats/filter-options",
+    "groups": [
+      "B06",
+      "B20"
+    ],
+    "access": "Администратор; служебное чтение с аудитом.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "401",
+      "403",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/admin/chats",
+    "ui_scope": "connected",
+    "notes": "Журнал, фильтр проекта и владельца; filter-options добавлен после версии 86.",
+    "fr_group": "FR-AUDIT",
+    "local_e2e": "UI-20A: журнал чатов (smoke страницы; не все фильтры)",
+    "adapter_file": "frontend/src/features/adminChats/api/adminChatsApi.ts",
+    "adapter_symbol": "listAdminChatFilterOptions",
+    "call_sites": [
+      "frontend/src/features/adminChats/components/AdminChatJournal.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/adminChatJournal.test.tsx"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getAdminChat",
+    "method": "GET",
+    "path": "/admin/chats/{id}",
+    "groups": [
+      "B06",
+      "B20"
+    ],
+    "access": "Администратор; служебное чтение с аудитом.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "401",
+      "403",
+      "404",
+      "410",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/admin/chats/:adminChatId",
+    "ui_scope": "connected",
+    "notes": "Служебный read-only чат, курсор.",
+    "fr_group": "FR-AUDIT",
+    "local_e2e": "",
+    "adapter_file": "frontend/src/features/adminChats/api/adminChatsApi.ts",
+    "adapter_symbol": "getAdminChat",
+    "call_sites": [
+      "frontend/src/features/adminChats/components/AdminServiceChatPage.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/adminServiceChat.test.tsx"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getAdminMessages",
+    "method": "GET",
+    "path": "/admin/chats/{id}/messages",
+    "groups": [
+      "B06",
+      "B20"
+    ],
+    "access": "Администратор; служебное чтение с аудитом.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "410",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/admin/chats/:adminChatId",
+    "ui_scope": "connected",
+    "notes": "Служебный read-only чат, курсор.",
+    "fr_group": "FR-AUDIT",
+    "local_e2e": "",
+    "adapter_file": "frontend/src/features/adminChats/api/adminChatsApi.ts",
+    "adapter_symbol": "getAdminMessages",
+    "call_sites": [
+      "frontend/src/features/adminChats/components/AdminServiceChatPage.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/adminRequestContext.test.tsx",
+      "frontend/tests/unit/adminServiceChat.test.tsx"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getAdminChatFiles",
+    "method": "GET",
+    "path": "/admin/chats/{id}/files",
+    "groups": [
+      "B20",
+      "B28"
+    ],
+    "access": "Администратор; служебное чтение с аудитом.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "410",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/admin/chats/:adminChatId/files",
+    "ui_scope": "connected",
+    "notes": "Служебные файлы чата; пользовательский путь ещё не подключён.",
+    "fr_group": "FR-AUDIT / FR-FILE",
+    "local_e2e": "",
+    "adapter_file": "frontend/src/features/adminChats/api/adminChatsApi.ts",
+    "adapter_symbol": "getAdminChatFiles",
+    "call_sites": [
+      "frontend/src/features/adminChats/components/AdminChatFilesPage.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/adminChatFiles.test.tsx"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getAdminUserFiles",
+    "method": "GET",
+    "path": "/admin/users/{id}/files",
+    "groups": [
+      "B20",
+      "B28"
+    ],
+    "access": "Администратор; служебное чтение с аудитом.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/admin/users, служебные файлы сотрудника (план)",
+    "ui_scope": "missing",
+    "notes": "Нет клиентской обёртки; не путать с файлами отдельного чата.",
+    "fr_group": "FR-AUDIT / FR-FILE",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "downloadAdminFile",
+    "method": "GET",
+    "path": "/admin/files/{id}/download",
+    "groups": [
+      "B20",
+      "B28"
+    ],
+    "access": "Администратор; служебное чтение с аудитом.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "401",
+      "403",
+      "404",
+      "410",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/admin/chats/:adminChatId/files",
+    "ui_scope": "connected",
+    "notes": "Служебные файлы чата; пользовательский путь ещё не подключён.",
+    "fr_group": "FR-AUDIT / FR-FILE",
+    "local_e2e": "",
+    "adapter_file": "frontend/src/features/adminChats/api/adminChatsApi.ts",
+    "adapter_symbol": "downloadAdminFile",
+    "call_sites": [
+      "frontend/src/features/adminChats/components/AdminChatFilesPage.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/adminChatFiles.test.tsx"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "previewAdminFile",
+    "method": "GET",
+    "path": "/admin/files/{id}/preview",
+    "groups": [
+      "B20",
+      "B28"
+    ],
+    "access": "Администратор; служебное чтение с аудитом.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "401",
+      "403",
+      "404",
+      "410",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/admin/chats/:adminChatId/files",
+    "ui_scope": "connected",
+    "notes": "Служебные файлы чата; пользовательский путь ещё не подключён.",
+    "fr_group": "FR-AUDIT / FR-FILE",
+    "local_e2e": "",
+    "adapter_file": "frontend/src/features/adminChats/api/adminChatsApi.ts",
+    "adapter_symbol": "previewAdminFile",
+    "call_sites": [
+      "frontend/src/features/adminChats/components/AdminChatFilesPage.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/adminChatFiles.test.tsx"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getAdminRequestContext",
+    "method": "GET",
+    "path": "/admin/requests/{id}/context",
+    "groups": [
+      "B19",
+      "B20"
+    ],
+    "access": "Администратор; служебное чтение с аудитом.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "410",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/admin/chats/:adminChatId/requests/:requestId/context",
+    "ui_scope": "connected",
+    "notes": "Служебный контекст запроса, чтение.",
+    "fr_group": "FR-AUDIT",
+    "local_e2e": "",
+    "adapter_file": "frontend/src/features/adminChats/api/adminChatsApi.ts",
+    "adapter_symbol": "getAdminRequestContext",
+    "call_sites": [
+      "frontend/src/features/adminChats/components/AdminRequestContextPage.tsx"
+    ],
+    "test_references": [
+      "frontend/tests/unit/adminRequestContext.test.tsx"
+    ],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  },
+  {
+    "operation_id": "getAudit",
+    "method": "GET",
+    "path": "/admin/audit",
+    "groups": [
+      "B20"
+    ],
+    "access": "Администратор; защита административных записей.",
+    "success": [
+      "200"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "503",
+      "500",
+      "504"
+    ],
+    "required_headers": [],
+    "screen": "/admin/audit (план)",
+    "ui_scope": "missing",
+    "notes": "Журнал аудита — заглушка.",
+    "fr_group": "FR-AUDIT",
+    "local_e2e": "",
+    "adapter_file": null,
+    "adapter_symbol": null,
+    "call_sites": [],
+    "test_references": [],
+    "schema_fixture": "",
+    "live_status": "not_run"
+  }
+]

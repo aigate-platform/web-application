@@ -1,0 +1,17 @@
+    - locator resolved to <input type="checkbox" class="ant-checkbox-input"/>
+  - attempting click action
+    - waiting for element to be visible, enabled and stable
+    - element is visible, enabled and stable
+    - scrolling into view if needed
+    - done scrolling
+    - performing click action
+    - click action done
+    - waiting for scheduled navigations to finish
+    - navigations have finished
+
+```
+
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:

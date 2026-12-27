@@ -17,7 +17,7 @@ export default defineConfig({
     } : {},
   },
   projects: [
-    { name: 'mock', testMatch: ['**/auth-chats.pw.ts', '**/projects-files.pw.ts'], use: { baseURL: 'http://127.0.0.1:4175' } },
+    { name: 'mock', testMatch: ['**/auth-chats.pw.ts', '**/projects-files.pw.ts', '**/acceptance-smoke.pw.ts'], use: { baseURL: 'http://127.0.0.1:4175' } },
     { name: 'contract-stub', testMatch: ['**/recovery.pw.ts', '**/files-access.pw.ts'], use: { baseURL: 'http://127.0.0.1:4176' } },
   ],
   webServer: [
