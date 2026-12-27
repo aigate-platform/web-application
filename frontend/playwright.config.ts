@@ -17,8 +17,8 @@ export default defineConfig({
     } : {},
   },
   projects: [
-    { name: 'mock', testMatch: '**/auth-chats.pw.ts', use: { baseURL: 'http://127.0.0.1:4175' } },
-    { name: 'contract-stub', testMatch: '**/recovery.pw.ts', use: { baseURL: 'http://127.0.0.1:4176' } },
+    { name: 'mock', testMatch: ['**/auth-chats.pw.ts', '**/projects-files.pw.ts'], use: { baseURL: 'http://127.0.0.1:4175' } },
+    { name: 'contract-stub', testMatch: ['**/recovery.pw.ts', '**/files-access.pw.ts'], use: { baseURL: 'http://127.0.0.1:4176' } },
   ],
   webServer: [
     { command: 'npm run dev:mock -- --host 127.0.0.1 --port 4175 --strictPort', url: 'http://127.0.0.1:4175', reuseExistingServer: false, timeout: 60_000 },

@@ -1,4 +1,12 @@
 {
   "extends": "./tsconfig.app.json",
-  "include": ["tests"]
+  "include": [
+    "tests"
+  ],
+  "compilerOptions": {
+    "types": [
+      "vite/client",
+      "node"
+    ]
+  }
 }
