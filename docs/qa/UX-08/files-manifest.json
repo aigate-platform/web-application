@@ -1,0 +1,122 @@
+[
+  {
+    "path": "files/duplicate-a/same-name.txt",
+    "file_id": "11000000-0000-4000-8000-000000000002",
+    "filename": "same-name.txt",
+    "media_type": "text/plain",
+    "size_bytes": 34,
+    "sha256": "0468350a407862d69286e2623d3ef20145ea57ad9123de46478c6b584c24641d",
+    "chat_id": "20000000-0000-4000-8000-000000000001",
+    "owner_id": "10000000-0000-4000-8000-000000000001"
+  },
+  {
+    "path": "files/duplicate-b/same-name.txt",
+    "file_id": "11000000-0000-4000-8000-000000000004",
+    "filename": "same-name.txt",
+    "media_type": "text/plain",
+    "size_bytes": 34,
+    "sha256": "735b12b7adb6180b1caff3132b2d483fc461a5575d54c90f11b8eda8b2526974",
+    "chat_id": "20000000-0000-4000-8000-000000000001",
+    "owner_id": "10000000-0000-4000-8000-000000000001"
+  },
+  {
+    "path": "files/sample.csv",
+    "file_id": "11000000-0000-4000-8000-000000000005",
+    "filename": "sample.csv",
+    "media_type": "text/csv",
+    "size_bytes": 26,
+    "sha256": "08ebb847cbaeac25385c4a8298532327bb4b330f34734b7dde154103fc4c2ded",
+    "chat_id": "20000000-0000-4000-8000-000000000001",
+    "owner_id": "10000000-0000-4000-8000-000000000001"
+  },
+  {
+    "path": "files/sample.docx",
+    "file_id": "11000000-0000-4000-8000-000000000006",
+    "filename": "sample.docx",
+    "media_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "size_bytes": 36638,
+    "sha256": "73ea131a1aead4f532adac324d7a574d0cf73d546c4542bd01cde9b8a79e4f70",
+    "chat_id": "20000000-0000-4000-8000-000000000001",
+    "owner_id": "10000000-0000-4000-8000-000000000001"
+  },
+  {
+    "path": "files/sample.jpeg",
+    "file_id": "11000000-0000-4000-8000-000000000007",
+    "filename": "sample.jpeg",
+    "media_type": "image/jpeg",
+    "size_bytes": 14762,
+    "sha256": "4933c60448921c86891cbe11416e44e7465dd13fcf3db6c6d3c9e7d964f94078",
+    "chat_id": "20000000-0000-4000-8000-000000000001",
+    "owner_id": "10000000-0000-4000-8000-000000000001"
+  },
+  {
+    "path": "files/sample.jpg",
+    "file_id": "11000000-0000-4000-8000-000000000008",
+    "filename": "sample.jpg",
+    "media_type": "image/jpeg",
+    "size_bytes": 14762,
+    "sha256": "4933c60448921c86891cbe11416e44e7465dd13fcf3db6c6d3c9e7d964f94078",
+    "chat_id": "20000000-0000-4000-8000-000000000001",
+    "owner_id": "10000000-0000-4000-8000-000000000001"
+  },
+  {
+    "path": "files/sample.md",
+    "file_id": "11000000-0000-4000-8000-000000000009",
+    "filename": "sample.md",
+    "media_type": "text/markdown",
+    "size_bytes": 64,
+    "sha256": "4631a67bdf74458231275a5020f0d44f334f92e59b53a32eee711a7bde40d6c1",
+    "chat_id": "20000000-0000-4000-8000-000000000001",
+    "owner_id": "10000000-0000-4000-8000-000000000001"
+  },
+  {
+    "path": "files/sample.pdf",
+    "file_id": "11000000-0000-4000-8000-000000000010",
+    "filename": "sample.pdf",
+    "media_type": "application/pdf",
+    "size_bytes": 1366,
+    "sha256": "3e567e1e4b681efffb4d1b3a70e84cc49dc80773a09667b715521d1dd119eccc",
+    "chat_id": "20000000-0000-4000-8000-000000000001",
+    "owner_id": "10000000-0000-4000-8000-000000000001"
+  },
+  {
+    "path": "files/sample.png",
+    "file_id": "11000000-0000-4000-8000-000000000011",
+    "filename": "sample.png",
+    "media_type": "image/png",
+    "size_bytes": 11435,
+    "sha256": "9107f5a8850f8d7aaa87b6e306a62cf4505c5b6fd79f9e534cf439c55066f0ca",
+    "chat_id": "20000000-0000-4000-8000-000000000001",
+    "owner_id": "10000000-0000-4000-8000-000000000001"
+  },
+  {
+    "path": "files/sample.txt",
+    "file_id": "11000000-0000-4000-8000-000000000012",
+    "filename": "sample.txt",
+    "media_type": "text/plain",
+    "size_bytes": 78,
+    "sha256": "44276bb13d62bf820009605811d4b22dad3b21bc6863c903146ea302a10b2d8d",
+    "chat_id": "20000000-0000-4000-8000-000000000001",
+    "owner_id": "10000000-0000-4000-8000-000000000001"
+  },
+  {
+    "path": "files/sample.xlsx",
+    "file_id": "11000000-0000-4000-8000-000000000013",
+    "filename": "sample.xlsx",
+    "media_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "size_bytes": 4856,
+    "sha256": "ae147d74baa49a3ca7ec564ec336ed0290594f2bba50084d526ac097284f22a0",
+    "chat_id": "20000000-0000-4000-8000-000000000001",
+    "owner_id": "10000000-0000-4000-8000-000000000001"
+  },
+  {
+    "path": "files/scan.pdf",
+    "file_id": "11000000-0000-4000-8000-000000000014",
+    "filename": "scan.pdf",
+    "media_type": "application/pdf",
+    "size_bytes": 15648,
+    "sha256": "b5e33e6f5894e285f49a48f1d23ddfc5313408a76f544cfddb33945117c5dfd2",
+    "chat_id": "20000000-0000-4000-8000-000000000001",
+    "owner_id": "10000000-0000-4000-8000-000000000001"
+  }
+]
