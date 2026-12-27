@@ -41,6 +41,14 @@ public sealed class GenerationQueueTests(PostgresFixture pg) : IClassFixture<Pos
         await db.StreamDeleteAsync("jobs:generation", [pending[0].Id]);
         await using var context = pg.OpenContext();
         await Gateway.Api.Workers.GenerationCleanup.SweepAsync(db, context, default);
+        await db.StreamCreateConsumerGroupAsync("jobs:indexing", "ml-workers", "0-0", true);
+        Assert.Equal(PublishOutcome.Published, await queue.PublishAsync(new IndexJob(Guid.NewGuid(), "message", id, "v1", deadline)));
+        await db.StreamAddAsync("jobs:indexing", "payload", """{"source_kind":"file","source_id":"shared"}""");
+        using var payload = JsonDocument.Parse((await db.StreamRangeAsync("jobs:indexing"))[0].Values[0].Value.ToString());
+        Assert.Equal(5, payload.RootElement.EnumerateObject().Count());
+        Assert.Equal(id, payload.RootElement.GetProperty("source_id").GetGuid());
+        await Gateway.Api.Workers.GenerationCleanup.SweepIndexAsync(db, context, default);
+        Assert.Contains("shared", Assert.Single(await db.StreamRangeAsync("jobs:indexing")).Values[0].Value.ToString());
         Assert.Equal(0, await db.StreamLengthAsync("jobs:generation"));
         Assert.Equal(0, (await db.StreamPendingAsync("jobs:generation", "routing-workers")).PendingMessageCount);
     }

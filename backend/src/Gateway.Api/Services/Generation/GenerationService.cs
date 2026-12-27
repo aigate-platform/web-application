@@ -15,7 +15,7 @@ public sealed class RequestFingerprint(byte[] key)
 }
 
 public sealed class GenerationService(IDbContextFactory<GatewayDbContext> factory, RequestFingerprint fingerprints,
-    IGenerationQueue queue, FinalizationService finalization, IFileBinding binding)
+    IGenerationQueue queue, FinalizationService finalization, IFileBinding binding, IndexingService? indexing = null)
 {
     private static string Status(GenerationRequest request) =>
         request.Status == "processing" ? request.Stage ?? "preparing" : request.Status;
@@ -81,8 +81,10 @@ public sealed class GenerationService(IDbContextFactory<GatewayDbContext> factor
         for (var i = 0; i < input.FileIds.Length; i++)
             db.RequestFiles.Add(new RequestFile { RequestId = requestId, FileId = input.FileIds[i], Ordinal = i });
         access.Chat.UpdatedAt = now;
+        var index = indexing == null ? null : IndexingService.Register(message, now);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
+        if (index != null) indexing!.AfterCommit(index);
 
         // A lost client connection cannot cancel a request already committed to PostgreSQL.
         var project = access.Chat.ProjectId;

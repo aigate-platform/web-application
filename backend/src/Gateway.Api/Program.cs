@@ -3,7 +3,12 @@ using Gateway.Api.Services.Settings;
 
 const string seedArgument = "--seed-settings";
 var seedSettings = args.Contains(seedArgument, StringComparer.Ordinal);
-var builder = WebApplication.CreateBuilder(args.Where(argument => argument != seedArgument).ToArray());
+const string demoArgument = "--seed-demo-models";
+var seedDemo = args.Contains(demoArgument, StringComparer.Ordinal);
+var builder = WebApplication.CreateBuilder(args.Where(arg => arg is not (seedArgument or demoArgument)).ToArray());
+if (seedDemo && (seedSettings || !builder.Environment.IsDevelopment() ||
+    builder.Configuration["Q1Stub:Mode"] is not ("success" or "error" or "timeout")))
+    throw new InvalidOperationException("Demo data requires Development and the local Q1 stub.");
 
 builder.Services.AddGatewayLogging();
 builder.Services.AddDataAccess(builder.Configuration);
@@ -16,6 +21,15 @@ if (!seedSettings)
 }
 
 await using var app = builder.Build();
+
+if (seedDemo)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await DemoModels.SeedAsync(scope.ServiceProvider.GetRequiredService<Gateway.DataAccess.Contexts.GatewayDbContext>(),
+        scope.ServiceProvider.GetRequiredService<ProviderKeys>(),
+        builder.Configuration.GetSection("Demo:UserIds").Get<Guid[]>() ?? [], app.Lifetime.ApplicationStopping);
+    return;
+}
 
 if (seedSettings)
 {

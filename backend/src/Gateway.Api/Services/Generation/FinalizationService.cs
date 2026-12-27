@@ -13,7 +13,7 @@ public sealed record FinalResult(string Status, Guid? ModelId = null, Guid? Disp
     PublicNotice[]? Warnings = null, SourceRef[]? Sources = null);
 
 public sealed class FinalizationService(IDbContextFactory<GatewayDbContext> factory, RequestFingerprint fingerprints,
-    ILogger<FinalizationService>? logger = null)
+    ILogger<FinalizationService>? logger = null, IndexingService? indexing = null)
 {
     public Task<bool> FinishAsync(Guid requestId, Guid executionId, FinalResult result, CancellationToken ct) =>
         CloseAsync(requestId, executionId, result, ct);
@@ -97,13 +97,15 @@ public sealed class FinalizationService(IDbContextFactory<GatewayDbContext> fact
         if (hold is not null)
         {
             if (hold.State != "active") throw new GenerationConflictException();
-            await db.LockLimitsAsync(receipt.ActorId, hold.ModelId, hold.ModelId, ct);
+            var limits = await db.LockLimitsAsync(receipt.ActorId, hold.ModelId, hold.ModelId, ct);
             var items = await QuotaService.ItemsAsync(db, hold, receipt.ActorId, receipt.AcceptedAt, ct);
             foreach (var (bucket, item) in items)
             {
                 bucket.ReservedTokens -= item.ReservedTokens;
                 bucket.UsedTokens = checked(bucket.UsedTokens + charged);
             }
+            if (charged > 0 && limits.Length == 1)
+                await QuotaService.WarnAsync(db, limits[0], items.Select(pair => pair.Bucket).ToArray(), ct);
         }
 
         // Re-evaluate the absolute deadline after waiting on all row locks.
@@ -115,9 +117,14 @@ public sealed class FinalizationService(IDbContextFactory<GatewayDbContext> fact
             hold.State = success ? "settled" : "released";
             hold.ClosedAt = now;
         }
+        IndexJob? index = null;
         if (success)
-            db.Messages.Add(new Message { RequestId = id, ChatId = request.ChatId, Role = "assistant",
-                ModelId = hold!.ModelId, Text = result.Answer!, CreatedAt = now });
+        {
+            var answer = new Message { Id = Guid.NewGuid(), RequestId = id, ChatId = request.ChatId, Role = "assistant",
+                ModelId = hold!.ModelId, Text = result.Answer!, CreatedAt = now };
+            if (indexing != null && chat is { DeletedAt: null }) index = IndexingService.Register(answer, now);
+            db.Messages.Add(answer);
+        }
 
         request.Status = receipt.Status = result.Status;
         request.UpdatedAt = now;
@@ -137,6 +144,7 @@ public sealed class FinalizationService(IDbContextFactory<GatewayDbContext> fact
         receipt.ChargedTokens = charged;
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
+        if (index != null) indexing!.AfterCommit(index);
         return true;
     }
 

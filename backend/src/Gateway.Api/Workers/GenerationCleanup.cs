@@ -28,12 +28,54 @@ internal sealed class GenerationCleanup(IConfiguration configuration, IDbContext
             {
                 await using var db = await factory.CreateDbContextAsync(stoppingToken);
                 await SweepAsync(redis.GetDatabase(0), db, stoppingToken, logger);
+                await SweepIndexAsync(redis.GetDatabase(0), db, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception ex)
             {
                 logger.LogError("Q1 cleanup failed: {Type}", ex.GetType().Name);
             }
+        }
+    }
+
+    internal static async Task SweepIndexAsync(IDatabase redis, GatewayDbContext db, CancellationToken ct)
+    {
+        const string stream = "jobs:indexing", group = "ml-workers";
+        // Admission caps the whole stream at 512, so a snapshot also covers the tail.
+        var entries = await redis.StreamRangeAsync(stream, count: 512);
+        if (entries.Length == 0 && (await redis.StreamPendingAsync(stream, group)).PendingMessageCount == 0) return;
+        var active = await db.Messages.Where(m => m.IndexStatus == "queued" || m.IndexStatus == "processing")
+            .Select(m => new { m.Id, m.IndexJobId, m.Version }).ToHashSetAsync(ct);
+        foreach (var entry in entries)
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                if (entry.Values.Length == 1 && entry.Values[0].Name == "payload")
+                {
+                    using var json = JsonDocument.Parse(entry.Values[0].Value.ToString());
+                    var root = json.RootElement;
+                    if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("source_kind", out var kind)
+                        && kind.ValueKind == JsonValueKind.String)
+                    {
+                        if (kind.GetString() == "file") continue;
+                        if (kind.GetString() == "message" && root.TryGetProperty("source_id", out var source)
+                            && source.ValueKind == JsonValueKind.String && source.TryGetGuid(out var id)
+                            && root.TryGetProperty("job_id", out var job) && job.ValueKind == JsonValueKind.String
+                            && job.TryGetGuid(out var jobId) && root.TryGetProperty("version", out var version)
+                            && version.ValueKind == JsonValueKind.String &&
+                            active.Contains(new { Id = id, IndexJobId = (Guid?)jobId, Version = version.GetString()! })) continue;
+                    }
+                }
+            }
+            catch (JsonException) { }
+            await redis.ScriptEvaluateAsync(Script, [stream], [entry.Id]);
+        }
+        foreach (var item in await redis.StreamPendingMessagesAsync(stream, group, 512, RedisValue.Null))
+        {
+            ct.ThrowIfCancellationRequested();
+            if ((await redis.StreamRangeAsync(stream, item.MessageId, item.MessageId, 1)).Length == 0)
+                await redis.StreamAcknowledgeAsync(stream, group, item.MessageId);
         }
     }
 

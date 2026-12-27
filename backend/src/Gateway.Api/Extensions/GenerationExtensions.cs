@@ -4,12 +4,13 @@ using System.Security.Cryptography;
 using Gateway.Api.Services.Generation;
 using Gateway.Api.Workers;
 using Gateway.Api.Services.Projects;
+using Gateway.Api.Services.Settings;
 
 namespace Gateway.Api.Extensions;
 
 internal static class GenerationExtensions
 {
-    private sealed record GenerationKeys(RequestFingerprint Fingerprints, PayloadCipher Cipher);
+    private sealed record GenerationKeys(RequestFingerprint Fingerprints, PayloadCipher Cipher, ProviderKeys Provider);
 
     internal static void AddGeneration(this IServiceCollection services, IConfiguration config)
     {
@@ -27,16 +28,27 @@ internal static class GenerationExtensions
             try
             {
                 return new GenerationKeys(new RequestFingerprint(HMACSHA256.HashData(key, "generation-fingerprints-v1"u8)),
-                    new PayloadCipher(key));
+                    new PayloadCipher(key), new ProviderKeys(key, !string.IsNullOrWhiteSpace(file)));
             }
             finally { CryptographicOperations.ZeroMemory(key); }
         });
         services.AddSingleton(provider => provider.GetRequiredService<GenerationKeys>().Fingerprints);
         services.AddSingleton(provider => provider.GetRequiredService<GenerationKeys>().Cipher);
+        services.AddSingleton(provider => provider.GetRequiredService<GenerationKeys>().Provider);
+        services.AddScoped<ModelCatalogService>();
+        services.AddScoped<GatewaySettingsService>();
         services.AddScoped<DlpCheckStore>();
         services.AddScoped<IDlpEventRecorder, DlpEventRecorder>();
         services.AddScoped<InvitationService>();
         services.AddSingleton<IGenerationQueue, GenerationQueue>();
+        services.AddSingleton<IIndexQueue, GenerationQueue>();
+        services.AddSingleton<IndexingService>();
+        services.AddHostedService(sp => sp.GetRequiredService<IndexingService>());
+        services.AddSingleton<LifecycleService>();
+        services.AddHostedService<LifecycleWorker>();
+        services.AddHttpClient<ILifecycleClient, LifecycleClient>(c => c.Timeout = TimeSpan.FromSeconds(10))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
+            .RemoveAllLoggers();
         services.AddHttpClient<IFileBinding, FileBinding>()
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
             .RemoveAllLoggers();

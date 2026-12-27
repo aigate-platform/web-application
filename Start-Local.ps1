@@ -22,6 +22,8 @@ try {
     docker compose up -d --wait postgres redis
     $group = docker compose exec -T redis redis-cli XGROUP CREATE jobs:generation routing-workers 0 MKSTREAM
     if ($group -ne 'OK' -and $group -notmatch '^BUSYGROUP') { throw "Cannot initialize Q1 group" }
+    $indexGroup = docker compose exec -T redis redis-cli XGROUP CREATE jobs:indexing ml-workers 0 MKSTREAM
+    if ($indexGroup -ne 'OK' -and $indexGroup -notmatch '^BUSYGROUP') { throw "Cannot initialize Q3 group" }
     $postgres = (docker compose config --format json | ConvertFrom-Json).services.postgres.environment
     $address = docker compose port postgres 5432
     if ($address -notmatch '^127\.0\.0\.1:(\d+)$') { throw "Unexpected PostgreSQL address: $address" }

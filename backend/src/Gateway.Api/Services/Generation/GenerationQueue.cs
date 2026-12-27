@@ -9,7 +9,7 @@ public interface IGenerationQueue
     Task<PublishOutcome> PublishAsync(Guid requestId, DateTime deadline);
 }
 
-internal sealed class GenerationQueue(IConfiguration config) : IGenerationQueue, IDisposable
+internal sealed class GenerationQueue(IConfiguration config) : IGenerationQueue, IIndexQueue, IDisposable
 {
     private readonly Lazy<ConnectionMultiplexer?> connection = new(() =>
     {
@@ -27,11 +27,19 @@ internal sealed class GenerationQueue(IConfiguration config) : IGenerationQueue,
 
     public async Task<PublishOutcome> PublishAsync(Guid requestId, DateTime deadline)
     {
-        var payload = JsonSerializer.SerializeToUtf8Bytes(new { request_id = requestId, deadline_at = deadline });
+        return await PublishAsync("jobs:generation", JsonSerializer.SerializeToUtf8Bytes(new { request_id = requestId, deadline_at = deadline }));
+    }
+
+    public Task<PublishOutcome> PublishAsync(IndexJob job) =>
+        PublishAsync("jobs:indexing", JsonSerializer.SerializeToUtf8Bytes(new { job_id = job.JobId,
+            source_kind = job.SourceKind, source_id = job.SourceId, version = job.Version, deadline_at = job.DeadlineAt }));
+
+    private async Task<PublishOutcome> PublishAsync(string stream, byte[] payload)
+    {
         try
         {
             if (connection.Value is not { IsConnected: true } redis) return PublishOutcome.Rejected;
-            await redis.GetDatabase(0).ScriptEvaluateAsync(Script, ["jobs:generation"], [payload]);
+            await redis.GetDatabase(0).ScriptEvaluateAsync(Script, [stream], [payload]);
             return PublishOutcome.Published;
         }
         catch (RedisServerException)
