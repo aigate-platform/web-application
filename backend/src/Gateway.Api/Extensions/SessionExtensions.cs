@@ -35,7 +35,14 @@ internal static class SessionExtensions
 
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<SessionReader>();
+        services.AddScoped<UserRepository>();
+        services.AddScoped<SessionRepository>();
+        services.AddScoped<AuthService>();
+        services.AddScoped<AccountService>();
+        services.AddSingleton<Microsoft.AspNetCore.Identity.IPasswordHasher<Gateway.DataAccess.Entities.User>, ArgonPasswordHasher>();
         services.AddScoped<JournalReader>();
+        services.AddScoped<ChatRepository>();
+        services.AddScoped<ChatService>();
         services.AddHttpContextAccessor();
         services.AddScoped(provider => CurrentUser.FromPrincipal(
             provider.GetRequiredService<IHttpContextAccessor>().HttpContext!.User));

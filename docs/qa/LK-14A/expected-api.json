@@ -1,0 +1,298 @@
+{
+  "project_views": [
+    {
+      "actor_id": "10000000-0000-4000-8000-000000000001",
+      "body": {
+        "project_id": "30000000-0000-4000-8000-000000000001",
+        "title": "Тестовый проект",
+        "owner_id": "10000000-0000-4000-8000-000000000001",
+        "created_at": "2026-12-08T08:00:00Z",
+        "my_role": "owner"
+      }
+    },
+    {
+      "actor_id": "10000000-0000-4000-8000-000000000006",
+      "body": {
+        "project_id": "30000000-0000-4000-8000-000000000001",
+        "title": "Тестовый проект",
+        "owner_id": "10000000-0000-4000-8000-000000000001",
+        "created_at": "2026-12-08T08:00:00Z",
+        "my_role": "editor"
+      }
+    },
+    {
+      "actor_id": "10000000-0000-4000-8000-000000000007",
+      "body": {
+        "project_id": "30000000-0000-4000-8000-000000000001",
+        "title": "Тестовый проект",
+        "owner_id": "10000000-0000-4000-8000-000000000001",
+        "created_at": "2026-12-08T08:00:00Z",
+        "my_role": "viewer"
+      }
+    }
+  ],
+  "chat_views": [
+    {
+      "actor_id": "10000000-0000-4000-8000-000000000001",
+      "body": {
+        "chat_id": "20000000-0000-4000-8000-000000000003",
+        "title": "Чат проекта",
+        "project_id": "30000000-0000-4000-8000-000000000001",
+        "created_at": "2026-12-08T10:00:00Z",
+        "updated_at": "2026-12-10T08:30:00Z",
+        "active_request_id": null,
+        "can_write": true
+      }
+    },
+    {
+      "actor_id": "10000000-0000-4000-8000-000000000006",
+      "body": {
+        "chat_id": "20000000-0000-4000-8000-000000000003",
+        "title": "Чат проекта",
+        "project_id": "30000000-0000-4000-8000-000000000001",
+        "created_at": "2026-12-08T10:00:00Z",
+        "updated_at": "2026-12-10T08:30:00Z",
+        "active_request_id": null,
+        "can_write": true
+      }
+    },
+    {
+      "actor_id": "10000000-0000-4000-8000-000000000007",
+      "body": {
+        "chat_id": "20000000-0000-4000-8000-000000000003",
+        "title": "Чат проекта",
+        "project_id": "30000000-0000-4000-8000-000000000001",
+        "created_at": "2026-12-08T10:00:00Z",
+        "updated_at": "2026-12-10T08:30:00Z",
+        "active_request_id": null,
+        "can_write": false
+      }
+    }
+  ],
+  "usage_reports": {
+    "user": {
+      "from": "2026-12-09T00:00:00Z",
+      "to": "2026-12-11T00:00:00Z",
+      "group_by": "day",
+      "items": [
+        {
+          "model_id": "50000000-0000-4000-8000-000000000001",
+          "starts_at": "2026-12-09T00:00:00Z",
+          "ends_at": "2026-12-10T00:00:00Z",
+          "actual_input_tokens": 120,
+          "actual_output_tokens": 80,
+          "estimated_input_tokens": 0,
+          "estimated_output_tokens": 0,
+          "unknown_usage_requests": 0,
+          "completed_requests": 1,
+          "failed_requests": 0,
+          "accepted_requests": 1
+        },
+        {
+          "model_id": null,
+          "starts_at": "2026-12-10T00:00:00Z",
+          "ends_at": "2026-12-11T00:00:00Z",
+          "actual_input_tokens": 0,
+          "actual_output_tokens": 0,
+          "estimated_input_tokens": 0,
+          "estimated_output_tokens": 0,
+          "unknown_usage_requests": 1,
+          "completed_requests": 0,
+          "failed_requests": 1,
+          "accepted_requests": 1
+        },
+        {
+          "model_id": "50000000-0000-4000-8000-000000000001",
+          "starts_at": "2026-12-10T00:00:00Z",
+          "ends_at": "2026-12-11T00:00:00Z",
+          "actual_input_tokens": 0,
+          "actual_output_tokens": 0,
+          "estimated_input_tokens": 150,
+          "estimated_output_tokens": 50,
+          "unknown_usage_requests": 0,
+          "completed_requests": 1,
+          "failed_requests": 0,
+          "accepted_requests": 1
+        }
+      ]
+    },
+    "organization": {
+      "from": "2026-12-09T00:00:00Z",
+      "to": "2026-12-11T00:00:00Z",
+      "group_by": "day",
+      "items": [
+        {
+          "model_id": "50000000-0000-4000-8000-000000000001",
+          "starts_at": "2026-12-09T00:00:00Z",
+          "ends_at": "2026-12-10T00:00:00Z",
+          "actual_input_tokens": 120,
+          "actual_output_tokens": 80,
+          "estimated_input_tokens": 0,
+          "estimated_output_tokens": 0,
+          "unknown_usage_requests": 0,
+          "completed_requests": 1,
+          "failed_requests": 0,
+          "accepted_requests": 1
+        },
+        {
+          "model_id": null,
+          "starts_at": "2026-12-10T00:00:00Z",
+          "ends_at": "2026-12-11T00:00:00Z",
+          "actual_input_tokens": 0,
+          "actual_output_tokens": 0,
+          "estimated_input_tokens": 0,
+          "estimated_output_tokens": 0,
+          "unknown_usage_requests": 1,
+          "completed_requests": 0,
+          "failed_requests": 1,
+          "accepted_requests": 1
+        },
+        {
+          "model_id": "50000000-0000-4000-8000-000000000001",
+          "starts_at": "2026-12-10T00:00:00Z",
+          "ends_at": "2026-12-11T00:00:00Z",
+          "actual_input_tokens": 0,
+          "actual_output_tokens": 0,
+          "estimated_input_tokens": 150,
+          "estimated_output_tokens": 50,
+          "unknown_usage_requests": 0,
+          "completed_requests": 1,
+          "failed_requests": 0,
+          "accepted_requests": 1
+        },
+        {
+          "model_id": "50000000-0000-4000-8000-000000000002",
+          "starts_at": "2026-12-10T00:00:00Z",
+          "ends_at": "2026-12-11T00:00:00Z",
+          "actual_input_tokens": 90,
+          "actual_output_tokens": 30,
+          "estimated_input_tokens": 0,
+          "estimated_output_tokens": 0,
+          "unknown_usage_requests": 0,
+          "completed_requests": 1,
+          "failed_requests": 0,
+          "accepted_requests": 1
+        }
+      ]
+    },
+    "organization_filtered_user": {
+      "from": "2026-12-09T00:00:00Z",
+      "to": "2026-12-11T00:00:00Z",
+      "group_by": "day",
+      "items": [
+        {
+          "model_id": "50000000-0000-4000-8000-000000000001",
+          "starts_at": "2026-12-09T00:00:00Z",
+          "ends_at": "2026-12-10T00:00:00Z",
+          "actual_input_tokens": 120,
+          "actual_output_tokens": 80,
+          "estimated_input_tokens": 0,
+          "estimated_output_tokens": 0,
+          "unknown_usage_requests": 0,
+          "completed_requests": 1,
+          "failed_requests": 0,
+          "accepted_requests": 1,
+          "user_id": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "model_id": null,
+          "starts_at": "2026-12-10T00:00:00Z",
+          "ends_at": "2026-12-11T00:00:00Z",
+          "actual_input_tokens": 0,
+          "actual_output_tokens": 0,
+          "estimated_input_tokens": 0,
+          "estimated_output_tokens": 0,
+          "unknown_usage_requests": 1,
+          "completed_requests": 0,
+          "failed_requests": 1,
+          "accepted_requests": 1,
+          "user_id": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "model_id": "50000000-0000-4000-8000-000000000001",
+          "starts_at": "2026-12-10T00:00:00Z",
+          "ends_at": "2026-12-11T00:00:00Z",
+          "actual_input_tokens": 0,
+          "actual_output_tokens": 0,
+          "estimated_input_tokens": 150,
+          "estimated_output_tokens": 50,
+          "unknown_usage_requests": 0,
+          "completed_requests": 1,
+          "failed_requests": 0,
+          "accepted_requests": 1,
+          "user_id": "10000000-0000-4000-8000-000000000001"
+        }
+      ]
+    }
+  },
+  "incident": {
+    "incident_id": "70000000-0000-4000-8000-000000000001",
+    "request_id": "60000000-0000-4000-8000-000000000002",
+    "chat_id": "20000000-0000-4000-8000-000000000002",
+    "user_id": "10000000-0000-4000-8000-000000000001",
+    "user_display_name": "Тестовый пользователь",
+    "model_id": "50000000-0000-4000-8000-000000000001",
+    "model_display_name": "Тестовая модель A",
+    "created_at": "2026-12-10T08:01:00Z",
+    "kind": "masking",
+    "replacement_count": 1,
+    "rule_ids": [
+      "qa-rule-01"
+    ],
+    "error_code": null,
+    "delivery": "provider_responded"
+  },
+  "notifications_by_recipient": {
+    "10000000-0000-4000-8000-000000000001": [],
+    "10000000-0000-4000-8000-000000000002": [
+      {
+        "notification_id": "80000000-0000-4000-8000-000000000001",
+        "kind": "dlp_masking",
+        "created_at": "2026-12-10T08:01:00Z",
+        "read_at": null,
+        "message": "Обнаружена конфиденциальная информация (тест)",
+        "incident_id": "70000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "10000000-0000-4000-8000-000000000003": [
+      {
+        "notification_id": "80000000-0000-4000-8000-000000000002",
+        "kind": "dlp_masking",
+        "created_at": "2026-12-10T08:01:00Z",
+        "read_at": "2026-12-10T08:05:00Z",
+        "message": "Обнаружена конфиденциальная информация (тест)",
+        "incident_id": "70000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "10000000-0000-4000-8000-000000000004": [
+      {
+        "notification_id": "80000000-0000-4000-8000-000000000003",
+        "kind": "dlp_masking",
+        "created_at": "2026-12-10T08:01:00Z",
+        "read_at": null,
+        "message": "Обнаружена конфиденциальная информация (тест)",
+        "incident_id": "70000000-0000-4000-8000-000000000001"
+      }
+    ]
+  },
+  "totals": {
+    "user": {
+      "actual": 200,
+      "estimated": 200,
+      "charged": 400,
+      "accepted": 3,
+      "completed": 2,
+      "failed": 1,
+      "unknown": 1
+    },
+    "organization": {
+      "actual": 320,
+      "estimated": 200,
+      "charged": 520,
+      "accepted": 4,
+      "completed": 3,
+      "failed": 1,
+      "unknown": 1
+    }
+  }
+}

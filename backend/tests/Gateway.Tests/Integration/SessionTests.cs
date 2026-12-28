@@ -1,3 +1,4 @@
+using Gateway.Api.Services.Settings;
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
@@ -22,6 +23,8 @@ public sealed class SessionTests(PostgresFixture postgres) : IClassFixture<Postg
     private WebApplication app = null!;
     private HttpClient client = null!;
     private string token = null!;
+    private readonly string login = Guid.NewGuid().ToString();
+    private const string Initial = "Test-initial-123!";
     private string csrf = null!;
     private Session session = null!;
 
@@ -40,8 +43,9 @@ public sealed class SessionTests(PostgresFixture postgres) : IClassFixture<Postg
         builder.Services.AddSingleton(tokens);
 
         await using var db = postgres.OpenContext();
-        var user = new User { Login = Guid.NewGuid().ToString(), DisplayName = "Test",
-            Role = "user", PasswordHash = "test", MustChangePassword = false };
+        await new SettingsInitializer(db).InitializeAsync(default);
+        var user = new User { Login = login, DisplayName = "Test",
+            Role = "user", PasswordHash = ArgonPasswordHasher.Create(Initial), MustChangePassword = false };
         db.Users.Add(user);
         await db.SaveChangesAsync();
         session = tokens.Create(user.Id, out token);
@@ -52,12 +56,6 @@ public sealed class SessionTests(PostgresFixture postgres) : IClassFixture<Postg
         app = builder.Build();
         app.UseGatewaySessions();
         app.MapControllers();
-        app.MapPost("/api/v1/auth/login", () => Results.Ok()).AllowAnonymous();
-        app.MapGet("/api/v1/auth/me", (CurrentUser actor) => actor);
-        app.MapPost("/api/v1/auth/password", () => Results.NoContent());
-        app.MapPost("/api/v1/auth/logout", () => Results.NoContent());
-        app.MapGet("/api/v1/chats", () => Results.Ok());
-        app.MapPost("/api/v1/chats", () => Results.Ok());
         app.MapGet("/api/v1/admin", () => Results.Ok()).RequireAuthorization(p => p.RequireRole("administrator"));
         app.MapGet("/internal/v1/probe", () => Results.Ok());
         await app.StartAsync();
@@ -66,9 +64,10 @@ public sealed class SessionTests(PostgresFixture postgres) : IClassFixture<Postg
     }
 
     private async Task<HttpResponseMessage> Send(string path, string? cookie = null,
-        string? origin = null, string? header = null, bool post = false)
+        string? origin = null, string? header = null, bool post = false, object? body = null)
     {
         using var request = new HttpRequestMessage(post ? HttpMethod.Post : HttpMethod.Get, path);
+        if (body != null) request.Content = JsonContent.Create(body);
         if (cookie != null) request.Headers.Add("Cookie", $"{SessionTokens.CookieName}={cookie}");
         if (origin != null) request.Headers.Add("Origin", origin);
         if (header != null) request.Headers.Add("X-CSRF-Token", header);
@@ -95,8 +94,14 @@ public sealed class SessionTests(PostgresFixture postgres) : IClassFixture<Postg
         await AssertError(await Send("chats", new string('a', 43)), HttpStatusCode.Unauthorized, "AUTH_REQUIRED");
         await AssertError(await Send("admin", token), HttpStatusCode.Forbidden, "FORBIDDEN");
         using var response = await Send("auth/me", token);
-        var actor = await response.Content.ReadFromJsonAsync<CurrentUser>();
-        Assert.Equal(new CurrentUser(session.UserId, session.Id, "user", false, false), actor);
+        var profile = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var account = profile.GetProperty("account");
+        Assert.Equal(session.UserId, account.GetProperty("user_id").GetGuid());
+        Assert.Equal("user", account.GetProperty("role").GetString());
+        Assert.False(account.GetProperty("is_primary_admin").GetBoolean());
+        Assert.False(account.GetProperty("must_change_password").GetBoolean());
+        Assert.False(account.TryGetProperty("password_hash", out _));
+        Assert.Equal(csrf, profile.GetProperty("csrf_token").GetString());
         Assert.False(response.Headers.Contains("Set-Cookie"));
         Assert.Equal(HttpStatusCode.Unauthorized, (await Send("/internal/v1/probe", token)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Send("/health/live")).StatusCode);
@@ -149,8 +154,11 @@ public sealed class SessionTests(PostgresFixture postgres) : IClassFixture<Postg
         await db.SaveChangesAsync();
         await AssertError(await Send("chats", token), HttpStatusCode.Forbidden, "PASSWORD_CHANGE_REQUIRED");
         Assert.Equal(HttpStatusCode.OK, (await Send("auth/me", token)).StatusCode);
-        foreach (var path in new[] { "auth/password", "auth/logout" })
-            Assert.Equal(HttpStatusCode.NoContent, (await Send(path, token, Origin, csrf, true)).StatusCode);
+        using var denied = await Send("auth/password", token, Origin, csrf, true,
+            new { current_password = "wrong", new_password = "Different-test-password" });
+        await AssertError(denied, HttpStatusCode.Unauthorized, "INVALID_CREDENTIALS");
+        Assert.Equal(HttpStatusCode.NoContent, (await Send("auth/logout", token, Origin, csrf, true)).StatusCode);
+        await AssertError(await Send("auth/me", token), HttpStatusCode.Unauthorized, "AUTH_REQUIRED");
     }
 
     [Fact]
@@ -158,12 +166,12 @@ public sealed class SessionTests(PostgresFixture postgres) : IClassFixture<Postg
     {
         foreach (var origin in new[] { null, "null", Origin + ".other", "http://ui.test" })
             await AssertError(await Send("auth/login", origin: origin, post: true), HttpStatusCode.Forbidden, "FORBIDDEN");
-        Assert.Equal(HttpStatusCode.OK, (await Send("auth/login", origin: Origin, post: true)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Send("auth/login", origin: Origin, post: true, body: new { login, password = Initial })).StatusCode);
         await AssertError(await Send("chats", token, null, csrf, true), HttpStatusCode.Forbidden, "FORBIDDEN");
         await AssertError(await Send("chats", token, Origin, null, true), HttpStatusCode.Forbidden, "CSRF_INVALID");
         var other = app.Services.GetRequiredService<SessionTokens>().CsrfToken("another-session");
         await AssertError(await Send("chats", token, Origin, other, true), HttpStatusCode.Forbidden, "CSRF_INVALID");
-        Assert.Equal(HttpStatusCode.OK, (await Send("chats", token, Origin, csrf, true)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await Send("chats", token, Origin, csrf, true, new { title = "Test" })).StatusCode);
     }
 
     [Theory]
@@ -181,6 +189,53 @@ public sealed class SessionTests(PostgresFixture postgres) : IClassFixture<Postg
             c.Request.Headers.Cookie = $"{SessionTokens.CookieName}={token}";
         });
         Assert.Equal(expected, response.Response.StatusCode);
+    }
+
+    [Fact]
+    public async Task FirstLoginRotatesCookieAndRevokesEveryPriorSession()
+    {
+        await using var db = postgres.OpenContext();
+        (await db.Users.FindAsync(session.UserId))!.MustChangePassword = true;
+        await db.SaveChangesAsync();
+        Task<HttpResponseMessage> Login(string password) =>
+            Send("auth/login", origin: Origin, post: true, body: new { login, password });
+        static string Cookie(HttpResponseMessage message) =>
+            message.Headers.GetValues("Set-Cookie").Single().Split(';')[0].Split('=')[1];
+
+        await AssertError(await Send("auth/login", origin: Origin, post: true,
+            body: new { login, password = Initial, role = "administrator", is_primary_admin = true }),
+            HttpStatusCode.BadRequest, "INVALID_REQUEST");
+        using var first = await Login(Initial);
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        var old = Cookie(first);
+        var body = await first.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(body.GetProperty("account").GetProperty("must_change_password").GetBoolean());
+        var header = body.GetProperty("csrf_token").GetString();
+        await AssertError(await Send("chats", old), HttpStatusCode.Forbidden, "PASSWORD_CHANGE_REQUIRED");
+        await AssertError(await Send("auth/password", old, Origin, header, true,
+            new { current_password = Initial, new_password = "short" }), HttpStatusCode.UnprocessableEntity, "VALIDATION_ERROR");
+        const string next = "Another-test-password!";
+        using var change = await Send("auth/password", old, Origin, header, true,
+            new { current_password = Initial, new_password = next });
+        Assert.Equal(HttpStatusCode.OK, change.StatusCode);
+        var fresh = Cookie(change);
+        var updated = await change.Content.ReadFromJsonAsync<JsonElement>();
+        var newHeader = updated.GetProperty("csrf_token").GetString();
+        Assert.NotEqual(header, newHeader);
+        Assert.NotEqual(old, fresh);
+        Assert.False(updated.GetProperty("account").GetProperty("must_change_password").GetBoolean());
+        foreach (var previous in new[] { old, token })
+            await AssertError(await Send("auth/me", previous), HttpStatusCode.Unauthorized, "AUTH_REQUIRED");
+        await AssertError(await Login(Initial), HttpStatusCode.Unauthorized, "INVALID_CREDENTIALS");
+        Assert.Equal(HttpStatusCode.OK, (await Send("chats", fresh)).StatusCode);
+        using var parallel = await Login(next);
+        Assert.Equal(HttpStatusCode.OK, parallel.StatusCode);
+        await AssertError(await Send("auth/logout", fresh, Origin, header, true), HttpStatusCode.Forbidden, "CSRF_INVALID");
+        using var logout = await Send("auth/logout", fresh, Origin, newHeader, true);
+        Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
+        Assert.Contains("__Host-gateway_session=;", logout.Headers.GetValues("Set-Cookie").Single());
+        await AssertError(await Send("auth/me", fresh), HttpStatusCode.Unauthorized, "AUTH_REQUIRED");
+        Assert.Equal(HttpStatusCode.OK, (await Send("auth/me", Cookie(parallel))).StatusCode);
     }
 
     public async Task DisposeAsync()

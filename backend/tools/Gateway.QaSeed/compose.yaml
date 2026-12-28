@@ -1,0 +1,20 @@
+services:
+  qa-postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: gateway_lk14
+      POSTGRES_PASSWORD: ${LK14_PASSWORD:?Run Seed-Qa.ps1}
+      GATEWAY_BACKEND_PASSWORD: ${LK14_RUNTIME_PASSWORD:?Run Seed-Qa.ps1}
+    ports:
+      - "127.0.0.1:55414:5432"
+    volumes:
+      - ../../../database/00_backend_bootstrap.sql:/docker-entrypoint-initdb.d/00_backend_bootstrap.sql:ro
+      - qa-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d gateway_lk14"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  qa-data:
+

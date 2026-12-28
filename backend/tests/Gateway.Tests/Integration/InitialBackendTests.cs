@@ -83,7 +83,20 @@ public sealed class InitialBackendTests(PostgresFixture postgres) : IClassFixtur
         var denied = await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync(insert));
         Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, denied.SqlState);
         await using var owner = postgres.OpenContext(owner: true);
-        await owner.Database.ExecuteSqlRawAsync(insert);
+        var password = await PrimaryAdminInitializer.InitializeAsync(owner);
+        Assert.NotNull(password);
+        Assert.Equal(20, password.Length);
+        var first = await owner.Users.AsNoTracking().SingleAsync(u => u.IsPrimaryAdmin);
+        Assert.Equal("administrator", first.Role);
+        Assert.True(first.MustChangePassword);
+        Assert.StartsWith("$argon2id$v=19$", first.PasswordHash);
+        Assert.Null(await PrimaryAdminInitializer.InitializeAsync(owner));
+        var second = await owner.Users.AsNoTracking().SingleAsync(u => u.IsPrimaryAdmin);
+        Assert.Equal(first.Id, second.Id);
+        Assert.Equal(first.PasswordHash, second.PasswordHash);
+        var changed = await Assert.ThrowsAsync<PostgresException>(() =>
+            db.Database.ExecuteSqlRawAsync("UPDATE backend.users SET is_primary_admin = false WHERE is_primary_admin"));
+        Assert.Equal(PostgresErrorCodes.RaiseException, changed.SqlState);
         var blocked = await Assert.ThrowsAsync<PostgresException>(() =>
             db.Database.ExecuteSqlRawAsync("UPDATE backend.users SET blocked_at = now() WHERE is_primary_admin"));
         Assert.Equal(PostgresErrorCodes.RaiseException, blocked.SqlState);

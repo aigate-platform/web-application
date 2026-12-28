@@ -30,11 +30,21 @@ internal sealed class LifecycleWorker(IDbContextFactory<GatewayDbContext> factor
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         var pending = await db.LifecycleOperations.AsNoTracking().Where(o => o.State == "pending" &&
-            (o.TargetKind == "chat" || o.TargetKind == "project") && o.FileState == "pending" && o.MlState == "pending")
+            o.FileState == "pending" && ((o.TargetKind == "chat" || o.TargetKind == "project") && o.MlState == "pending" ||
+                o.TargetKind == "personal_user" && o.Action == "purge" && o.MlState == "not_needed"))
             .OrderBy(o => o.CreatedAt).Take(10).ToArrayAsync(ct);
         foreach (var op in pending)
         {
             if (!await factory.StartLifecycleAsync(op.Id, ct)) continue;
+            if (op.TargetKind == "personal_user")
+            {
+                var cleanup = new LifecycleCommand(op.Id, op.Action, op.TargetKind, op.TargetId,
+                    null, null, op.CreatedAt, op.CreatedAt);
+                var receipt = await client.SendAsync(LifecycleParticipant.File, cleanup, ct);
+                await factory.AcknowledgeLifecycleAsync(op.Id, LifecycleParticipant.File, op.Id,
+                    receipt is { Completed: true } && receipt.OperationId == op.Id, ct);
+                continue;
+            }
             var scope = JsonSerializer.Deserialize<DeletionScope>(op.TargetScope, LifecycleService.Wire);
             if (scope == null || (op.TargetKind == "chat" ? scope.ChatId : scope.ProjectId) != op.TargetId) continue;
             var shared = await LifecycleService.SharedFilesAsync(db, op, ct);
