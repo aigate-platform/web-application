@@ -126,17 +126,78 @@ public sealed class AccountApiTests(PostgresFixture pg) : IClassFixture<Postgres
     {
         using var admin = await ClientAsync("qa_admin");
         await using var db = pg.OpenContext();
-        var id = await db.Users.Where(u => u.Login == "qa_user").Select(u => u.Id).SingleAsync();
+        var owner = await db.Users.AsNoTracking().SingleAsync(u => u.Login == "qa_user");
+        var id = owner.Id;
+        var actor = await db.Users.SingleAsync(u => u.Login == "qa_admin");
         var editor = await db.Users.Where(u => u.Login == "qa_editor").Select(u => u.Id).SingleAsync();
         var project = await db.Projects.Where(p => p.OwnerId == id).Select(p => p.Id).SingleAsync();
+        var personal = await db.Chats.Where(c => c.PersonalOwnerId == id && c.DeletedAt == null)
+            .Select(c => c.Id).ToArrayAsync();
+        var shared = await db.Chats.Where(c => c.ProjectId == project).Select(c => c.Id).SingleAsync();
         Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"admin/users/{id}")).StatusCode);
         Assert.Equal(editor, (await db.Projects.SingleAsync(p => p.Id == project)).OwnerId);
+        Assert.False(await db.ProjectMembers.AnyAsync(m => m.ProjectId == project && m.UserId == editor));
         Assert.False(await db.Chats.AnyAsync(c => c.PersonalOwnerId == id && c.DeletedAt == null));
         Assert.True(await db.Chats.AnyAsync(c => c.ProjectId == project && c.DeletedAt == null));
         Assert.True(await db.LifecycleOperations.AnyAsync(o => o.TargetKind == "personal_user" && o.TargetId == id));
         var deleted = await db.Users.SingleAsync(u => u.Id == id);
         Assert.Null(deleted.PasswordHash);
         Assert.Null(deleted.Login);
+        Assert.Equal(owner.DisplayName, deleted.DisplayName);
+        var transfer = await db.AuditEvents.SingleAsync(e => e.TargetId == project.ToString());
+        Assert.Equal("project.owner_changed", transfer.Action);
+        Assert.Equal(actor.Id, transfer.ActorId);
+        using var details = JsonDocument.Parse(transfer.SafeDetails);
+        Assert.Equal(id, details.RootElement.GetProperty("previous_owner_id").GetGuid());
+        Assert.Equal(editor, details.RootElement.GetProperty("new_owner_id").GetGuid());
+        var audit = await db.AuditEvents.Where(e => e.Action == "chat.delete").ToListAsync();
+        Assert.NotEmpty(personal);
+        foreach (var chatId in personal)
+            Assert.Single(audit, e => e.TargetId == chatId.ToString() && e.ActorId == actor.Id);
+        Assert.DoesNotContain(audit, e => e.TargetId == shared.ToString());
+    }
+
+    [Fact]
+    public async Task DeletingOnlyMemberAuditsProjectAndNewlyHiddenChatsOnce()
+    {
+        using var admin = await ClientAsync("qa_admin");
+        await using var db = pg.OpenContext();
+        var actor = await db.Users.SingleAsync(u => u.Login == "qa_admin");
+        var owner = await db.Users.SingleAsync(u => u.Login == "qa_first");
+        var project = new Project { Id = Guid.NewGuid(), OwnerId = owner.Id, Title = "Private project" };
+        var live = new Chat { Id = Guid.NewGuid(), ProjectId = project.Id, CreatedBy = owner.Id, Title = "Private chat" };
+        var earlier = DateTime.UtcNow.AddDays(-1);
+        var hidden = new Chat { Id = Guid.NewGuid(), ProjectId = project.Id, CreatedBy = owner.Id, Title = "Hidden",
+            DeletedAt = earlier, DeletedBy = owner.Id, PurgeAfter = earlier.AddDays(30) };
+        db.AddRange(project, live, hidden);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var path = $"admin/users/{owner.Id}";
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync(path)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync(path)).StatusCode);
+        var deletedAt = (await db.Users.SingleAsync(u => u.Id == owner.Id)).DeletedAt;
+        Assert.NotNull(deletedAt);
+        Assert.Equal(deletedAt, (await db.Projects.SingleAsync(p => p.Id == project.Id)).DeletedAt);
+        Assert.Equal(deletedAt, (await db.Chats.SingleAsync(c => c.Id == live.Id)).DeletedAt);
+        Assert.Equal(owner.Id, (await db.Chats.SingleAsync(c => c.Id == hidden.Id)).DeletedBy);
+        var ttl = await db.GatewaySettings.Select(s => s.AuditRetentionSeconds).SingleAsync();
+        var targets = new[] { owner.Id.ToString(), project.Id.ToString(), live.Id.ToString(), hidden.Id.ToString() };
+        var audit = await db.AuditEvents.Where(e => targets.Contains(e.TargetId)).ToListAsync();
+        Assert.Equal(3, audit.Count);
+        Assert.Single(audit, e => e.Action == "user.delete" && e.TargetId == owner.Id.ToString());
+        Assert.Single(audit, e => e.Action == "project.delete" && e.TargetId == project.Id.ToString());
+        Assert.Single(audit, e => e.Action == "chat.delete" && e.TargetId == live.Id.ToString());
+        Assert.All(audit, e =>
+        {
+            Assert.Equal(actor.Id, e.ActorId);
+            Assert.Equal(actor.DisplayName, e.ActorLabel);
+            Assert.Equal(deletedAt, e.CreatedAt);
+            Assert.Equal(e.CreatedAt.AddSeconds(ttl), e.ExpiresAt);
+            Assert.Equal("{}", e.SafeDetails);
+        });
+        Assert.True(await db.LifecycleOperations.AnyAsync(o => o.Action == "hide" && o.TargetId == project.Id));
+        Assert.False(await db.LifecycleOperations.AnyAsync(o => o.TargetId == live.Id));
     }
 
     public async Task DisposeAsync() => await app.DisposeAsync();

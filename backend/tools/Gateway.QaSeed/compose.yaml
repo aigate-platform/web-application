@@ -17,4 +17,3 @@ services:
       retries: 30
 volumes:
   qa-data:
-

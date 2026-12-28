@@ -4,6 +4,7 @@ using Gateway.Api.Mappings;
 using Gateway.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Gateway.Api.Controllers;
 
@@ -12,6 +13,8 @@ namespace Gateway.Api.Controllers;
 public sealed class AuthController(AuthService auth) : ControllerBase
 {
     [AllowAnonymous, HttpPost("login")]
+    [EnableRateLimiting(Extensions.SessionExtensions.LoginPolicy)]
+    [ProducesResponseType<ApiError>(429)]
     [ProducesResponseType<SessionResponse>(200)]
     public async Task<IActionResult> Login(LoginInput input, CancellationToken ct) =>
         Issue(await auth.LoginAsync(input, ct));

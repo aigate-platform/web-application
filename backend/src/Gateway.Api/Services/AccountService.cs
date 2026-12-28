@@ -79,12 +79,16 @@ public sealed class AccountService(GatewayDbContext db, SessionRepository sessio
         return secret;
     }
 
+    private void Audit(User actor, string kind, Guid target, string action, DateTime now, DateTime expires,
+        string details = "{}") =>
+        db.AuditEvents.Add(new AuditEvent { ActorId = actor.Id, ActorLabel = actor.DisplayName,
+            TargetKind = kind, TargetId = target.ToString(), Action = kind + "." + action,
+            CreatedAt = now, ExpiresAt = expires, SafeDetails = details });
+
     private async Task<bool> SaveAsync(User actor, Guid target, string action, DateTime now, CancellationToken ct)
     {
         var ttl = await db.GatewaySettings.Select(s => s.AuditRetentionSeconds).SingleAsync(ct);
-        db.AuditEvents.Add(new AuditEvent { ActorId = actor.Id, ActorLabel = actor.DisplayName,
-            TargetKind = "user", TargetId = target.ToString(), Action = "user." + action,
-            CreatedAt = now, ExpiresAt = now.AddSeconds(ttl) });
+        Audit(actor, "user", target, action, now, now.AddSeconds(ttl));
         try { await db.SaveChangesAsync(ct); return true; }
         catch (DbUpdateException e) when (e.InnerException is PostgresException
             { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "users_login_uq" }) { return false; }
@@ -144,9 +148,8 @@ public sealed class AccountService(GatewayDbContext db, SessionRepository sessio
                 user.BlockedAt = null;
                 break;
             case AccountAction.Delete:
-                await RemoveAccessAsync(id, actor.Id, now, ct);
+                await RemoveAccessAsync(id, actor, now, ct);
                 user.Login = user.PasswordHash = null;
-                user.DisplayName = "Удалённый пользователь";
                 user.DeletedAt = now;
                 user.BlockedAt = null;
                 break;
@@ -160,20 +163,28 @@ public sealed class AccountService(GatewayDbContext db, SessionRepository sessio
         return new ServiceResult<AccountChange>.Success(new(Profile(user), password));
     }
 
-    private async Task RemoveAccessAsync(Guid id, Guid actor, DateTime now, CancellationToken ct)
+    private async Task RemoveAccessAsync(Guid id, User actor, DateTime now, CancellationToken ct)
     {
-        var due = now.AddSeconds(await db.GatewaySettings.Select(s => s.ChatRetentionSeconds).SingleAsync(ct));
+        var retention = await db.GatewaySettings.Select(s => new { s.ChatRetentionSeconds, s.AuditRetentionSeconds })
+            .SingleAsync(ct);
+        var due = now.AddSeconds(retention.ChatRetentionSeconds);
+        var auditExpires = now.AddSeconds(retention.AuditRetentionSeconds);
         void Hide(Guid? chat, Guid? project)
         {
             var scope = new DeletionScope(chat, project, now, due);
             db.EnqueueLifecycle("hide", chat != null ? "chat" : "project", chat ?? project!.Value,
                 now.AddMinutes(5), true, true, JsonSerializer.Serialize(scope, LifecycleService.Wire));
         }
-        foreach (var chat in await db.Chats.Where(c => c.PersonalOwnerId == id && c.DeletedAt == null).ToListAsync(ct))
+        void DeleteChat(Chat chat)
         {
             chat.DeletedAt = now;
-            chat.DeletedBy = actor;
+            chat.DeletedBy = actor.Id;
             chat.PurgeAfter = due;
+            Audit(actor, "chat", chat.Id, "delete", now, auditExpires);
+        }
+        foreach (var chat in await db.Chats.Where(c => c.PersonalOwnerId == id && c.DeletedAt == null).ToListAsync(ct))
+        {
+            DeleteChat(chat);
             Hide(chat.Id, null);
         }
         db.EnqueueLifecycle("purge", "personal_user", id, now.AddMinutes(5), true, false);
@@ -192,13 +203,16 @@ public sealed class AccountService(GatewayDbContext db, SessionRepository sessio
                 var next = pool[RandomNumberGenerator.GetInt32(pool.Count)];
                 db.ProjectMembers.Remove(next);
                 project.OwnerId = next.UserId;
+                Audit(actor, "project", project.Id, "owner_changed", now, auditExpires,
+                    JsonSerializer.Serialize(new { previous_owner_id = id, new_owner_id = next.UserId }));
                 continue;
             }
             project.DeletedAt = now;
-            project.DeletedBy = actor;
-            await db.Chats.Where(c => c.ProjectId == project.Id && c.DeletedAt == null)
-                .ExecuteUpdateAsync(s => s.SetProperty(c => c.DeletedAt, now).SetProperty(c => c.DeletedBy, actor)
-                    .SetProperty(c => c.PurgeAfter, due), ct);
+            project.DeletedBy = actor.Id;
+            Audit(actor, "project", project.Id, "delete", now, auditExpires);
+            // Audit each newly hidden chat, but send a single lifecycle command for the entire project.
+            foreach (var chat in await db.Chats.Where(c => c.ProjectId == project.Id && c.DeletedAt == null).ToListAsync(ct))
+                DeleteChat(chat);
             Hide(null, project.Id);
         }
     }

@@ -96,7 +96,7 @@
           "actual_output_tokens": 0,
           "estimated_input_tokens": 0,
           "estimated_output_tokens": 0,
-          "unknown_usage_requests": 1,
+          "unknown_usage_requests": 0,
           "completed_requests": 0,
           "failed_requests": 1,
           "accepted_requests": 1
@@ -142,7 +142,7 @@
           "actual_output_tokens": 0,
           "estimated_input_tokens": 0,
           "estimated_output_tokens": 0,
-          "unknown_usage_requests": 1,
+          "unknown_usage_requests": 0,
           "completed_requests": 0,
           "failed_requests": 1,
           "accepted_requests": 1
@@ -202,7 +202,7 @@
           "actual_output_tokens": 0,
           "estimated_input_tokens": 0,
           "estimated_output_tokens": 0,
-          "unknown_usage_requests": 1,
+          "unknown_usage_requests": 0,
           "completed_requests": 0,
           "failed_requests": 1,
           "accepted_requests": 1,
@@ -283,7 +283,7 @@
       "accepted": 3,
       "completed": 2,
       "failed": 1,
-      "unknown": 1
+      "unknown": 0
     },
     "organization": {
       "actual": 320,
@@ -292,7 +292,7 @@
       "accepted": 4,
       "completed": 3,
       "failed": 1,
-      "unknown": 1
+      "unknown": 0
     }
   }
 }

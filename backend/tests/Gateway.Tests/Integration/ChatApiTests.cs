@@ -138,7 +138,34 @@ public sealed class ChatApiTests(PostgresFixture pg) : IClassFixture<PostgresFix
     }
 
     [Fact]
-    public async Task ActiveRequestIsVisibleAndRevokedFilesDisappear()
+    public async Task ProjectMessagesKeepAuthorAtTimeOfPostingAfterAccountDeletion()
+    {
+        using var admin = await ClientAsync("qa_admin");
+        using var owner = await ClientAsync("qa_user");
+        var path = $"chats/{ProjectChat}/messages";
+        async Task<JsonElement> ReadAuthorAsync()
+        {
+            var history = await owner.GetFromJsonAsync<JsonElement>(path);
+            return Assert.Single(history.GetProperty("items").EnumerateArray(),
+                item => item.GetProperty("role").GetString() == "user").GetProperty("author");
+        }
+
+        var original = await ReadAuthorAsync();
+        var id = original.GetProperty("user_id").GetGuid();
+        Assert.False(original.GetProperty("deleted").GetBoolean());
+        Assert.Equal(HttpStatusCode.OK, (await admin.PatchAsJsonAsync($"admin/users/{id}",
+            new { display_name = "Renamed editor" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"admin/users/{id}")).StatusCode);
+        var author = await ReadAuthorAsync();
+        Assert.Equal(id, author.GetProperty("user_id").GetGuid());
+        Assert.Equal(original.GetProperty("display_name").GetString(), author.GetProperty("display_name").GetString());
+        Assert.True(author.GetProperty("deleted").GetBoolean());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ActiveRequestIsVisibleAndRevokedOrUnboundFilesDisappear(bool bindingFailed)
     {
         using var owner = await ClientAsync("qa_user");
         using var created = await owner.PostAsJsonAsync("chats", new { title = "Polling" });
@@ -149,7 +176,8 @@ public sealed class ChatApiTests(PostgresFixture pg) : IClassFixture<PostgresFix
         var file = Guid.NewGuid();
         var now = DateTime.UtcNow;
         db.RequestAccounting.Add(new RequestAccounting { RequestId = request, ActorId = actor.Id,
-            Status = "queued", AcceptedAt = now, IdempotencyDigest = new byte[32], PayloadFingerprint = new byte[32] });
+            Status = "queued", AcceptedAt = now, IdempotencyDigest = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32),
+            PayloadFingerprint = new byte[32] });
         db.Requests.Add(new GenerationRequest { Id = request, ChatId = id, SelectionMode = "auto",
             Status = "queued", DeadlineAt = now.AddMinutes(5), UpdatedAt = now });
         db.Messages.Add(new Message { RequestId = request, ChatId = id, Role = "user", Text = "File",
@@ -162,8 +190,16 @@ public sealed class ChatApiTests(PostgresFixture pg) : IClassFixture<PostgresFix
         var path = $"chats/{id}/messages";
         var first = await owner.GetFromJsonAsync<JsonElement>(path);
         Assert.Equal(file, first.GetProperty("items")[0].GetProperty("file_ids")[0].GetGuid());
-        db.FileAccessRevocations.Add(new FileAccessRevocation { FileId = file, ChatId = id });
-        await db.SaveChangesAsync();
+        if (bindingFailed)
+        {
+            var finish = new FinalizationService(new Factory(pg), new RequestFingerprint(new byte[32]));
+            Assert.True(await finish.RejectAsync(request, default, "FILE_BIND_FAILED"));
+        }
+        else
+        {
+            db.FileAccessRevocations.Add(new FileAccessRevocation { FileId = file, ChatId = id });
+            await db.SaveChangesAsync();
+        }
         var second = await owner.GetFromJsonAsync<JsonElement>(path);
         Assert.Empty(second.GetProperty("items")[0].GetProperty("file_ids").EnumerateArray());
     }

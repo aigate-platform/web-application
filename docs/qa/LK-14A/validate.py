@@ -11,9 +11,9 @@ ROOT = Path(__file__).parent
 p = argparse.ArgumentParser()
 p.add_argument('--spec', type=Path, default=ROOT.parents[1] / 'api/public-api.yaml')
 args = p.parse_args()
-spec = yaml.safe_load(args.spec.read_text())
-data = json.loads((ROOT / 'seed-data.json').read_text())
-expected = json.loads((ROOT / 'expected-api.json').read_text())
+spec = yaml.safe_load(args.spec.read_text(encoding='utf-8'))
+data = json.loads((ROOT / 'seed-data.json').read_text(encoding='utf-8'))
+expected = json.loads((ROOT / 'expected-api.json').read_text(encoding='utf-8'))
 
 def check(schema, obj):
     Draft202012Validator({'$ref': '#/components/schemas/' + schema, 'components': spec['components']}, format_checker=FormatChecker()).validate(obj)
@@ -95,6 +95,10 @@ for name,rows in [('user',[r for r in requests.values() if r['actor_id']==data['
     for status in ('completed','failed'):
         assert totals[status]==sum(r['status']==status for r in rows)==sum(b[status+'_requests'] for b in report)
     assert totals['accepted']==len(rows)==sum(b['accepted_requests'] for b in report)
-    assert totals['unknown']==sum(r['usage_kind']=='unknown' for r in rows)==sum(b['unknown_usage_requests'] for b in report)
-assert any(b['model_id'] is None and b['unknown_usage_requests']==1 for b in expected['usage_reports']['user']['items'])
+    unknown = sum(r['attempted'] and r['usage_kind']=='unknown' for r in rows)
+    assert totals['unknown']==unknown==sum(b['unknown_usage_requests'] for b in report)
+for report in expected['usage_reports'].values():
+    failed_auto, = [b for b in report['items'] if b['model_id'] is None]
+    assert failed_auto['unknown_usage_requests']==0
+    assert failed_auto['accepted_requests']==failed_auto['failed_requests']==1
 print('PASS: 9 users, 2 projects, 4 chats, 3 invitations, 4 requests, references, roles, dates, usage and public DTOs. No live server tests.')

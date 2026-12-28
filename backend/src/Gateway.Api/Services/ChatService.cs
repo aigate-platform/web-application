@@ -144,6 +144,7 @@ public sealed class ChatService(GatewayDbContext db, ChatRepository chats)
         var deleted = await db.Users.Where(u => authors.Contains(u.Id) && u.DeletedAt != null)
             .Select(u => u.Id).ToHashSetAsync(ct);
         var files = await db.RequestFiles.Where(f => requests.Contains(f.RequestId) &&
+            !db.Requests.Any(r => r.Id == f.RequestId && r.ErrorCode == "FILE_BIND_FAILED") &&
             !db.FileAccessRevocations.Any(r => r.FileId == f.FileId && (r.ChatId == null || r.ChatId == chatId)))
             .OrderBy(f => f.Ordinal).Select(f => new { f.RequestId, f.FileId }).ToArrayAsync(ct);
         var fileIds = files.ToLookup(f => f.RequestId, f => f.FileId);
@@ -160,7 +161,7 @@ public sealed class ChatService(GatewayDbContext db, ChatRepository chats)
         return new(items.Select(m =>
         {
             MessageAuthor? author = m.AuthorId is Guid uid
-                ? new(uid, deleted.Contains(uid) ? "Удалённый пользователь" : m.AuthorLabel!, deleted.Contains(uid)) : null;
+                ? new(uid, m.AuthorLabel!, deleted.Contains(uid)) : null;
             return new ChatMessage(m.Id, chatId, m.RequestId, m.Role, m.Text, author, m.ModelId, m.CreatedAt,
                 author == null ? [] : fileIds[m.RequestId].ToArray(), author == null ? links[m.RequestId].ToArray() : [],
                 author == null ? JsonSerializer.Deserialize<PublicNotice[]>(notices[m.RequestId], JsonSerializerOptions.Web) ?? [] : []);

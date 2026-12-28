@@ -7,6 +7,7 @@ using Gateway.Api.Auth;
 using Gateway.Api.Controllers;
 using Gateway.Api.Extensions;
 using Gateway.DataAccess.Entities;
+using Gateway.DataAccess.Repositories;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -34,6 +35,7 @@ public sealed class SessionTests(PostgresFixture postgres) : IClassFixture<Postg
         builder.WebHost.UseTestServer();
         builder.Configuration["Session:PublicOrigin"] = Origin;
         builder.Configuration["Session:TrustedProxy"] = "192.0.2.1";
+        builder.Configuration["Session:LoginAttemptsPerMinute"] = "4";
         builder.Services.AddGatewayApi();
         builder.Services.AddControllers().AddApplicationPart(typeof(HealthController).Assembly);
         builder.Services.AddScoped(_ => postgres.OpenContext());
@@ -189,6 +191,27 @@ public sealed class SessionTests(PostgresFixture postgres) : IClassFixture<Postg
             c.Request.Headers.Cookie = $"{SessionTokens.CookieName}={token}";
         });
         Assert.Equal(expected, response.Response.StatusCode);
+    }
+
+    [Fact]
+    public async Task LoginRateLimitDoesNotBlockSessionReads()
+    {
+        Task<HttpResponseMessage> Login(string password) =>
+            Send("auth/login", origin: Origin, post: true, body: new { login, password });
+        for (var i = 0; i < 4; i++)
+            await AssertError(await Login("wrong"), HttpStatusCode.Unauthorized, "INVALID_CREDENTIALS");
+        await AssertError(await Login(Initial), HttpStatusCode.TooManyRequests, "RATE_LIMITED");
+        using var profile = await Send("auth/me", token);
+        Assert.Equal(HttpStatusCode.OK, profile.StatusCode);
+    }
+
+    [Fact]
+    public async Task RevokeAllIncludesSessionsIssuedByAFasterClock()
+    {
+        await using var db = postgres.OpenContext();
+        var earlier = session.CreatedAt.AddSeconds(-5);
+        Assert.Equal(1, await new SessionRepository(db).RevokeAsync(session.UserId, null, earlier, default));
+        await AssertError(await Send("auth/me", token), HttpStatusCode.Unauthorized, "AUTH_REQUIRED");
     }
 
     [Fact]
