@@ -9,8 +9,8 @@ namespace Gateway.Api.Controllers.Api;
 public sealed class LifecycleController(LifecycleService service, CurrentUser user) : ControllerBase
 {
     [HttpDelete("chats/{id:guid}")]
-    public Task<Deleted> DeleteChat(Guid id, CancellationToken ct) => service.HideAsync(user.UserId, id, false, ct);
+    public Task<Deleted> DeleteChat(Guid id, CancellationToken ct) => service.HideAsync(user, id, false, ct);
 
     [HttpDelete("projects/{id:guid}")]
-    public Task<Deleted> DeleteProject(Guid id, CancellationToken ct) => service.HideAsync(user.UserId, id, true, ct);
+    public Task<Deleted> DeleteProject(Guid id, CancellationToken ct) => service.HideAsync(user, id, true, ct);
 }

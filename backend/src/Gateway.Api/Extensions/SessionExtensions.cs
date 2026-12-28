@@ -1,18 +1,23 @@
 using System.Net;
 using System.Security.Cryptography;
+using System.Threading.RateLimiting;
 using Gateway.Api.Auth;
+using Gateway.Api.Mappings;
 using Gateway.Api.Middleware;
 using Gateway.Api.Services;
 using Gateway.Api.Settings;
 using Gateway.DataAccess.Repositories;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 
 namespace Gateway.Api.Extensions;
 
 internal static class SessionExtensions
 {
+    internal const string LoginPolicy = "login";
+
     public static void AddGatewaySessions(this IServiceCollection services, IConfiguration config)
     {
         services.AddOptions<SessionSettings>()
@@ -33,9 +38,33 @@ internal static class SessionExtensions
             }
         });
 
+        var attempts = config.GetValue("Session:LoginAttemptsPerMinute", 10);
+        if (attempts < 1)
+            throw new InvalidOperationException("Session:LoginAttemptsPerMinute must be positive.");
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.OnRejected = (context, _) => new ValueTask(ApiErrors.FromStatus(429).WriteAsync(context.HttpContext));
+            options.AddPolicy(LoginPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.MapToIPv6().ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = attempts,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0
+                }));
+        });
+
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<SessionReader>();
+        services.AddScoped<UserRepository>();
+        services.AddScoped<SessionRepository>();
+        services.AddScoped<AuthService>();
+        services.AddScoped<AccountService>();
+        services.AddSingleton<Microsoft.AspNetCore.Identity.IPasswordHasher<Gateway.DataAccess.Entities.User>, ArgonPasswordHasher>();
         services.AddScoped<JournalReader>();
+        services.AddScoped<ChatRepository>();
+        services.AddScoped<ChatService>();
         services.AddHttpContextAccessor();
         services.AddScoped(provider => CurrentUser.FromPrincipal(
             provider.GetRequiredService<IHttpContextAccessor>().HttpContext!.User));
@@ -79,5 +108,6 @@ internal static class SessionExtensions
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseMiddleware<SessionGuard>();
+        app.UseRateLimiter();
     }
 }

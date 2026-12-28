@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Gateway.Api/Gateway.Api.csproj" />
+    <None Include="../../../docs/qa/LK-14A/seed-data.json" Link="seed-data.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

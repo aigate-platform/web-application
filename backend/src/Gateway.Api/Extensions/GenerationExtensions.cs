@@ -5,6 +5,7 @@ using Gateway.Api.Services.Generation;
 using Gateway.Api.Workers;
 using Gateway.Api.Services.Projects;
 using Gateway.Api.Services.Settings;
+using Gateway.DataAccess.Repositories;
 
 namespace Gateway.Api.Extensions;
 
@@ -40,6 +41,8 @@ internal static class GenerationExtensions
         services.AddScoped<DlpCheckStore>();
         services.AddScoped<IDlpEventRecorder, DlpEventRecorder>();
         services.AddScoped<InvitationService>();
+        services.AddScoped<ProjectRepository>();
+        services.AddScoped<ProjectService>();
         services.AddSingleton<IGenerationQueue, GenerationQueue>();
         services.AddSingleton<IIndexQueue, GenerationQueue>();
         services.AddSingleton<IndexingService>();

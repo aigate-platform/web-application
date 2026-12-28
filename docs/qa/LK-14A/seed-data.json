@@ -1,0 +1,473 @@
+{
+  "reference_clock": "2026-12-10T09:00:00Z",
+  "note": "Фиксированная QA-выборка, не SQL и не рабочие credentials. В стенде пересчитывать время или использовать управляемые часы. Идентификаторы согласовать перед вставкой.",
+  "users": [
+    {
+      "user_id": "10000000-0000-4000-8000-000000000001",
+      "login": "qa_user",
+      "display_name": "Тестовый пользователь",
+      "role": "user",
+      "is_primary_admin": false,
+      "status": "active",
+      "must_change_password": false,
+      "created_at": "2026-12-07T08:00:00Z",
+      "blocked_at": null
+    },
+    {
+      "user_id": "10000000-0000-4000-8000-000000000002",
+      "login": "qa_mod",
+      "display_name": "Тестовый модератор",
+      "role": "moderator",
+      "is_primary_admin": false,
+      "status": "active",
+      "must_change_password": false,
+      "created_at": "2026-12-07T08:00:00Z",
+      "blocked_at": null
+    },
+    {
+      "user_id": "10000000-0000-4000-8000-000000000003",
+      "login": "qa_admin",
+      "display_name": "Тестовый администратор",
+      "role": "administrator",
+      "is_primary_admin": false,
+      "status": "active",
+      "must_change_password": false,
+      "created_at": "2026-12-07T08:00:00Z",
+      "blocked_at": null
+    },
+    {
+      "user_id": "10000000-0000-4000-8000-000000000004",
+      "login": "qa_primary",
+      "display_name": "Главный администратор (тест)",
+      "role": "administrator",
+      "is_primary_admin": true,
+      "status": "active",
+      "must_change_password": false,
+      "created_at": "2026-12-07T08:00:00Z",
+      "blocked_at": null
+    },
+    {
+      "user_id": "10000000-0000-4000-8000-000000000005",
+      "login": "qa_first",
+      "display_name": "Первый вход",
+      "role": "user",
+      "is_primary_admin": false,
+      "status": "active",
+      "must_change_password": true,
+      "created_at": "2026-12-07T08:00:00Z",
+      "blocked_at": null
+    },
+    {
+      "user_id": "10000000-0000-4000-8000-000000000006",
+      "login": "qa_editor",
+      "display_name": "Редактор (тест)",
+      "role": "user",
+      "is_primary_admin": false,
+      "status": "active",
+      "must_change_password": false,
+      "created_at": "2026-12-07T08:00:00Z",
+      "blocked_at": null
+    },
+    {
+      "user_id": "10000000-0000-4000-8000-000000000007",
+      "login": "qa_viewer",
+      "display_name": "Наблюдатель (тест)",
+      "role": "user",
+      "is_primary_admin": false,
+      "status": "active",
+      "must_change_password": false,
+      "created_at": "2026-12-07T08:00:00Z",
+      "blocked_at": null
+    },
+    {
+      "user_id": "10000000-0000-4000-8000-000000000008",
+      "login": "qa_outside",
+      "display_name": "Посторонний (тест)",
+      "role": "user",
+      "is_primary_admin": false,
+      "status": "active",
+      "must_change_password": false,
+      "created_at": "2026-12-07T08:00:00Z",
+      "blocked_at": null
+    },
+    {
+      "user_id": "10000000-0000-4000-8000-000000000009",
+      "login": "qa_blocked",
+      "display_name": "Заблокированный (тест)",
+      "role": "user",
+      "is_primary_admin": false,
+      "status": "blocked",
+      "must_change_password": false,
+      "created_at": "2026-12-07T08:00:00Z",
+      "blocked_at": "2026-12-09T08:00:00Z"
+    }
+  ],
+  "projects": [
+    {
+      "project_id": "30000000-0000-4000-8000-000000000001",
+      "title": "Тестовый проект",
+      "owner_id": "10000000-0000-4000-8000-000000000001",
+      "created_at": "2026-12-08T08:00:00Z"
+    },
+    {
+      "project_id": "30000000-0000-4000-8000-000000000002",
+      "title": "Чужой проект",
+      "owner_id": "10000000-0000-4000-8000-000000000008",
+      "created_at": "2026-12-08T08:00:00Z"
+    }
+  ],
+  "members": [
+    {
+      "project_id": "30000000-0000-4000-8000-000000000001",
+      "user_id": "10000000-0000-4000-8000-000000000006",
+      "role": "editor",
+      "joined_at": "2026-12-08T09:00:00Z"
+    },
+    {
+      "project_id": "30000000-0000-4000-8000-000000000001",
+      "user_id": "10000000-0000-4000-8000-000000000007",
+      "role": "viewer",
+      "joined_at": "2026-12-08T09:00:00Z"
+    }
+  ],
+  "chats": [
+    {
+      "chat_id": "20000000-0000-4000-8000-000000000001",
+      "title": "Тестовый чат",
+      "project_id": null,
+      "personal_owner_id": "10000000-0000-4000-8000-000000000001",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "created_at": "2026-12-10T09:00:00Z",
+      "updated_at": "2026-12-10T09:00:00Z"
+    },
+    {
+      "chat_id": "20000000-0000-4000-8000-000000000002",
+      "title": "История запросов",
+      "project_id": null,
+      "personal_owner_id": "10000000-0000-4000-8000-000000000001",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "created_at": "2026-12-08T10:00:00Z",
+      "updated_at": "2026-12-10T08:15:00Z"
+    },
+    {
+      "chat_id": "20000000-0000-4000-8000-000000000003",
+      "title": "Чат проекта",
+      "project_id": "30000000-0000-4000-8000-000000000001",
+      "personal_owner_id": null,
+      "created_by": "10000000-0000-4000-8000-000000000006",
+      "created_at": "2026-12-08T10:00:00Z",
+      "updated_at": "2026-12-10T08:30:00Z"
+    },
+    {
+      "chat_id": "20000000-0000-4000-8000-000000000004",
+      "title": "Закрытый чужой чат",
+      "project_id": "30000000-0000-4000-8000-000000000002",
+      "personal_owner_id": null,
+      "created_by": "10000000-0000-4000-8000-000000000008",
+      "created_at": "2026-12-08T10:00:00Z",
+      "updated_at": "2026-12-08T10:00:00Z"
+    }
+  ],
+  "invitations": [
+    {
+      "invite_id": "40000000-0000-4000-8000-000000000001",
+      "project_id": "30000000-0000-4000-8000-000000000001",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "role": "editor",
+      "created_at": "2026-12-10T08:30:00Z",
+      "expires_at": "2026-12-10T09:30:00Z",
+      "revoked_at": null,
+      "expected_state": "active"
+    },
+    {
+      "invite_id": "40000000-0000-4000-8000-000000000002",
+      "project_id": "30000000-0000-4000-8000-000000000001",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "role": "viewer",
+      "created_at": "2026-12-09T07:00:00Z",
+      "expires_at": "2026-12-09T08:00:00Z",
+      "revoked_at": null,
+      "expected_state": "expired"
+    },
+    {
+      "invite_id": "40000000-0000-4000-8000-000000000003",
+      "project_id": "30000000-0000-4000-8000-000000000001",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "role": "viewer",
+      "created_at": "2026-12-10T08:00:00Z",
+      "expires_at": "2026-12-11T08:00:00Z",
+      "revoked_at": "2026-12-10T08:20:00Z",
+      "expected_state": "revoked"
+    }
+  ],
+  "models": [
+    {
+      "model_id": "50000000-0000-4000-8000-000000000001",
+      "provider": "Тестовый локальный провайдер",
+      "deployment_type": "local",
+      "display_name": "Тестовая модель A",
+      "available": true,
+      "context_window": 8192,
+      "max_input_tokens": 4096,
+      "price_rub_per_token": 0
+    },
+    {
+      "model_id": "50000000-0000-4000-8000-000000000002",
+      "provider": "Тестовый локальный провайдер",
+      "deployment_type": "local",
+      "display_name": "Тестовая модель B",
+      "available": true,
+      "context_window": 8192,
+      "max_input_tokens": 4096,
+      "price_rub_per_token": 0
+    }
+  ],
+  "requests": [
+    {
+      "request_id": "60000000-0000-4000-8000-000000000001",
+      "chat_id": "20000000-0000-4000-8000-000000000002",
+      "actor_id": "10000000-0000-4000-8000-000000000001",
+      "selection_mode": "manual",
+      "selected_model_id": "50000000-0000-4000-8000-000000000001",
+      "model_id": "50000000-0000-4000-8000-000000000001",
+      "status": "completed",
+      "accepted_at": "2026-12-09T12:00:00Z",
+      "finished_at": "2026-12-09T12:02:00Z",
+      "attempted": true,
+      "usage_kind": "actual",
+      "input_tokens": 120,
+      "output_tokens": 80,
+      "charged_tokens": 200,
+      "error_code": null,
+      "delivery": "provider_responded",
+      "dispatch_id": "61000000-0000-4000-8000-000000000001",
+      "dispatch_at": "2026-12-09T12:01:00Z",
+      "dispatch_check_id": "qa-check-1"
+    },
+    {
+      "request_id": "60000000-0000-4000-8000-000000000002",
+      "chat_id": "20000000-0000-4000-8000-000000000002",
+      "actor_id": "10000000-0000-4000-8000-000000000001",
+      "selection_mode": "auto",
+      "selected_model_id": null,
+      "model_id": "50000000-0000-4000-8000-000000000001",
+      "status": "completed",
+      "accepted_at": "2026-12-10T08:00:00Z",
+      "finished_at": "2026-12-10T08:02:00Z",
+      "attempted": true,
+      "usage_kind": "estimated",
+      "input_tokens": 150,
+      "output_tokens": 50,
+      "charged_tokens": 200,
+      "error_code": null,
+      "delivery": "provider_responded",
+      "dispatch_id": "61000000-0000-4000-8000-000000000002",
+      "dispatch_at": "2026-12-10T08:01:00Z",
+      "dispatch_check_id": "qa-check-2"
+    },
+    {
+      "request_id": "60000000-0000-4000-8000-000000000003",
+      "chat_id": "20000000-0000-4000-8000-000000000002",
+      "actor_id": "10000000-0000-4000-8000-000000000001",
+      "selection_mode": "auto",
+      "selected_model_id": null,
+      "model_id": null,
+      "status": "failed",
+      "accepted_at": "2026-12-10T08:10:00Z",
+      "finished_at": "2026-12-10T08:12:00Z",
+      "attempted": false,
+      "usage_kind": "unknown",
+      "input_tokens": null,
+      "output_tokens": null,
+      "charged_tokens": 0,
+      "error_code": "NO_ELIGIBLE_MODEL",
+      "delivery": "not_sent",
+      "dispatch_id": null,
+      "dispatch_at": null,
+      "dispatch_check_id": null
+    },
+    {
+      "request_id": "60000000-0000-4000-8000-000000000004",
+      "chat_id": "20000000-0000-4000-8000-000000000003",
+      "actor_id": "10000000-0000-4000-8000-000000000006",
+      "selection_mode": "manual",
+      "selected_model_id": "50000000-0000-4000-8000-000000000002",
+      "model_id": "50000000-0000-4000-8000-000000000002",
+      "status": "completed",
+      "accepted_at": "2026-12-10T08:20:00Z",
+      "finished_at": "2026-12-10T08:22:00Z",
+      "attempted": true,
+      "usage_kind": "actual",
+      "input_tokens": 90,
+      "output_tokens": 30,
+      "charged_tokens": 120,
+      "error_code": null,
+      "delivery": "provider_responded",
+      "dispatch_id": "61000000-0000-4000-8000-000000000004",
+      "dispatch_at": "2026-12-10T08:21:00Z",
+      "dispatch_check_id": "qa-check-4"
+    }
+  ],
+  "messages": [
+    {
+      "message_id": "90000000-0000-4000-8000-000000000001",
+      "chat_id": "20000000-0000-4000-8000-000000000002",
+      "request_id": "60000000-0000-4000-8000-000000000001",
+      "role": "user",
+      "text": "Синтетический запрос №1",
+      "author": {
+        "user_id": "10000000-0000-4000-8000-000000000001",
+        "display_name": "Тестовый пользователь",
+        "deleted": false
+      },
+      "model_id": null,
+      "created_at": "2026-12-09T12:00:00Z",
+      "file_ids": [],
+      "sources": [],
+      "warnings": []
+    },
+    {
+      "message_id": "90000000-0000-4000-8000-000000000002",
+      "chat_id": "20000000-0000-4000-8000-000000000002",
+      "request_id": "60000000-0000-4000-8000-000000000001",
+      "role": "assistant",
+      "text": "Синтетический ответ №1",
+      "author": null,
+      "model_id": "50000000-0000-4000-8000-000000000001",
+      "created_at": "2026-12-09T12:02:00Z",
+      "file_ids": [],
+      "sources": [],
+      "warnings": []
+    },
+    {
+      "message_id": "90000000-0000-4000-8000-000000000003",
+      "chat_id": "20000000-0000-4000-8000-000000000002",
+      "request_id": "60000000-0000-4000-8000-000000000002",
+      "role": "user",
+      "text": "Синтетический запрос №2",
+      "author": {
+        "user_id": "10000000-0000-4000-8000-000000000001",
+        "display_name": "Тестовый пользователь",
+        "deleted": false
+      },
+      "model_id": null,
+      "created_at": "2026-12-10T08:00:00Z",
+      "file_ids": [],
+      "sources": [],
+      "warnings": []
+    },
+    {
+      "message_id": "90000000-0000-4000-8000-000000000004",
+      "chat_id": "20000000-0000-4000-8000-000000000002",
+      "request_id": "60000000-0000-4000-8000-000000000002",
+      "role": "assistant",
+      "text": "Синтетический ответ №2",
+      "author": null,
+      "model_id": "50000000-0000-4000-8000-000000000001",
+      "created_at": "2026-12-10T08:02:00Z",
+      "file_ids": [],
+      "sources": [],
+      "warnings": []
+    },
+    {
+      "message_id": "90000000-0000-4000-8000-000000000005",
+      "chat_id": "20000000-0000-4000-8000-000000000002",
+      "request_id": "60000000-0000-4000-8000-000000000003",
+      "role": "user",
+      "text": "Синтетический запрос №3",
+      "author": {
+        "user_id": "10000000-0000-4000-8000-000000000001",
+        "display_name": "Тестовый пользователь",
+        "deleted": false
+      },
+      "model_id": null,
+      "created_at": "2026-12-10T08:10:00Z",
+      "file_ids": [],
+      "sources": [],
+      "warnings": []
+    },
+    {
+      "message_id": "90000000-0000-4000-8000-000000000007",
+      "chat_id": "20000000-0000-4000-8000-000000000003",
+      "request_id": "60000000-0000-4000-8000-000000000004",
+      "role": "user",
+      "text": "Синтетический запрос №4",
+      "author": {
+        "user_id": "10000000-0000-4000-8000-000000000006",
+        "display_name": "Редактор (тест)",
+        "deleted": false
+      },
+      "model_id": null,
+      "created_at": "2026-12-10T08:20:00Z",
+      "file_ids": [],
+      "sources": [],
+      "warnings": []
+    },
+    {
+      "message_id": "90000000-0000-4000-8000-000000000008",
+      "chat_id": "20000000-0000-4000-8000-000000000003",
+      "request_id": "60000000-0000-4000-8000-000000000004",
+      "role": "assistant",
+      "text": "Синтетический ответ №4",
+      "author": null,
+      "model_id": "50000000-0000-4000-8000-000000000002",
+      "created_at": "2026-12-10T08:22:00Z",
+      "file_ids": [],
+      "sources": [],
+      "warnings": []
+    }
+  ],
+  "incidents": [
+    {
+      "public": {
+        "incident_id": "70000000-0000-4000-8000-000000000001",
+        "request_id": "60000000-0000-4000-8000-000000000002",
+        "chat_id": "20000000-0000-4000-8000-000000000002",
+        "user_id": "10000000-0000-4000-8000-000000000001",
+        "user_display_name": "Тестовый пользователь",
+        "model_id": "50000000-0000-4000-8000-000000000001",
+        "model_display_name": "Тестовая модель A",
+        "created_at": "2026-12-10T08:01:00Z",
+        "kind": "masking",
+        "replacement_count": 1,
+        "rule_ids": [
+          "qa-rule-01"
+        ],
+        "error_code": null,
+        "delivery": "provider_responded"
+      },
+      "db_kind": "dlp_detection",
+      "event_key": "detection",
+      "expires_at": "2026-12-17T08:01:00Z"
+    }
+  ],
+  "notifications": [
+    {
+      "recipient_id": "10000000-0000-4000-8000-000000000002",
+      "notification_id": "80000000-0000-4000-8000-000000000001",
+      "kind": "dlp_masking",
+      "created_at": "2026-12-10T08:01:00Z",
+      "read_at": null,
+      "message": "Обнаружена конфиденциальная информация (тест)",
+      "incident_id": "70000000-0000-4000-8000-000000000001"
+    },
+    {
+      "recipient_id": "10000000-0000-4000-8000-000000000003",
+      "notification_id": "80000000-0000-4000-8000-000000000002",
+      "kind": "dlp_masking",
+      "created_at": "2026-12-10T08:01:00Z",
+      "read_at": "2026-12-10T08:05:00Z",
+      "message": "Обнаружена конфиденциальная информация (тест)",
+      "incident_id": "70000000-0000-4000-8000-000000000001"
+    },
+    {
+      "recipient_id": "10000000-0000-4000-8000-000000000004",
+      "notification_id": "80000000-0000-4000-8000-000000000003",
+      "kind": "dlp_masking",
+      "created_at": "2026-12-10T08:01:00Z",
+      "read_at": null,
+      "message": "Обнаружена конфиденциальная информация (тест)",
+      "incident_id": "70000000-0000-4000-8000-000000000001"
+    }
+  ]
+}

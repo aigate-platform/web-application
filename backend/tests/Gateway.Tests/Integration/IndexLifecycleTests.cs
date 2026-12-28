@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Gateway.Api.Auth;
 using Gateway.Api.Contracts;
 using Gateway.Api.Services;
 using Gateway.Api.Services.Generation;
@@ -14,6 +15,16 @@ namespace Gateway.Tests.Integration;
 
 public sealed partial class GenerationTests
 {
+    private async Task<CurrentUser> LifecycleActorAsync(Guid userId)
+    {
+        await using var db = pg.OpenContext();
+        var tokens = new SessionTokens(new byte[32], TimeProvider.System);
+        var session = tokens.Create(userId, out _);
+        db.Sessions.Add(session);
+        await db.SaveChangesAsync();
+        return new(userId, session.Id, "user", false, false);
+    }
+
     private sealed class IndexPublisher(Factory factory) : IIndexQueue
     {
         public readonly TaskCompletionSource<IndexJob> Result = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -54,7 +65,7 @@ public sealed partial class GenerationTests
         var request = await Start(other);
         await Assert.ThrowsAsync<AccessDeniedException>(() => indexing.ReadAsync(new(job.SourceId, job.Version,
             "retrieval", null, request.RequestId, request.ExecutionId), default));
-        await new LifecycleService(factory).HideAsync(actor, chat, false, default);
+        await new LifecycleService(factory, TimeProvider.System).HideAsync(await LifecycleActorAsync(actor), chat, false, default);
         await Assert.ThrowsAsync<AccessDeniedException>(() => Update(done));
         await Assert.ThrowsAsync<AccessDeniedException>(() => indexing.ReadAsync(read, default));
         await indexing.StopAsync(default);
@@ -121,9 +132,9 @@ public sealed partial class GenerationTests
         foreach (var request in new[] { first, second })
             db.RequestFiles.Add(new RequestFile { RequestId = request.RequestId, FileId = shared });
         await db.SaveChangesAsync();
-        var service = new LifecycleService(factory);
+        var service = new LifecycleService(factory, TimeProvider.System);
         var clients = new Participants(shared);
-        await service.HideAsync(actor, chat, false, default);
+        await service.HideAsync(await LifecycleActorAsync(actor), chat, false, default);
         await Assert.ThrowsAsync<AccessDeniedException>(() => Work.ContextAsync(first.RequestId, first.ExecutionId, default));
         await LifecycleWorker.ProcessAsync(factory, clients, default);
         await service.ScheduleAsync(default);
@@ -139,8 +150,16 @@ public sealed partial class GenerationTests
         Assert.False(await db.Messages.AnyAsync(m => m.ChatId == chat));
         Assert.True(await db.RequestAccounting.AnyAsync(r => r.RequestId == first.RequestId));
         Assert.Equal(second.RequestId, (await db.RequestFiles.SingleAsync(f => f.FileId == shared)).RequestId);
-        Assert.All(clients.Calls, c => Assert.Equal("chat", c.TargetKind));
-        await service.HideAsync(actor, project, true, default);
+        // The worker drains the shared fixture queue, including other tests' projects.
+        var calls = clients.Calls.Where(c => c.TargetId == chat || c.ProjectId == project).ToArray();
+        Assert.Equal(["hide", "hide", "purge", "purge"], calls.Select(c => c.Action));
+        Assert.All(calls, c =>
+        {
+            Assert.Equal("chat", c.TargetKind);
+            Assert.Equal(chat, c.TargetId);
+            Assert.Equal(project, c.ProjectId);
+        });
+        await service.HideAsync(await LifecycleActorAsync(actor), project, true, default);
         await LifecycleWorker.ProcessAsync(factory, clients, default);
         await Finish.FinishAsync(second.RequestId, second.ExecutionId, new("failed", ErrorCode: "ERROR"), default);
         await MakeDue(project);
@@ -163,11 +182,11 @@ public sealed partial class GenerationTests
             db.RequestFiles.Add(new RequestFile { RequestId = request.RequestId, FileId = shared });
         await db.SaveChangesAsync();
         var clients = new Participants();
-        await new LifecycleService(factory).HideAsync(actor, chat, false, default);
+        await new LifecycleService(factory, TimeProvider.System).HideAsync(await LifecycleActorAsync(actor), chat, false, default);
         await LifecycleWorker.ProcessAsync(factory, clients, default);
         var hide = await db.LifecycleOperations.SingleAsync(o => o.TargetId == chat);
         Assert.Equal("FILE_FAILED", hide.ErrorCode);
-        Assert.Single(clients.Calls);
+        Assert.Single(clients.Calls, c => c.OperationId == hide.Id && c.TargetId == chat);
         Assert.True(await db.Chats.AnyAsync(c => c.Id == chat && c.DeletedAt != null));
         Assert.Equal(2, await db.RequestFiles.CountAsync(f => f.FileId == shared));
     }
@@ -185,10 +204,11 @@ public sealed partial class GenerationTests
         await db.SaveChangesAsync();
         await db.Chats.Where(c => c.Id == chat || c.Id == other).ExecuteUpdateAsync(set =>
             set.SetProperty(c => c.PersonalOwnerId, (Guid?)null).SetProperty(c => c.ProjectId, project));
-        var service = new LifecycleService(factory);
-        await Assert.ThrowsAsync<AccessDeniedException>(() => service.HideAsync(editor, project, true, default));
-        var deleted = await service.HideAsync(editor, chat, false, default);
-        await service.HideAsync(actor, project, true, default);
+        var service = new LifecycleService(factory, TimeProvider.System);
+        var editorSession = await LifecycleActorAsync(editor);
+        await Assert.ThrowsAsync<AccessDeniedException>(() => service.HideAsync(editorSession, project, true, default));
+        var deleted = await service.HideAsync(editorSession, chat, false, default);
+        await service.HideAsync(await LifecycleActorAsync(actor), project, true, default);
         Assert.Equal(deleted.PurgeAfter, (await db.Chats.SingleAsync(c => c.Id == chat)).PurgeAfter);
         Assert.True(await db.Chats.AnyAsync(c => c.Id == other && c.DeletedAt != null));
         await LifecycleWorker.ProcessAsync(factory, new Participants(), default);
@@ -198,7 +218,7 @@ public sealed partial class GenerationTests
         await LifecycleWorker.ProcessAsync(factory, clients, default);
         await service.ScheduleAsync(default);
         await LifecycleWorker.ProcessAsync(factory, clients, default);
-        Assert.Equal(2, clients.Calls.Count);
+        Assert.Equal(2, clients.Calls.Count(c => c.TargetId == project && c.Action == "purge"));
         Assert.Equal("failed", (await db.LifecycleOperations.SingleAsync(o => o.TargetId == project && o.Action == "purge")).State);
         Assert.True(await db.Projects.AnyAsync(p => p.Id == project && p.DeletedAt != null));
     }

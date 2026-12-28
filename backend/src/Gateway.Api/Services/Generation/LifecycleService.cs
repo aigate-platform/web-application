@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Gateway.Api.Auth;
 using Gateway.DataAccess.Contexts;
 using Gateway.DataAccess.Entities;
 using Gateway.DataAccess.Repositories;
@@ -17,7 +18,7 @@ internal interface ILifecycleClient
     Task<LifecycleReceipt?> SendAsync(LifecycleParticipant service, LifecycleCommand command, CancellationToken ct);
 }
 
-public sealed class LifecycleService(IDbContextFactory<GatewayDbContext> factory)
+public sealed class LifecycleService(IDbContextFactory<GatewayDbContext> factory, TimeProvider clock)
 {
     internal static readonly JsonSerializerOptions Wire = new()
     {
@@ -25,27 +26,33 @@ public sealed class LifecycleService(IDbContextFactory<GatewayDbContext> factory
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
     };
 
-    public async Task<Deleted> HideAsync(Guid actor, Guid id, bool project, CancellationToken ct)
+    public async Task<Deleted> HideAsync(CurrentUser user, Guid id, bool project, CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await db.LockAccessAsync(ct);
+        var actor = user.UserId;
+        var session = await new SessionRepository(db).ProfileAsync(actor, user.SessionId, clock.GetUtcNow().UtcDateTime, ct);
+        if (session == null || session.User.MustChangePassword) throw new AccessDeniedException();
         var settings = await db.GatewaySettings.SingleAsync(ct);
         var now = await db.NowAsync(ct);
         var due = now.AddSeconds(settings.ChatRetentionSeconds);
-        string label;
+        var label = session.User.DisplayName;
         Guid? projectId;
         if (project)
         {
             var row = await db.Projects.SingleOrDefaultAsync(p => p.Id == id && p.OwnerId == actor &&
                 p.DeletedAt == null, ct) ?? throw new AccessDeniedException();
-            label = await db.Users.Where(u => u.Id == actor && !u.MustChangePassword && u.BlockedAt == null &&
-                u.DeletedAt == null).Select(u => u.DisplayName).SingleOrDefaultAsync(ct) ?? throw new AccessDeniedException();
             projectId = id;
             row.DeletedAt = now;
             row.DeletedBy = actor;
             var chats = db.Chats.Where(c => c.ProjectId == id);
-            await chats.Where(c => c.DeletedAt == null).ExecuteUpdateAsync(set => set
+            var visible = chats.Where(c => c.DeletedAt == null);
+            foreach (var chatId in await visible.Select(c => c.Id).ToArrayAsync(ct))
+                db.AuditEvents.Add(new AuditEvent { ActorId = actor, ActorLabel = label, Action = "chat.delete",
+                    TargetKind = "chat", TargetId = chatId.ToString(), CreatedAt = now,
+                    ExpiresAt = now.AddSeconds(settings.AuditRetentionSeconds) });
+            await visible.ExecuteUpdateAsync(set => set
                 .SetProperty(c => c.DeletedAt, now).SetProperty(c => c.DeletedBy, actor)
                 .SetProperty(c => c.PurgeAfter, due), ct);
             if (await chats.MaxAsync(c => c.PurgeAfter, ct) is DateTime last && last > due) due = last;
@@ -54,7 +61,6 @@ public sealed class LifecycleService(IDbContextFactory<GatewayDbContext> factory
         {
             var access = await ChatAccessService.ResolveAsync(db, actor, id, ct);
             if (access is not { CanWrite: true }) throw new AccessDeniedException();
-            label = access.ActorLabel;
             projectId = access.Chat.ProjectId;
             access.Chat.DeletedAt = now;
             access.Chat.DeletedBy = actor;
