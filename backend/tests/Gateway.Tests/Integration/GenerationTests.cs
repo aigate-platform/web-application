@@ -225,16 +225,17 @@ public sealed partial class GenerationTests(PostgresFixture pg) : IClassFixture<
         await db.SaveChangesAsync();
         Assert.Equal(ServiceError.Forbidden, Assert.IsType<ServiceResult<AcceptedMessage>.Failure>(
             await Api.AcceptAsync(actor, chat, "viewer", Text, default)).Error);
-        member.Role = "editor";
-        await db.SaveChangesAsync();
+        await using var app = await CatalogApp();
+        using var ownerClient = await InboxClient(app, owner);
+        var target = $"projects/{project}/members/{actor}";
+        await CatalogResponse(await ownerClient.PatchAsJsonAsync(target, new { role = "editor" }));
         var c = await Start(chat);
         var context = await Work.ContextAsync(c.RequestId, c.ExecutionId, default);
         var access = new AccessService(factory);
         var probe = new AccessInput("retrieve", context.Scope, actor, Sources: [context.Question.Source,
             new SourceRef("file", Guid.NewGuid(), "v1", chat, project)]);
         Assert.All((await access.CheckAsync(probe, default)).Sources, s => Assert.True(s.Allowed));
-        db.ProjectMembers.Remove(member);
-        await db.SaveChangesAsync();
+        Assert.Equal(HttpStatusCode.NoContent, (await ownerClient.DeleteAsync(target)).StatusCode);
         var revoked = await access.CheckAsync(probe, default);
         Assert.False(revoked.Allowed);
         Assert.All(revoked.Sources, s => Assert.False(s.Allowed));

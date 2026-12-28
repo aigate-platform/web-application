@@ -4,6 +4,7 @@ using System.Text.Json;
 using Gateway.Api.Auth;
 using Gateway.Api.Controllers;
 using Gateway.Api.Extensions;
+using Gateway.Api.Services;
 using Gateway.Api.Services.Generation;
 using Gateway.DataAccess.Contexts;
 using Gateway.DataAccess.Entities;
@@ -89,7 +90,54 @@ public sealed class AccountApiTests(PostgresFixture pg) : IClassFixture<Postgres
         Assert.Equal(HttpStatusCode.Unauthorized, (await first.GetAsync("auth/me")).StatusCode);
         Assert.True((await admin.GetFromJsonAsync<JsonElement>(path)).GetProperty("must_change_password").GetBoolean());
         await using var db = pg.OpenContext();
-        Assert.Equal(3, await db.AuditEvents.CountAsync(e => e.TargetId == id.ToString()));
+        var actions = await db.AuditEvents.Where(e => e.TargetId == id.ToString()).Select(e => e.Action).ToListAsync();
+        Assert.Equal(["user.create", "user.edit", "user.read", "user.reset"], actions.Order());
+    }
+
+    [Fact]
+    public async Task DirectoryReadsRecordOnlyActorTargetAndRetention()
+    {
+        using var admin = await ClientAsync("qa_primary");
+        await using var db = pg.OpenContext();
+        var actor = await db.Users.SingleAsync(u => u.IsPrimaryAdmin);
+        var id = await db.Users.Where(u => u.Login == "qa_mod").Select(u => u.Id).SingleAsync();
+        var ttl = await db.GatewaySettings.Select(s => s.AuditRetentionSeconds).SingleAsync();
+        using var list = await admin.GetAsync("admin/users?q=qa_mod");
+        using var card = await admin.GetAsync($"admin/users/{id}");
+        Assert.Equal(HttpStatusCode.OK, list.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, card.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"admin/users/{Guid.NewGuid()}")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync("admin/users?role=invalid")).StatusCode);
+
+        var events = await db.AuditEvents.Where(e => e.ActorId == actor.Id &&
+            (e.Action == "user.list" || e.Action == "user.read")).ToListAsync();
+        Assert.Equal(2, events.Count);
+        Assert.Single(events, e => e.Action == "user.list" && e.TargetId == "directory");
+        Assert.Single(events, e => e.Action == "user.read" && e.TargetId == id.ToString());
+        Assert.All(events, e =>
+        {
+            Assert.Equal("user", e.TargetKind);
+            Assert.Equal(actor.DisplayName, e.ActorLabel);
+            Assert.Equal("{}", e.SafeDetails);
+            Assert.Equal(e.CreatedAt.AddSeconds(ttl), e.ExpiresAt);
+        });
+    }
+
+    [Fact]
+    public async Task DirectoryReadsRecheckRevokedAdministratorSession()
+    {
+        await using var db = pg.OpenContext();
+        var id = await db.Users.Where(u => u.Login == "qa_admin").Select(u => u.Id).SingleAsync();
+        var session = app.Services.GetRequiredService<SessionTokens>().Create(id, out _);
+        session.RevokedAt = session.CreatedAt;
+        db.Sessions.Add(session);
+        await db.SaveChangesAsync();
+
+        var stale = new CurrentUser(id, session.Id, "administrator", false, false);
+        await using var scope = app.Services.CreateAsyncScope();
+        var service = scope.ServiceProvider.GetRequiredService<AccountService>();
+        await Assert.ThrowsAsync<AccessDeniedException>(() => service.ListAsync(stale, null, null, null, null, 20, default));
+        await Assert.ThrowsAsync<AccessDeniedException>(() => service.GetAsync(stale, id, default));
     }
 
     [Fact]

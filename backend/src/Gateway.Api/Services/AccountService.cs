@@ -15,7 +15,8 @@ namespace Gateway.Api.Services;
 internal enum AccountAction { Edit, Reset, Block, Unblock, Delete }
 internal sealed record AccountChange(AccountProfile Profile, string? Password);
 
-public sealed class AccountService(GatewayDbContext db, SessionRepository sessions, IPasswordHasher<User> hasher)
+public sealed class AccountService(GatewayDbContext db, SessionRepository sessions,
+    IPasswordHasher<User> hasher, TimeProvider clock)
 {
     private static AccountProfile Profile(User u) => new(u.Id, u.Login ?? $"deleted-{u.Id:N}", u.DisplayName,
         u.Role, u.IsPrimaryAdmin, u.DeletedAt != null ? "deleted" : u.BlockedAt != null ? "blocked" : "active",
@@ -23,7 +24,7 @@ public sealed class AccountService(GatewayDbContext db, SessionRepository sessio
 
     private async Task<User> ActorAsync(CurrentUser actor, bool security, CancellationToken ct)
     {
-        var user = await sessions.ProfileAsync(actor.UserId, actor.SessionId, await db.NowAsync(ct), ct);
+        var user = await sessions.ProfileAsync(actor.UserId, actor.SessionId, clock.GetUtcNow().UtcDateTime, ct);
         if (user == null || user.User.MustChangePassword ||
             !(user.User.Role == "administrator" || security && user.User.Role == "moderator"))
             throw new AccessDeniedException();
@@ -33,7 +34,9 @@ public sealed class AccountService(GatewayDbContext db, SessionRepository sessio
     internal async Task<JournalPage<AccountProfile>> ListAsync(CurrentUser actor, string? q, string? role,
         string? status, Guid? cursor, int limit, CancellationToken ct)
     {
-        await ActorAsync(actor, false, ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await db.LockAccessAsync(ct);
+        var administrator = await ActorAsync(actor, false, ct);
         var rows = db.Users.AsNoTracking();
         if (role != null)
         {
@@ -60,15 +63,21 @@ public sealed class AccountService(GatewayDbContext db, SessionRepository sessio
             rows = rows.Where(u => u.Id.CompareTo(id) > 0);
         }
         var page = await rows.OrderBy(u => u.Id).Take(limit + 1).ToArrayAsync(ct);
+        await AuditReadAsync(administrator, null, ct);
+        await tx.CommitAsync(ct);
         return new(page.Take(limit).Select(Profile).ToArray(), page.Length > limit ? page[limit - 1].Id : null);
     }
 
     internal async Task<ServiceResult<AccountProfile>> GetAsync(CurrentUser actor, Guid id, CancellationToken ct)
     {
-        await ActorAsync(actor, false, ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await db.LockAccessAsync(ct);
+        var administrator = await ActorAsync(actor, false, ct);
         var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == id, ct);
-        return user == null ? new ServiceResult<AccountProfile>.Failure(ServiceError.NotFound)
-            : new ServiceResult<AccountProfile>.Success(Profile(user));
+        if (user == null) return new ServiceResult<AccountProfile>.Failure(ServiceError.NotFound);
+        await AuditReadAsync(administrator, id, ct);
+        await tx.CommitAsync(ct);
+        return new ServiceResult<AccountProfile>.Success(Profile(user));
     }
 
     private string IssuePassword(User user)
@@ -79,11 +88,20 @@ public sealed class AccountService(GatewayDbContext db, SessionRepository sessio
         return secret;
     }
 
-    private void Audit(User actor, string kind, Guid target, string action, DateTime now, DateTime expires,
+    private void Audit(User actor, string kind, Guid? target, string action, DateTime now, DateTime expires,
         string details = "{}") =>
         db.AuditEvents.Add(new AuditEvent { ActorId = actor.Id, ActorLabel = actor.DisplayName,
-            TargetKind = kind, TargetId = target.ToString(), Action = kind + "." + action,
+            TargetKind = kind, TargetId = target?.ToString() ?? "directory", Action = kind + "." + action,
             CreatedAt = now, ExpiresAt = expires, SafeDetails = details });
+
+    // Keep filters and account contents out of the audit trail.
+    private async Task AuditReadAsync(User actor, Guid? target, CancellationToken ct)
+    {
+        var now = await db.NowAsync(ct);
+        var ttl = await db.GatewaySettings.Select(s => s.AuditRetentionSeconds).SingleAsync(ct);
+        Audit(actor, "user", target, target == null ? "list" : "read", now, now.AddSeconds(ttl));
+        await db.SaveChangesAsync(ct);
+    }
 
     private async Task<bool> SaveAsync(User actor, Guid target, string action, DateTime now, CancellationToken ct)
     {

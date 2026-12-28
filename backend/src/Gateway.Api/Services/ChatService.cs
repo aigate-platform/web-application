@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Gateway.Api.Auth;
 using Gateway.Api.Contracts;
 using Gateway.Api.Services.Generation;
 using Gateway.DataAccess.Contexts;
@@ -9,17 +10,18 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Gateway.Api.Services;
 
-public sealed class ChatService(GatewayDbContext db, ChatRepository chats)
+public sealed class ChatService(GatewayDbContext db, ChatRepository chats,
+    SessionRepository sessions, TimeProvider clock)
 {
     // Hold the access gate until all projections (including attachments) have been read.
-    private async Task<IDbContextTransaction> BeginAsync(Guid actor, CancellationToken ct)
+    private async Task<IDbContextTransaction> BeginAsync(CurrentUser user, CancellationToken ct)
     {
         var tx = await db.Database.BeginTransactionAsync(ct);
         try
         {
             await db.LockAccessAsync(ct);
-            if (!await db.Users.AnyAsync(u => u.Id == actor && u.BlockedAt == null &&
-                u.DeletedAt == null && !u.MustChangePassword, ct)) throw new AccessDeniedException();
+            var session = await sessions.ProfileAsync(user.UserId, user.SessionId, clock.GetUtcNow().UtcDateTime, ct);
+            if (session == null || session.User.MustChangePassword) throw new AccessDeniedException();
             return tx;
         }
         catch
@@ -29,10 +31,10 @@ public sealed class ChatService(GatewayDbContext db, ChatRepository chats)
         }
     }
 
-    private async Task<bool> CanWriteAsync(Guid actor, Guid? project, CancellationToken ct)
+    private async Task<bool> CanWriteInVisibleScopeAsync(Guid actor, Guid? project, CancellationToken ct)
     {
         if (project == null) return true;
-        var role = await chats.ProjectRoleAsync(actor, project.Value, ct) ?? throw new AccessDeniedException();
+        var role = await chats.ProjectRoleAsync(actor, project.Value, ct) ?? throw new ResourceNotFoundException();
         return role is "editor" or "owner";
     }
 
@@ -43,10 +45,12 @@ public sealed class ChatService(GatewayDbContext db, ChatRepository chats)
         db.Requests.Where(r => r.ChatId == id && (r.Status == "queued" || r.Status == "processing"))
             .Select(r => (Guid?)r.Id).SingleOrDefaultAsync(ct);
 
-    public async Task<ChatCard> CreateAsync(Guid actor, CreateChatInput input, CancellationToken ct)
+    public async Task<ChatCard> CreateAsync(CurrentUser user, CreateChatInput input, CancellationToken ct)
     {
-        await using var tx = await BeginAsync(actor, ct);
-        if (!await CanWriteAsync(actor, input.ProjectId, ct)) throw new AccessDeniedException();
+        await using var tx = await BeginAsync(user, ct);
+        var actor = user.UserId;
+        if (input.ProjectId is Guid project && await chats.ProjectRoleAsync(actor, project, ct) is not ("owner" or "editor"))
+            throw new AccessDeniedException();
         var now = await db.NowAsync(ct);
         var chat = new Chat { CreatedBy = actor, PersonalOwnerId = input.ProjectId == null ? actor : null,
             ProjectId = input.ProjectId, Title = input.Title.Trim(), CreatedAt = now, UpdatedAt = now };
@@ -56,16 +60,18 @@ public sealed class ChatService(GatewayDbContext db, ChatRepository chats)
         return Card(chat, true, null);
     }
 
-    public async Task<ChatCard> GetAsync(Guid actor, Guid id, CancellationToken ct)
+    public async Task<ChatCard> GetAsync(CurrentUser user, Guid id, CancellationToken ct)
     {
-        await using var tx = await BeginAsync(actor, ct);
-        var access = await ChatAccessService.ResolveAsync(db, actor, id, ct) ?? throw new AccessDeniedException();
+        await using var tx = await BeginAsync(user, ct);
+        var actor = user.UserId;
+        var access = await ChatAccessService.ResolveAsync(db, actor, id, ct) ?? throw new ResourceNotFoundException();
         return Card(access.Chat, access.CanWrite, await ActiveAsync(id, ct));
     }
 
-    public async Task<ChatCard> RenameAsync(Guid actor, Guid id, RenameChatInput input, CancellationToken ct)
+    public async Task<ChatCard> RenameAsync(CurrentUser user, Guid id, RenameChatInput input, CancellationToken ct)
     {
-        await using var tx = await BeginAsync(actor, ct);
+        await using var tx = await BeginAsync(user, ct);
+        var actor = user.UserId;
         var access = await ChatAccessService.ResolveAsync(db, actor, id, ct);
         if (access is not { CanWrite: true }) throw new AccessDeniedException();
         access.Chat.Title = input.Title.Trim();
@@ -89,21 +95,23 @@ public sealed class ChatService(GatewayDbContext db, ChatRepository chats)
         return page.Length > limit ? (page[..limit], page[limit - 1].Id) : (page, null);
     }
 
-    public async Task<JournalPage<ChatCard>> ListAsync(Guid actor, Guid? project, Guid? cursor, int limit, CancellationToken ct)
+    public async Task<JournalPage<ChatCard>> ListAsync(CurrentUser user, Guid? project, Guid? cursor, int limit, CancellationToken ct)
     {
-        await using var tx = await BeginAsync(actor, ct);
-        var write = await CanWriteAsync(actor, project, ct);
+        await using var tx = await BeginAsync(user, ct);
+        var actor = user.UserId;
+        var write = await CanWriteInVisibleScopeAsync(actor, project, ct);
         var (page, next) = await PageAsync(chats.Visible(actor, project, false), cursor, limit, ct);
         if (page.Length == 0) return new([], null);
         var active = await chats.ActiveAsync(page.Select(c => c.Id).ToArray(), ct);
         return new(page.Select(c => Card(c, write, active.TryGetValue(c.Id, out var id) ? id : null)).ToArray(), next);
     }
 
-    public async Task<JournalPage<ChatSearchHit>> SearchAsync(Guid actor, string query, Guid? project,
+    public async Task<JournalPage<ChatSearchHit>> SearchAsync(CurrentUser user, string query, Guid? project,
         Guid? cursor, int limit, CancellationToken ct)
     {
-        await using var tx = await BeginAsync(actor, ct);
-        if (project != null) await CanWriteAsync(actor, project, ct);
+        await using var tx = await BeginAsync(user, ct);
+        var actor = user.UserId;
+        if (project != null) await CanWriteInVisibleScopeAsync(actor, project, ct);
         var term = query.Trim();
         var pattern = "%" + term.Replace("!", "!!").Replace("%", "!%").Replace("_", "!_") + "%";
         var (page, next) = await PageAsync(chats.Search(actor, project, pattern), cursor, limit, ct);
@@ -123,10 +131,11 @@ public sealed class ChatService(GatewayDbContext db, ChatRepository chats)
         }).ToArray(), next);
     }
 
-    public async Task<JournalPage<ChatMessage>> MessagesAsync(Guid actor, Guid chatId, Guid? cursor, int limit, CancellationToken ct)
+    public async Task<JournalPage<ChatMessage>> MessagesAsync(CurrentUser user, Guid chatId, Guid? cursor, int limit, CancellationToken ct)
     {
-        await using var tx = await BeginAsync(actor, ct);
-        var access = await ChatAccessService.ResolveAsync(db, actor, chatId, ct) ?? throw new AccessDeniedException();
+        await using var tx = await BeginAsync(user, ct);
+        var actor = user.UserId;
+        var access = await ChatAccessService.ResolveAsync(db, actor, chatId, ct) ?? throw new ResourceNotFoundException();
         var rows = chats.Published.Where(m => m.ChatId == chatId);
         if (cursor is Guid id)
         {

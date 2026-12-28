@@ -1,3 +1,4 @@
+using System.Net;
 using Gateway.Api.Contracts;
 using Gateway.Api.Services;
 using Gateway.Api.Services.Generation;
@@ -172,18 +173,19 @@ public sealed partial class GenerationTests
         var hold = await Quota.ReserveAsync(c.RequestId, c.ExecutionId, model, new(1, 2), default);
         var dispatch = await Work.DispatchAsync(c.RequestId, c.ExecutionId,
             new(model, hold.ReservationId!.Value, check.CheckId, check.PayloadSha256!, [], ctx.SettingsVersion, 1), default);
-        await using (var tx = await db.Database.BeginTransactionAsync())
-        {
-            await db.LockAccessAsync(default);
-            db.ProjectMembers.Remove(member);
-            await db.SaveChangesAsync();
-            await tx.CommitAsync();
-        }
+        await using var app = await CatalogApp();
+        using var ownerClient = await InboxClient(app, owner.Id);
+        using var removedClient = await InboxClient(app, actor);
+        var target = $"projects/{project}/members/{actor}";
+        Assert.Equal(HttpStatusCode.NoContent, (await ownerClient.DeleteAsync(target)).StatusCode);
+        await CatalogResponse(await removedClient.GetAsync($"requests/{c.RequestId}"), HttpStatusCode.NotFound);
         await Finish.FinishAsync(c.RequestId, c.ExecutionId, new("completed", model, dispatch.DispatchId,
             "provider_responded", "shared answer", new(1, 2, "actual")), default);
         Assert.IsType<ServiceResult<RequestState>.Failure>(await Api.GetAsync(actor, c.RequestId, default));
         var state = Assert.IsType<ServiceResult<RequestState>.Success>(await Api.GetAsync(owner.Id, c.RequestId, default));
         Assert.Equal("shared answer", state.Value.Answer!.Text);
+        await CatalogResponse(await removedClient.GetAsync($"requests/{c.RequestId}"), HttpStatusCode.NotFound);
+        await CatalogResponse(await ownerClient.GetAsync($"requests/{c.RequestId}"));
         var charge = await db.RequestAccounting.SingleAsync(a => a.RequestId == c.RequestId);
         Assert.Equal(actor, charge.ActorId);
         Assert.Equal(3, charge.ChargedTokens);

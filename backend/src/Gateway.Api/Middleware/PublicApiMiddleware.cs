@@ -1,3 +1,4 @@
+using Gateway.Api.Services;
 using Gateway.Api.Services.Generation;
 using Gateway.Api.Auth;
 using Gateway.Api.Mappings;
@@ -39,6 +40,10 @@ internal sealed class PublicApiMiddleware(RequestDelegate next, ILogger<PublicAp
         catch (AccessDeniedException)
         {
             await ApiErrors.FromStatus(403).WriteAsync(context);
+        }
+        catch (ResourceNotFoundException)
+        {
+            await ApiErrors.FromStatus(404).WriteAsync(context);
         }
         catch (ConfigurationChangedException)
         {

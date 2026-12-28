@@ -20,6 +20,7 @@ public static class ApiErrors
         ServiceError.InvalidRequest => FromStatus(400),
         ServiceError.InvalidCredentials => new(401, "INVALID_CREDENTIALS", "Неверный логин или пароль."),
         ServiceError.SessionExpired => new(401, "SESSION_EXPIRED", "Сессия истекла. Войдите снова."),
+        ServiceError.InvitationExpired => new(410, "INVITATION_EXPIRED", "Ссылка-приглашение истекла или отозвана."),
         ServiceError.Forbidden => FromStatus(403),
         ServiceError.PasswordChangeRequired => new(403, "PASSWORD_CHANGE_REQUIRED", "Необходимо сменить пароль."),
         ServiceError.CsrfInvalid => new(403, "CSRF_INVALID", "Обновите страницу и повторите действие."),

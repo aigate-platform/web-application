@@ -6,8 +6,9 @@ namespace Gateway.Api.Contracts;
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed class CreateChatInput
 {
+    private Guid? projectId;
     [Required, StringLength(256)] public required string Title { get; init; }
-    public Guid? ProjectId { get; init; }
+    public Guid? ProjectId { get => projectId; init => projectId = value ?? throw new System.Text.Json.JsonException(); }
 }
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

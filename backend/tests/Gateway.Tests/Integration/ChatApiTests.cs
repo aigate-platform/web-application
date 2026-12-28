@@ -4,6 +4,7 @@ using System.Text.Json;
 using Gateway.Api.Auth;
 using Gateway.Api.Controllers;
 using Gateway.Api.Extensions;
+using Gateway.Api.Services;
 using Gateway.Api.Services.Generation;
 using Gateway.DataAccess.Contexts;
 using Gateway.DataAccess.Entities;
@@ -64,6 +65,25 @@ public sealed class ChatApiTests(PostgresFixture pg) : IClassFixture<PostgresFix
     }
 
     [Fact]
+    public async Task RevokedSessionCannotReadOrDeleteEvenAfterPassingMiddleware()
+    {
+        await using var db = pg.OpenContext();
+        var chat = Guid.Parse(History);
+        var owner = (await db.Chats.SingleAsync(c => c.Id == chat)).PersonalOwnerId!.Value;
+        var session = app.Services.GetRequiredService<SessionTokens>().Create(owner, out _);
+        session.RevokedAt = session.CreatedAt;
+        db.Sessions.Add(session);
+        await db.SaveChangesAsync();
+        var stale = new CurrentUser(owner, session.Id, "user", false, false);
+        await using var scope = app.Services.CreateAsyncScope();
+        var chats = scope.ServiceProvider.GetRequiredService<ChatService>();
+        var lifecycle = scope.ServiceProvider.GetRequiredService<LifecycleService>();
+        await Assert.ThrowsAsync<AccessDeniedException>(() => chats.GetAsync(stale, chat, default));
+        await Assert.ThrowsAsync<AccessDeniedException>(() => lifecycle.HideAsync(stale, chat, false, default));
+        Assert.True(await db.Chats.AnyAsync(c => c.Id == chat && c.DeletedAt == null));
+    }
+
+    [Fact]
     public async Task PersonalCrudIsScopedAndHiddenAfterDelete()
     {
         using var owner = await ClientAsync("qa_user");
@@ -77,8 +97,8 @@ public sealed class ChatApiTests(PostgresFixture pg) : IClassFixture<PostgresFix
         Assert.True(card.GetProperty("can_write").GetBoolean());
         Assert.Equal(JsonValueKind.Null, card.GetProperty("active_request_id").ValueKind);
         var path = $"chats/{id}";
-        Assert.Equal(HttpStatusCode.Forbidden, (await other.GetAsync(path)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await other.GetAsync(path + "/messages")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(path)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(path + "/messages")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await other.PatchAsJsonAsync(path, new { title = "other" })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await other.DeleteAsync(path)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await owner.PatchAsJsonAsync(path, new { title = "LK18 updated" })).StatusCode);
@@ -87,8 +107,30 @@ public sealed class ChatApiTests(PostgresFixture pg) : IClassFixture<PostgresFix
         Assert.Equal(id, Assert.Single(hits.GetProperty("items").EnumerateArray()).GetProperty("chat_id").GetGuid());
         Assert.Empty((await other.GetFromJsonAsync<JsonElement>("chats/search?q=lk18")).GetProperty("items").EnumerateArray());
         Assert.Equal(HttpStatusCode.OK, (await owner.DeleteAsync(path)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await owner.GetAsync(path)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync(path)).StatusCode);
         Assert.Empty((await owner.GetFromJsonAsync<JsonElement>("chats/search?q=lk18")).GetProperty("items").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task InvalidProjectScopeAndCursorNeverFallBackToPersonalChats()
+    {
+        using var owner = await ClientAsync("qa_user");
+        const string title = "Invalid project scope";
+        using var invalid = await owner.PostAsJsonAsync("chats", new { title, project_id = (Guid?)null });
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        await using var db = pg.OpenContext();
+        Assert.False(await db.Chats.AnyAsync(c => c.Title == title));
+        var project = (await db.Chats.SingleAsync(c => c.Id == Guid.Parse(ProjectChat))).ProjectId;
+        foreach (var prefix in new[] { "chats?", "chats/search?q=hello&" })
+        {
+            foreach (var suffix in new[] { "project_id=", $"project_id={project}&project_id={project}",
+                         "cursor=", $"cursor={History}&cursor={History}" })
+                Assert.Equal(HttpStatusCode.BadRequest, (await owner.GetAsync(prefix + suffix)).StatusCode);
+        }
+        var messages = $"chats/{History}/messages";
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.GetAsync($"{messages}?cursor=")).StatusCode);
+        var cursor = await db.Messages.Where(m => m.ChatId == Guid.Parse(History)).Select(m => m.Id).FirstAsync();
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.GetAsync($"{messages}?cursor={cursor}&cursor={cursor}")).StatusCode);
     }
 
     [Fact]
@@ -126,6 +168,8 @@ public sealed class ChatApiTests(PostgresFixture pg) : IClassFixture<PostgresFix
         using var viewer = await ClientAsync("qa_viewer");
         var path = $"chats/{ProjectChat}";
         var chat = await viewer.GetFromJsonAsync<JsonElement>(path);
+        var project = chat.GetProperty("project_id").GetGuid();
+        Assert.Equal(HttpStatusCode.OK, (await viewer.GetAsync($"chats?project_id={project}")).StatusCode);
         Assert.False(chat.GetProperty("can_write").GetBoolean());
         Assert.Equal(HttpStatusCode.Forbidden, (await viewer.PatchAsJsonAsync(path, new { title = "x" })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await viewer.GetAsync(path + "/messages")).StatusCode);
@@ -133,7 +177,11 @@ public sealed class ChatApiTests(PostgresFixture pg) : IClassFixture<PostgresFix
         var member = await db.ProjectMembers.SingleAsync(m => m.Role == "viewer");
         db.ProjectMembers.Remove(member);
         await db.SaveChangesAsync();
-        Assert.Equal(HttpStatusCode.Forbidden, (await viewer.GetAsync(path + "/messages")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await viewer.GetAsync(path + "/messages")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await viewer.GetAsync($"chats?project_id={project}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await viewer.GetAsync($"chats/search?q=hello&project_id={project}")).StatusCode);
+        using var denied = await viewer.PostAsJsonAsync("chats", new { title = "Denied", project_id = project });
+        Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
         Assert.Empty((await viewer.GetFromJsonAsync<JsonElement>("chats/search?q=запрос")).GetProperty("items").EnumerateArray());
     }
 

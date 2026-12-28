@@ -42,6 +42,9 @@ services:
       Q1Stub__Mode: ${Q1_STUB_MODE:-off}
       Q1Stub__ConnectionString: redis:6379
       SESSION_HMAC_KEY_FILE: /run/local-keys/session
+      Session__PublicOrigin: ${SESSION_PUBLIC_ORIGIN:-https://localhost:5173}
+      Session__TrustedProxy: ${SESSION_TRUSTED_PROXY:-}
+      Session__LoginAttemptsPerMinute: ${SESSION_LOGIN_ATTEMPTS_PER_MINUTE:-10}
       BACKEND_MASTER_KEY_FILE: /run/local-keys/backend
       Database__Host: postgres
       Database__Port: 5432
