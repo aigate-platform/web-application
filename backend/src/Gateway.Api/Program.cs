@@ -1,6 +1,21 @@
 using Gateway.Api.Extensions;
 using Gateway.Api.Services.Settings;
 
+if (args.Contains("--init-primary-admin", StringComparer.Ordinal))
+{
+    if (args.Length != 1 || Console.IsOutputRedirected || Console.IsInputRedirected)
+        throw new InvalidOperationException("Run --init-primary-admin alone in a trusted interactive terminal.");
+    if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("GATEWAY_MIGRATION_USER")))
+        throw new InvalidOperationException("Explicit migration credentials are required.");
+
+    await using var owner = new Gateway.DataAccess.Contexts.GatewayDbContextFactory().CreateDbContext([]);
+    var password = await PrimaryAdminInitializer.InitializeAsync(owner);
+    Console.WriteLine(password is null
+        ? "Primary administrator already exists. No changes made."
+        : $"Login: admin | Temporary password: {password}");
+    return;
+}
+
 const string seedArgument = "--seed-settings";
 var seedSettings = args.Contains(seedArgument, StringComparer.Ordinal);
 const string demoArgument = "--seed-demo-models";

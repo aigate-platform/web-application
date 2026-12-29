@@ -1,4 +1,5 @@
 #requires -Version 7.4
+param([switch]$InitPrimaryAdmin)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 
@@ -42,6 +43,9 @@ try {
             [Environment]::SetEnvironmentVariable($name, $migration[$name])
         }
         dotnet ef database update --no-build --project backend/src/Gateway.DataAccess --startup-project backend/src/Gateway.Api
+        if ($InitPrimaryAdmin) {
+            dotnet backend/src/Gateway.Api/bin/Debug/net10.0/Gateway.Api.dll --init-primary-admin
+        }
     }
     finally {
         foreach ($name in $previous.Keys) {

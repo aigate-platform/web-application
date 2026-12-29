@@ -1,5 +1,7 @@
 namespace Gateway.Api.Services;
 
+public sealed class ResourceNotFoundException : Exception;
+
 public abstract record ServiceResult<T>
 {
     private ServiceResult() { }
@@ -13,6 +15,7 @@ public enum ServiceError
     InvalidRequest,
     InvalidCredentials,
     SessionExpired,
+    InvitationExpired,
     Forbidden,
     PasswordChangeRequired,
     CsrfInvalid,
