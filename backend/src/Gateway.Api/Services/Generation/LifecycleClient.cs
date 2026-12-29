@@ -9,6 +9,9 @@ internal sealed class LifecycleClient(HttpClient http, IConfiguration config) : 
     public async Task<LifecycleReceipt?> SendAsync(LifecycleParticipant service, LifecycleCommand command, CancellationToken ct)
     {
         var file = service == LifecycleParticipant.File;
+        // F03 needs the verified actor only for an explicit file deletion. Scheduled cleanup is a system call.
+        var explicitDelete = file && command is { TargetKind: "file", Action: "hide" };
+        if (explicitDelete && (command.ActorId == null || command.ActorId == Guid.Empty)) return null;
         var name = file ? "FILE" : "ML";
         if (!Uri.TryCreate(config[name + "_BASE_URL"], UriKind.Absolute, out var address) ||
             address.Scheme != Uri.UriSchemeHttps || address.UserInfo.Length != 0 ||
@@ -21,7 +24,11 @@ internal sealed class LifecycleClient(HttpClient http, IConfiguration config) : 
             using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(address, route));
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             request.Headers.Add("X-Trace-Id", command.OperationId.ToString());
-            request.Content = JsonContent.Create(command, options: LifecycleService.Wire);
+            request.Content = JsonContent.Create(new
+            {
+                operation = command,
+                actor_id = explicitDelete ? command.ActorId : null
+            }, options: LifecycleService.Wire);
             using var response = await http.SendAsync(request, ct);
             if (!response.IsSuccessStatusCode) return null;
             return await response.Content.ReadFromJsonAsync<LifecycleReceipt>(LifecycleService.Wire, ct);

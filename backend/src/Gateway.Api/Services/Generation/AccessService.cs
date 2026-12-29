@@ -119,8 +119,8 @@ public sealed class AccessService(IDbContextFactory<GatewayDbContext> factory)
             var ids = sources.Select(s => s.SourceId).ToArray();
             var versions = await db.Messages.Where(m => m.ChatId == room.Id && ids.Contains(m.Id))
                 .ToDictionaryAsync(m => m.Id, m => m.Version, ct);
-            var files = await (from f in db.RequestFiles join job in db.Requests on f.RequestId equals job.Id
-                where job.ChatId == room.Id && job.ErrorCode != "FILE_BIND_FAILED" && ids.Contains(f.FileId) select f.FileId).ToHashSetAsync(ct);
+            // F02 validates upload links in File. B05 cannot call back into File or infer a link from the caller's scope.
+            var files = await new IncidentRepository(db).LinkedFilesAsync(room.Id, ids, ct);
             var items = sources.Select(s => new SourceDecision(s, s.ChatId == room.Id && s.ProjectId == room.ProjectId &&
                 (s.Kind == "message" && versions.TryGetValue(s.SourceId, out var version) && version == s.Version ||
                  s.Kind == "file" && files.Contains(s.SourceId)))).ToArray();

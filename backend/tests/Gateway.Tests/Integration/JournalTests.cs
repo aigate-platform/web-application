@@ -2,8 +2,11 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Gateway.Api.Auth;
+using Gateway.Api.Contracts;
 using Gateway.Api.Controllers;
 using Gateway.Api.Extensions;
+using Gateway.Api.Services;
+using Gateway.Api.Services.Generation;
 using Gateway.DataAccess.Entities;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -16,7 +19,7 @@ namespace Gateway.Tests.Integration;
 
 public sealed partial class GenerationTests
 {
-    private async Task<WebApplication> JournalApp()
+    private async Task<WebApplication> JournalApp(FileServiceClient? files = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
         builder.WebHost.UseTestServer();
@@ -25,6 +28,7 @@ public sealed partial class GenerationTests
         builder.Services.AddControllers().AddApplicationPart(typeof(HealthController).Assembly);
         builder.Services.AddScoped(_ => pg.OpenContext());
         builder.Services.AddGatewaySessions(builder.Configuration);
+        if (files != null) builder.Services.AddSingleton(files);
         builder.Services.AddSingleton(cipher);
         builder.Services.AddScoped<Gateway.Api.Services.InvestigationService>();
         var app = builder.Build();
@@ -47,6 +51,103 @@ public sealed partial class GenerationTests
         client.BaseAddress = new Uri("https://ui.test/api/v1/");
         client.DefaultRequestHeaders.Add("Cookie", $"{SessionTokens.CookieName}={cookie}");
         return client;
+    }
+
+    [Fact]
+    public async Task InvestigationChecksFileScopeAndAuditsTheActualOutcome()
+    {
+        await Seed();
+        var claim = await Start(chat);
+        var incident = (await StoreCheck(claim, ValidCheck("files"))).NewIncidentId;
+        Assert.NotNull(incident);
+        var upload = Guid.NewGuid();
+        var unrelated = Guid.NewGuid();
+        var absent = Guid.NewGuid();
+        object Card(Guid id, Guid room) => new { file_id = id, filename = "notes.txt", size_bytes = 4,
+            media_type = "text/plain", text_status = "uploaded", index_status = "not_started",
+            scope = new { kind = "personal", chat_id = room } };
+        await ProxyTests.RunAsync(request =>
+        {
+            var uri = request.RequestUri!;
+            Assert.Contains("include_deleted=true", uri.Query);
+            Assert.Contains($"incident_id={incident}", uri.Query);
+            Assert.NotEqual(actor.ToString(), request.Headers.GetValues("X-Actor-Id").Single());
+            if (uri.AbsolutePath == "/internal/v1/files")
+            {
+                Assert.Contains($"chat_id={chat}", uri.Query);
+                return Task.FromResult(new HttpResponseMessage { Content = JsonContent.Create(new { items = new[] { Card(upload, chat) } }) });
+            }
+            if (uri.AbsolutePath == $"/internal/v1/files/{absent}")
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+            if (uri.AbsolutePath == $"/internal/v1/files/{unrelated}")
+                return Task.FromResult(new HttpResponseMessage { Content = JsonContent.Create(Card(unrelated, other)) });
+            if (uri.AbsolutePath == $"/internal/v1/files/{upload}")
+                return Task.FromResult(new HttpResponseMessage { Content = JsonContent.Create(Card(upload, chat)) });
+            Assert.Equal($"/internal/v1/files/{upload}/preview", uri.AbsolutePath);
+            return Task.FromResult(new HttpResponseMessage { Content = new StringContent("test") });
+        }, async (files, _) =>
+        {
+            await using var app = await JournalApp(files);
+            using var mod = await JournalClient(app, "moderator");
+            using var admin = await JournalClient(app, "administrator");
+            var route = $"security/incidents/{incident}/files";
+            var page = await mod.GetFromJsonAsync<JsonElement>(route);
+            Assert.Equal(upload, Assert.Single(page.GetProperty("items").EnumerateArray()).GetProperty("file_id").GetGuid());
+            Assert.Equal("test", await mod.GetStringAsync($"{route}/{upload}/preview"));
+            await CatalogResponse(await mod.GetAsync($"{route}/{unrelated}/download"), HttpStatusCode.NotFound);
+            await CatalogResponse(await mod.GetAsync($"{route}/{absent}/download"), HttpStatusCode.NotFound);
+            foreach (var id in new[] { upload, unrelated, absent })
+            {
+                var audit = await admin.GetFromJsonAsync<JsonElement>($"admin/audit?target_kind=file&target_id={id}");
+                var entry = Assert.Single(audit.GetProperty("items").EnumerateArray());
+                Assert.Equal(id == upload ? "success" : "failure", entry.GetProperty("outcome").GetString());
+            }
+        });
+    }
+
+    [Fact]
+    public async Task InvestigationScopeAloneDoesNotProveAnIndividualFileLink()
+    {
+        await Seed();
+        var claim = await Start(chat);
+        var incident = (await StoreCheck(claim, ValidCheck("scope"))).NewIncidentId;
+        await using var db = pg.OpenContext();
+        var moderator = Person(Guid.NewGuid());
+        moderator.Role = "moderator";
+        db.Users.Add(moderator);
+        await db.SaveChangesAsync();
+        var file = Guid.NewGuid();
+        var request = new AccessInput("read", new("personal", chat), moderator.Id, IncidentId: incident,
+            IncludeDeleted: true, Sources: [new("file", file, "v1", chat)]);
+        var access = new AccessService(factory);
+        var result = await access.CheckAsync(request, default);
+        Assert.True(result.Allowed);
+        Assert.False(Assert.Single(result.Sources).Allowed);
+
+        await Finish.FinishAsync(claim.RequestId, claim.ExecutionId, new("failed", ErrorCode: "ERROR"), default);
+        binding.Accept = true;
+        var queued = Assert.IsType<ServiceResult<AcceptedMessage>.Success>(
+            await Api.AcceptAsync(actor, chat, "attached", Text with { FileIds = [file] }, default)).Value;
+        Assert.False(Assert.Single((await access.CheckAsync(request, default)).Sources).Allowed);
+        await Work.ClaimAsync(queued.RequestId, "worker", default);
+        Assert.True(Assert.Single((await access.CheckAsync(request, default)).Sources).Allowed);
+    }
+
+    [Fact]
+    public async Task UnreadableProtectedContextIsAuditedAsFailure()
+    {
+        await Seed();
+        var claim = await Start(chat);
+        await StoreCheck(claim, ValidCheck("unreadable"));
+        await using var db = pg.OpenContext();
+        var payload = await db.RequestPayloads.SingleAsync(p => p.RequestId == claim.RequestId);
+        payload.KeyVersion = "unknown";
+        await db.SaveChangesAsync();
+        await using var app = await JournalApp();
+        using var admin = await JournalClient(app, "administrator");
+        await CatalogResponse(await admin.GetAsync($"admin/requests/{claim.RequestId}/context"), HttpStatusCode.ServiceUnavailable);
+        var audit = await admin.GetFromJsonAsync<JsonElement>($"admin/audit?action=investigation.context&target_id={claim.RequestId}");
+        Assert.Equal("failure", Assert.Single(audit.GetProperty("items").EnumerateArray()).GetProperty("outcome").GetString());
     }
 
     [Fact]

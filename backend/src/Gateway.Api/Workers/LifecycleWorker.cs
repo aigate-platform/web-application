@@ -49,7 +49,7 @@ internal sealed class LifecycleWorker(IDbContextFactory<GatewayDbContext> factor
             if (scope == null || op.TargetKind != "file" && (op.TargetKind == "chat" ? scope.ChatId : scope.ProjectId) != op.TargetId) continue;
             var shared = await LifecycleService.SharedFilesAsync(db, op, ct);
             var command = new LifecycleCommand(op.Id, op.Action, op.TargetKind, op.TargetId,
-                scope.ChatId, scope.ProjectId, scope.DeletedAt, scope.PurgeAfter);
+                scope.ChatId, scope.ProjectId, scope.DeletedAt, scope.PurgeAfter, scope.ActorId);
             var file = await client.SendAsync(LifecycleParticipant.File, command, ct);
             var retained = file is { Completed: true } && file.OperationId == op.Id &&
                 shared.All(id => file.RetainedFileIds?.Contains(id) == true);

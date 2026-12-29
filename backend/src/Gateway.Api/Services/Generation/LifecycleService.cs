@@ -9,9 +9,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Gateway.Api.Services.Generation;
 
 public sealed record Deleted(Guid Id, DateTime DeletedAt, DateTime PurgeAfter);
-internal sealed record DeletionScope(Guid? ChatId, Guid? ProjectId, DateTime DeletedAt, DateTime PurgeAfter);
+internal sealed record DeletionScope(Guid? ChatId, Guid? ProjectId, DateTime DeletedAt, DateTime PurgeAfter,
+    Guid? ActorId = null);
 internal sealed record LifecycleCommand(Guid OperationId, string Action, string TargetKind, Guid TargetId,
-    Guid? ChatId, Guid? ProjectId, DateTime DeletedAt, DateTime PurgeAfter);
+    Guid? ChatId, Guid? ProjectId, DateTime DeletedAt, DateTime PurgeAfter,
+    [property: JsonIgnore] Guid? ActorId = null);
 internal sealed record LifecycleReceipt(Guid OperationId, bool Completed, Guid[]? RetainedFileIds = null);
 internal interface ILifecycleClient
 {

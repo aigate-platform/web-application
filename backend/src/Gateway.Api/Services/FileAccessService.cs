@@ -114,12 +114,29 @@ public sealed class FileAccessService(GatewayDbContext db, CurrentUser user, Cha
 
     public async Task DeleteAsync(Guid id, bool knowledge, CancellationToken ct)
     {
+        if (knowledge && user.Role != "administrator") throw new PeerException(403);
         var info = await MetadataAsync(id, knowledge, ct);
+        PeerException? failure = null;
         if (knowledge)
         {
-            if (user.Role != "administrator") throw new PeerException(403);
-            if (!(await client.ReadAsync<Acknowledgement>(HttpMethod.Delete, $"knowledge/{id}", user.UserId, null, ct)).Accepted)
-                throw new PeerException(503);
+            // Once F05 starts, finish recording its outcome even if the browser disconnects.
+            ct.ThrowIfCancellationRequested();
+            ct = CancellationToken.None;
+            try
+            {
+                var ack = await client.ReadAsync<Acknowledgement>(HttpMethod.Delete, $"knowledge/{id}", user.UserId, null, ct);
+                if (!ack.Accepted) throw new PeerException(503);
+            }
+            catch (PeerException ex)
+            {
+                // Never repeat DELETE on a lost ACK. A read can confirm that the document disappeared.
+                if (ex.Status is not (503 or 504) || !await KnowledgeUnavailableAsync(id, ct))
+                {
+                    await journal.RecordAsync("knowledge.delete", "knowledge", id.ToString(), await db.NowAsync(ct), ct, failed: true);
+                    throw;
+                }
+                failure = ex;
+            }
         }
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await db.LockAccessAsync(ct);
@@ -132,13 +149,21 @@ public sealed class FileAccessService(GatewayDbContext db, CurrentUser user, Cha
         if (!knowledge)
         {
             var ttl = await db.GatewaySettings.Select(s => s.ChatRetentionSeconds).SingleAsync(ct);
-            var scope = new DeletionScope(info.Scope.ChatId, info.Scope.ProjectId, now, now.AddSeconds(ttl));
+            var scope = new DeletionScope(info.Scope.ChatId, info.Scope.ProjectId, now, now.AddSeconds(ttl), user.UserId);
             db.EnqueueLifecycle("hide", "file", id, now.AddMinutes(5), true, true,
                 JsonSerializer.Serialize(scope, LifecycleService.Wire));
         }
         var kind = knowledge ? "knowledge" : "file";
-        await journal.AuditAsync(kind + ".delete", kind, id, now, ct);
+        await journal.RecordAsync(kind + ".delete", kind, id.ToString(), now, ct, failed: failure != null);
         await tx.CommitAsync(ct);
+        if (failure != null) throw failure;
+    }
+
+    private async Task<bool> KnowledgeUnavailableAsync(Guid id, CancellationToken ct)
+    {
+        try { await client.ReadAsync<FileCard>(HttpMethod.Get, $"knowledge/{id}", user.UserId, null, ct); }
+        catch (PeerException ex) { return ex.Status is 404 or 410; }
+        return false;
     }
 }
 

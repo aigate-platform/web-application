@@ -173,12 +173,14 @@ public sealed class ApiCoverageTests
             else
             {
                 var body = await request.Content!.ReadFromJsonAsync<JsonElement>(ct);
-                Assert.Equal(chat, body.GetProperty("chat_id").GetGuid());
                 if (url.AbsolutePath.EndsWith("/lifecycle", StringComparison.Ordinal))
                 {
+                    Assert.Single(body.EnumerateObject());
+                    body = body.GetProperty("operation");
                     Assert.Equal("hide", body.GetProperty("action").GetString());
                     Assert.Equal(chat, body.GetProperty("target_id").GetGuid());
                 }
+                Assert.Equal(chat, body.GetProperty("chat_id").GetGuid());
             }
             if (timeout) throw new TaskCanceledException("Synthetic peer timeout.");
             return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);

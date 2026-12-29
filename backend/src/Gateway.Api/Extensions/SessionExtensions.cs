@@ -68,11 +68,12 @@ internal static class SessionExtensions
         services.AddScoped<IncidentRepository>();
         static HttpMessageHandler Transport() => new SocketsHttpHandler
         {
-            AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = TimeSpan.FromSeconds(3)
+            AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = ServiceClient.Budget("connect")
         };
-        services.AddHttpClient<FileServiceClient>(c => c.Timeout = TimeSpan.FromSeconds(60))
+        // ServiceClient applies one deadline to the request and its response body, including streams.
+        services.AddHttpClient<FileServiceClient>(c => c.Timeout = Timeout.InfiniteTimeSpan)
             .ConfigurePrimaryHttpMessageHandler(Transport).RemoveAllLoggers();
-        services.AddHttpClient<DlpServiceClient>(c => c.Timeout = TimeSpan.FromSeconds(10))
+        services.AddHttpClient<DlpServiceClient>(c => c.Timeout = Timeout.InfiniteTimeSpan)
             .ConfigurePrimaryHttpMessageHandler(Transport).RemoveAllLoggers();
         services.AddScoped<ChatRepository>();
         services.AddScoped<ChatService>();

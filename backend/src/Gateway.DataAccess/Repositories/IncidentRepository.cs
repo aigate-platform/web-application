@@ -12,9 +12,15 @@ public sealed class IncidentRepository(GatewayDbContext db)
     public IQueryable<Incident> Active(DateTime now) =>
         db.Incidents.AsNoTracking().Where(i => i.ExpiresAt > now);
 
-    public Task<bool> LinkedAsync(Guid chat, Guid file, CancellationToken ct) =>
-        (from f in db.RequestFiles
-         join r in db.Requests on f.RequestId equals r.Id
-         where r.ChatId == chat && r.ErrorCode != "FILE_BIND_FAILED" && f.FileId == file
-         select f.FileId).AnyAsync(ct);
+    public async Task<HashSet<Guid>> LinkedFilesAsync(Guid chat, Guid[] ids, CancellationToken ct)
+    {
+        if (ids.Length == 0) return [];
+        // request_files is committed before F01 bind. A worker claim or a subsequent publication
+        // rejection proves the request passed bind. A queued row on its own does not.
+        return await (from f in db.RequestFiles
+                      join r in db.Requests on f.RequestId equals r.Id
+                      where r.ChatId == chat && ids.Contains(f.FileId) && r.ErrorCode != "FILE_BIND_FAILED" &&
+                          (r.ExecutionId != null || r.ErrorCode == "QUEUE_UNAVAILABLE")
+                      select f.FileId).ToHashSetAsync(ct);
+    }
 }

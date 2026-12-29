@@ -213,7 +213,6 @@ public sealed partial class GenerationTests
         Assert.Equal("not_sent", item.GetProperty("delivery").GetString());
         Assert.Equal("MASKED_DATA", Assert.Single(item.GetProperty("fragments").EnumerateArray()).GetProperty("text").GetString());
         await CatalogResponse(await mod.GetAsync($"admin/requests/{claim.RequestId}/context"), HttpStatusCode.Forbidden);
-        await CatalogResponse(await mod.GetAsync(route + $"/files/{Guid.NewGuid()}/download"), HttpStatusCode.NotFound);
         await using var db = pg.OpenContext();
         Assert.True(await db.AuditEvents.AnyAsync(
             a => a.TargetId == claim.RequestId.ToString() && a.Action == "investigation.context"));

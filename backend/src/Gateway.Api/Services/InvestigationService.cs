@@ -80,6 +80,8 @@ public sealed class InvestigationService(GatewayDbContext db, CurrentUser user, 
         var page = await rows.OrderByDescending(x => x.Check.CreatedAt).ThenBy(x => x.Check.CheckId)
             .Take(limit + 1).ToArrayAsync(ct);
         if (page.Length == 0 && cursor == null) throw new PeerException(410);
+        // Keep the protected read behind the audit write. A failed decryption must not commit a successful view.
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
         await journal.AuditAsync("investigation.context", "request", job.Id, now, ct);
         var items = new List<InvestigationContext>();
         now = await db.NowAsync(ct);
@@ -87,39 +89,52 @@ public sealed class InvestigationService(GatewayDbContext db, CurrentUser user, 
         {
             JsonElement body;
             try { body = cipher.Decrypt(row.Payload, row.Check.PayloadSha256!, now) ?? throw new PeerException(410); }
-            catch (CryptographicException) { throw new PeerException(503); }
+            catch (Exception ex) when (ex is CryptographicException or PeerException)
+            {
+                await tx.RollbackAsync(ct);
+                await journal.RecordAsync("investigation.context", "request", job.Id.ToString(), now, ct, failed: true);
+                if (ex is CryptographicException) throw new PeerException(503);
+                throw;
+            }
             var fragments = body.GetProperty("messages").EnumerateArray().Select((m, i) =>
                 new ContextFragment($"{i}:{m.GetProperty("role").GetString()}", m.GetProperty("content").GetString()!));
             var delivery = job.DispatchId.HasValue && job.DispatchCheckId == row.Check.CheckId
                 ? job.Delivery ?? "attempted_unknown" : "not_sent";
             items.Add(new(job.Id, row.Check.ModelId, delivery, fragments.ToArray(), row.Check.CheckId, row.Check.CreatedAt));
         }
+        await tx.CommitAsync(ct);
         return new(items.ToArray(), page.Length > limit ? page[limit - 1].Check.CheckId : null);
+    }
+
+    private async Task<FileCard[]> IncidentFilesAsync(Chat room, FileCard[] cards, CancellationToken ct)
+    {
+        // F02 can confirm a link created at upload, even before the file was sent in a message.
+        // A project ID alone is insufficient. Require a matching attachment if File omitted chat_id.
+        var unscoped = cards.Where(f => f.Scope.ChatId == null && room.ProjectId != null)
+            .Select(f => f.FileId).ToArray();
+        var linked = await incidents.LinkedFilesAsync(room.Id, unscoped, ct);
+        var kind = room.ProjectId == null ? "personal" : "project";
+        return cards.Where(f => f.Scope.Kind == kind && f.Scope.ProjectId == room.ProjectId &&
+            (f.Scope.ChatId == room.Id || f.Scope.ChatId == null && linked.Contains(f.FileId))).ToArray();
     }
 
     public async Task<FilePage> FilesAsync(Guid id, bool byIncident, string? cursor, int limit, CancellationToken ct)
     {
         var room = await RoomAsync(id, byIncident, ct);
         var scope = new FileScope(room.ProjectId == null ? "personal" : "project", room.Id, room.ProjectId);
-        await journal.AuditAsync("investigation.files", byIncident ? "incident" : "chat", id, await db.NowAsync(ct), ct);
-        var page = await files.ListAsync(scope, cursor, limit, ct, byIncident ? id : null, room.PersonalOwnerId, true);
-        if (byIncident)
+        return await journal.ReadAuditedAsync("investigation.files", byIncident ? "incident" : "chat", id, async () =>
         {
-            var ids = page.Items.Select(f => f.FileId).ToArray();
-            var linked = await (from f in db.RequestFiles join r in db.Requests on f.RequestId equals r.Id
-                where r.ChatId == room.Id && r.ErrorCode != "FILE_BIND_FAILED" && ids.Contains(f.FileId)
-                select f.FileId).ToHashSetAsync(ct);
-            return page with { Items = page.Items.Where(f => linked.Contains(f.FileId)).ToArray() };
-        }
-        return page;
+            var page = await files.ListAsync(scope, cursor, limit, ct, byIncident ? id : null, room.PersonalOwnerId, true);
+            return byIncident ? page with { Items = await IncidentFilesAsync(room, page.Items, ct) } : page;
+        }, ct);
     }
 
     public async Task<FilePage> PersonalAsync(Guid id, string? cursor, int limit, CancellationToken ct)
     {
         RequireAccess(false);
         if (!await db.Users.AnyAsync(u => u.Id == id, ct)) throw new PeerException(404);
-        await journal.AuditAsync("investigation.files", "user", id, await db.NowAsync(ct), ct);
-        return await files.ListAsync(new("personal"), cursor, limit, ct, owner: id, privileged: true);
+        return await journal.ReadAuditedAsync("investigation.files", "user", id,
+            () => files.ListAsync(new("personal"), cursor, limit, ct, owner: id, privileged: true), ct);
     }
 
     public async Task<IActionResult> OpenAsync(HttpContext context, Guid file, Guid? incident, bool preview,
@@ -127,14 +142,18 @@ public sealed class InvestigationService(GatewayDbContext db, CurrentUser user, 
     {
         RequireAccess(incident.HasValue);
         var suffix = preview ? "preview" : "download";
-        var route = $"files/{file}/{suffix}?include_deleted=true";
-        if (incident is Guid id)
+        var room = incident is Guid id ? await RoomAsync(id, true, ct) : null;
+        return await journal.ReadAuditedAsync("investigation." + suffix, "file", file, async () =>
         {
-            var room = await RoomAsync(id, true, ct);
-            if (!await incidents.LinkedAsync(room.Id, file, ct)) throw new PeerException(404);
-            route += $"&incident_id={id}";
-        }
-        await journal.AuditAsync("investigation." + suffix, "file", file, await db.NowAsync(ct), ct);
-        return await client.StreamAsync(context, route, user.UserId, preview, ct);
+            var query = "include_deleted=true";
+            if (room != null)
+            {
+                query += $"&incident_id={incident}";
+                var info = (await client.ReadAsync<FileCard>(HttpMethod.Get, $"files/{file}?{query}",
+                    user.UserId, null, ct)).Check(file);
+                if ((await IncidentFilesAsync(room, [info], ct)).Length == 0) throw new PeerException(404);
+            }
+            return await client.StreamAsync(context, $"files/{file}/{suffix}?{query}", user.UserId, preview, ct);
+        }, ct);
     }
 }

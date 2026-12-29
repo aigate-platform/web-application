@@ -74,10 +74,19 @@ public sealed class FilesController(FileServiceClient client, FileAccessService 
         if (file.Length > await db.GatewaySettings.Select(s => s.MaxFileBytes).SingleAsync(ct))
             throw new PeerException(413);
         var result = (await client.UploadAsync(file, actor.UserId, scope, ct)).Check();
-        if (result.Scope != (scope ?? new FileScope("knowledge"))) throw new PeerException(503);
+        ValidateUploadScope(scope, result.Scope);
         var kind = scope == null ? "knowledge" : "file";
         await journal.AuditAsync(kind + ".upload", kind, result.FileId, await db.NowAsync(ct), ct);
         return StatusCode(201, result);
+    }
+
+    internal static void ValidateUploadScope(FileScope? requested, FileScope returned)
+    {
+        var expected = requested ?? new FileScope("knowledge");
+        // A project file belongs to the project. File may omit the originating chat in its response.
+        if (returned.Kind != expected.Kind || returned.ProjectId != expected.ProjectId ||
+            (returned.Kind != "project" || returned.ChatId.HasValue) && returned.ChatId != expected.ChatId)
+            throw new PeerException(503);
     }
 
     [HttpDelete("files/{id:guid}")]
