@@ -30,7 +30,7 @@ internal sealed class LifecycleWorker(IDbContextFactory<GatewayDbContext> factor
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         var pending = await db.LifecycleOperations.AsNoTracking().Where(o => o.State == "pending" &&
-            o.FileState == "pending" && ((o.TargetKind == "chat" || o.TargetKind == "project") && o.MlState == "pending" ||
+            o.FileState == "pending" && ((o.TargetKind == "chat" || o.TargetKind == "project" || o.TargetKind == "file") && o.MlState == "pending" ||
                 o.TargetKind == "personal_user" && o.Action == "purge" && o.MlState == "not_needed"))
             .OrderBy(o => o.CreatedAt).Take(10).ToArrayAsync(ct);
         foreach (var op in pending)
@@ -46,7 +46,7 @@ internal sealed class LifecycleWorker(IDbContextFactory<GatewayDbContext> factor
                 continue;
             }
             var scope = JsonSerializer.Deserialize<DeletionScope>(op.TargetScope, LifecycleService.Wire);
-            if (scope == null || (op.TargetKind == "chat" ? scope.ChatId : scope.ProjectId) != op.TargetId) continue;
+            if (scope == null || op.TargetKind != "file" && (op.TargetKind == "chat" ? scope.ChatId : scope.ProjectId) != op.TargetId) continue;
             var shared = await LifecycleService.SharedFilesAsync(db, op, ct);
             var command = new LifecycleCommand(op.Id, op.Action, op.TargetKind, op.TargetId,
                 scope.ChatId, scope.ProjectId, scope.DeletedAt, scope.PurgeAfter);
@@ -58,7 +58,7 @@ internal sealed class LifecycleWorker(IDbContextFactory<GatewayDbContext> factor
             var ml = await client.SendAsync(LifecycleParticipant.Ml, command, ct);
             var ok = ml is { Completed: true } && ml.OperationId == op.Id;
             await factory.AcknowledgeLifecycleAsync(op.Id, LifecycleParticipant.Ml, op.Id, ok, ct,
-                op.Action == "purge" ? LifecycleService.RemoveAsync : null);
+                op.Action == "purge" && op.TargetKind != "file" ? LifecycleService.RemoveAsync : null);
         }
     }
 }

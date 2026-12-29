@@ -36,14 +36,17 @@ public sealed class ChatQuery : JournalQuery
 public sealed class JournalReader(GatewayDbContext db, CurrentUser user)
 {
     // Do not return privileged data unless the read has been recorded. Never log search or message text.
-    private async Task AuditAsync(string action, string target, Guid? id, DateTime now, CancellationToken ct)
+    internal Task AuditAsync(string action, string target, Guid? id, DateTime now, CancellationToken ct) =>
+        RecordAsync(action, target, id?.ToString() ?? "journal", now, ct);
+
+    internal async Task RecordAsync(string action, string target, string id, DateTime now, CancellationToken ct)
     {
         var label = await db.Users.Where(u => u.Id == user.UserId).Select(u => u.DisplayName).SingleAsync(ct);
         var ttl = await db.GatewaySettings.Select(s => s.AuditRetentionSeconds).SingleAsync(ct);
         db.AuditEvents.Add(new AuditEvent
         {
             ActorId = user.UserId, ActorLabel = label, Action = action, TargetKind = target,
-            TargetId = id?.ToString() ?? "journal", CreatedAt = now, ExpiresAt = now.AddSeconds(ttl)
+            TargetId = id, CreatedAt = now, ExpiresAt = now.AddSeconds(ttl)
         });
         await db.SaveChangesAsync(ct);
     }

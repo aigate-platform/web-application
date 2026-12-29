@@ -40,6 +40,7 @@ internal static class GenerationExtensions
         services.AddScoped<ModelCatalogService>();
         services.AddScoped<GatewaySettingsService>();
         services.AddScoped<DlpCheckStore>();
+        services.AddScoped<Gateway.Api.Services.InvestigationService>();
         services.AddScoped<IDlpEventRecorder, DlpEventRecorder>();
         services.AddScoped<InvitationService>();
         services.AddScoped<ProjectRepository>();

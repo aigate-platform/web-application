@@ -120,7 +120,7 @@ public sealed class AccessService(IDbContextFactory<GatewayDbContext> factory)
             var versions = await db.Messages.Where(m => m.ChatId == room.Id && ids.Contains(m.Id))
                 .ToDictionaryAsync(m => m.Id, m => m.Version, ct);
             var files = await (from f in db.RequestFiles join job in db.Requests on f.RequestId equals job.Id
-                where job.ChatId == room.Id && ids.Contains(f.FileId) select f.FileId).ToHashSetAsync(ct);
+                where job.ChatId == room.Id && job.ErrorCode != "FILE_BIND_FAILED" && ids.Contains(f.FileId) select f.FileId).ToHashSetAsync(ct);
             var items = sources.Select(s => new SourceDecision(s, s.ChatId == room.Id && s.ProjectId == room.ProjectId &&
                 (s.Kind == "message" && versions.TryGetValue(s.SourceId, out var version) && version == s.Version ||
                  s.Kind == "file" && files.Contains(s.SourceId)))).ToArray();

@@ -5,7 +5,7 @@ using Gateway.DataAccess.Entities;
 
 namespace Gateway.Api.Services.Generation;
 
-internal sealed class PayloadCipher
+public sealed class PayloadCipher
 {
     private const string Version = "v1";
     private const int NonceSize = 12;

@@ -6,6 +6,7 @@ using System.Text.Json;
 using Gateway.Api.Controllers;
 using Gateway.Api.Extensions;
 using Gateway.Api.Services.Generation;
+using Gateway.Api.Services;
 using Gateway.DataAccess.Repositories;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
@@ -102,6 +103,7 @@ public sealed class ApiCoverageTests
             var config = new ConfigurationManager
             {
                 ["FILE_BASE_URL"] = "https://file.test", ["FILE_SERVICE_TOKEN_FILE"] = token,
+                ["DLP_BASE_URL"] = "https://dlp.test", ["DLP_SERVICE_TOKEN_FILE"] = token,
                 ["ML_BASE_URL"] = "https://ml.test", ["ML_SERVICE_TOKEN_FILE"] = token
             };
             var actor = Guid.NewGuid();
@@ -120,6 +122,28 @@ public sealed class ApiCoverageTests
             Assert.Null(await lifecycle.SendAsync(LifecycleParticipant.File, command, default));
             Assert.Null(await lifecycle.SendAsync(LifecycleParticipant.Ml, command, default));
 
+            var files = new FileServiceClient(http, config);
+            var dlp = new DlpServiceClient(http, config);
+            async Task Unavailable(ServiceClient service, HttpMethod method, string path, Guid? user)
+            {
+                var error = await Assert.ThrowsAsync<PeerException>(() =>
+                    service.ReadAsync<object>(method, path, user, null, default));
+                Assert.Equal(timeout ? 504 : 503, error.Status);
+            }
+            foreach (var route in new[] { "files", "skills", "knowledge" })
+            {
+                await Unavailable(files, HttpMethod.Post, route, actor);
+                await Unavailable(files, HttpMethod.Get, route, actor);
+                if (route != "files") await Unavailable(files, HttpMethod.Delete, $"{route}/{id}", actor);
+                if (route != "skills") await Unavailable(files, HttpMethod.Get, $"{route}/{id}/download", actor);
+            }
+            await Unavailable(files, HttpMethod.Get, $"files/{id}/preview", actor);
+            await Unavailable(files, HttpMethod.Patch, $"skills/{id}", actor);
+            await Unavailable(dlp, HttpMethod.Post, "dlp/rules", null);
+            await Unavailable(dlp, HttpMethod.Get, "dlp/rules", null);
+            await Unavailable(dlp, HttpMethod.Patch, $"dlp/rules/{id}", null);
+            await Unavailable(dlp, HttpMethod.Delete, $"dlp/rules/{id}", null);
+
             var expected = Inventory().Where(p => p.Key.Direction == "consume" && p.Value != "missing")
                 .Select(p => p.Key.Route.Replace("{id}", id.ToString(), StringComparison.Ordinal));
             Assert.Equal(expected.Order(), peer.Routes.Order());
@@ -135,11 +159,13 @@ public sealed class ApiCoverageTests
         {
             var url = request.RequestUri!;
             Routes.Add($"{request.Method} {url.PathAndQuery}");
-            Assert.Equal(url.AbsolutePath == "/internal/v1/index/lifecycle" ? "ml.test" : "file.test", url.Host);
+            var rules = url.AbsolutePath.StartsWith("/internal/v1/dlp/", StringComparison.Ordinal);
+            Assert.Equal(rules ? "dlp.test" : url.AbsolutePath == "/internal/v1/index/lifecycle" ? "ml.test" : "file.test", url.Host);
             Assert.Equal("Bearer test-only", request.Headers.Authorization?.ToString());
             Assert.True(request.Headers.Contains("X-Trace-Id"));
             Assert.False(string.IsNullOrEmpty(request.Headers.GetValues("X-Trace-Id").Single()));
-            if (request.Method == HttpMethod.Get)
+            if (rules) Assert.False(request.Headers.Contains("X-Actor-Id"));
+            else if (request.Method == HttpMethod.Get || request.Content == null)
             {
                 Assert.True(request.Headers.Contains("X-Actor-Id"));
                 Assert.Equal(actor.ToString(), request.Headers.GetValues("X-Actor-Id").Single());

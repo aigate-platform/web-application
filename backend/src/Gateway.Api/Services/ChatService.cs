@@ -141,6 +141,12 @@ public sealed class ChatService(GatewayDbContext db, ChatRepository chats,
         await using var tx = await BeginAsync(user, ct);
         var access = await ChatAccessService.ResolveAsync(db, user.UserId, chatId, ct, track: false)
             ?? throw new ResourceNotFoundException();
+        return await ProjectMessagesAsync(chatId, cursor, limit, sources, access.Chat, ct);
+    }
+
+    internal async Task<JournalPage<ChatMessage>> ProjectMessagesAsync(Guid chatId, Guid? cursor,
+        int limit, AnswerSources? sources, Chat room, CancellationToken ct)
+    {
         var rows = chats.Published.Where(m => m.ChatId == chatId);
         if (cursor is Guid id)
         {
@@ -162,7 +168,7 @@ public sealed class ChatService(GatewayDbContext db, ChatRepository chats,
             !db.FileAccessRevocations.Any(r => r.FileId == f.FileId && (r.ChatId == null || r.ChatId == chatId)))
             .OrderBy(f => f.Ordinal).Select(f => new { f.RequestId, f.FileId }).ToArrayAsync(ct);
         var fileIds = files.ToLookup(f => f.RequestId, f => f.FileId);
-        var links = await sources.LoadAsync(db, access.Chat,
+        var links = sources == null ? null : await sources.LoadAsync(db, room,
             items.Where(m => m.Role == "assistant").Select(m => m.RequestId).ToArray(), ct);
         var notices = await db.Requests.Where(r => requests.Contains(r.Id)).ToDictionaryAsync(r => r.Id, r => r.Warnings, ct);
         return new(items.Select(m =>
@@ -170,7 +176,7 @@ public sealed class ChatService(GatewayDbContext db, ChatRepository chats,
             MessageAuthor? author = m.AuthorId is Guid uid
                 ? new(uid, m.AuthorLabel!, deleted.Contains(uid)) : null;
             return new ChatMessage(m.Id, chatId, m.RequestId, m.Role, m.Text, author, m.ModelId, m.CreatedAt,
-                author == null ? [] : fileIds[m.RequestId].ToArray(), author == null ? links[m.RequestId].ToArray() : [],
+                author == null ? [] : fileIds[m.RequestId].ToArray(), author == null && links != null ? links[m.RequestId].ToArray() : [],
                 author == null ? JsonSerializer.Deserialize<PublicNotice[]>(notices[m.RequestId], JsonSerializerOptions.Web) ?? [] : []);
         }).ToArray(), next);
     }

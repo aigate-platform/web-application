@@ -25,6 +25,8 @@ public sealed partial class GenerationTests
         builder.Services.AddControllers().AddApplicationPart(typeof(HealthController).Assembly);
         builder.Services.AddScoped(_ => pg.OpenContext());
         builder.Services.AddGatewaySessions(builder.Configuration);
+        builder.Services.AddSingleton(cipher);
+        builder.Services.AddScoped<Gateway.Api.Services.InvestigationService>();
         var app = builder.Build();
         app.UseGatewaySessions();
         app.MapControllers();
