@@ -36,16 +36,36 @@ public sealed class ChatQuery : JournalQuery
 public sealed class JournalReader(GatewayDbContext db, CurrentUser user)
 {
     // Do not return privileged data unless the read has been recorded. Never log search or message text.
-    private async Task AuditAsync(string action, string target, Guid? id, DateTime now, CancellationToken ct)
+    internal Task AuditAsync(string action, string target, Guid? id, DateTime now, CancellationToken ct) =>
+        RecordAsync(action, target, id?.ToString() ?? "journal", now, ct);
+
+    internal async Task RecordAsync(string action, string target, string id, DateTime now, CancellationToken ct,
+        bool failed = false)
     {
         var label = await db.Users.Where(u => u.Id == user.UserId).Select(u => u.DisplayName).SingleAsync(ct);
         var ttl = await db.GatewaySettings.Select(s => s.AuditRetentionSeconds).SingleAsync(ct);
         db.AuditEvents.Add(new AuditEvent
         {
             ActorId = user.UserId, ActorLabel = label, Action = action, TargetKind = target,
-            TargetId = id?.ToString() ?? "journal", CreatedAt = now, ExpiresAt = now.AddSeconds(ttl)
+            TargetId = id, CreatedAt = now, ExpiresAt = now.AddSeconds(ttl),
+            SafeDetails = failed ? """{"outcome":"failure"}""" : "{}"
         });
         await db.SaveChangesAsync(ct);
+    }
+
+    // Record a single outcome after File has accepted or rejected the request, before releasing the response.
+    internal async Task<T> ReadAuditedAsync<T>(string action, string target, Guid id, Func<Task<T>> read,
+        CancellationToken ct)
+    {
+        T value;
+        try { value = await read(); }
+        catch (PeerException)
+        {
+            await RecordAsync(action, target, id.ToString(), await db.NowAsync(ct), ct, failed: true);
+            throw;
+        }
+        await AuditAsync(action, target, id, await db.NowAsync(ct), ct);
+        return value;
     }
 
     private IQueryable<Incident> VisibleIncidents(DateTime now) =>

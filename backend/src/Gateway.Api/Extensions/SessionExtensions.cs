@@ -63,6 +63,18 @@ internal static class SessionExtensions
         services.AddScoped<AccountService>();
         services.AddSingleton<Microsoft.AspNetCore.Identity.IPasswordHasher<Gateway.DataAccess.Entities.User>, ArgonPasswordHasher>();
         services.AddScoped<JournalReader>();
+        services.AddScoped<FileAccessService>();
+        services.AddScoped<AuditRepository>();
+        services.AddScoped<IncidentRepository>();
+        static HttpMessageHandler Transport() => new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = ServiceClient.Budget("connect")
+        };
+        // ServiceClient applies one deadline to the request and its response body, including streams.
+        services.AddHttpClient<FileServiceClient>(c => c.Timeout = Timeout.InfiniteTimeSpan)
+            .ConfigurePrimaryHttpMessageHandler(Transport).RemoveAllLoggers();
+        services.AddHttpClient<DlpServiceClient>(c => c.Timeout = Timeout.InfiniteTimeSpan)
+            .ConfigurePrimaryHttpMessageHandler(Transport).RemoveAllLoggers();
         services.AddScoped<ChatRepository>();
         services.AddScoped<ChatService>();
         services.AddHttpContextAccessor();

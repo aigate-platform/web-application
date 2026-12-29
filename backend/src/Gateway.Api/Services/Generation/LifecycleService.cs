@@ -9,9 +9,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Gateway.Api.Services.Generation;
 
 public sealed record Deleted(Guid Id, DateTime DeletedAt, DateTime PurgeAfter);
-internal sealed record DeletionScope(Guid? ChatId, Guid? ProjectId, DateTime DeletedAt, DateTime PurgeAfter);
+internal sealed record DeletionScope(Guid? ChatId, Guid? ProjectId, DateTime DeletedAt, DateTime PurgeAfter,
+    Guid? ActorId = null);
 internal sealed record LifecycleCommand(Guid OperationId, string Action, string TargetKind, Guid TargetId,
-    Guid? ChatId, Guid? ProjectId, DateTime DeletedAt, DateTime PurgeAfter);
+    Guid? ChatId, Guid? ProjectId, DateTime DeletedAt, DateTime PurgeAfter,
+    [property: JsonIgnore] Guid? ActorId = null);
 internal sealed record LifecycleReceipt(Guid OperationId, bool Completed, Guid[]? RetainedFileIds = null);
 internal interface ILifecycleClient
 {
@@ -101,19 +103,28 @@ public sealed class LifecycleService(IDbContextFactory<GatewayDbContext> factory
         // Schedule at most one purge per hidden target, including after a failed attempt.
         var due = await db.LifecycleOperations.FromSql($"""
             SELECT * FROM backend.lifecycle_operations h
-            WHERE h.action='hide' AND h.state='completed' AND h.target_kind IN ('chat','project')
+            WHERE h.action='hide' AND h.state='completed' AND h.target_kind IN ('chat','project','file')
               AND (h.target_scope->>'purge_after')::timestamptz <= {now}
               AND NOT EXISTS (SELECT 1 FROM backend.lifecycle_operations p
                 WHERE p.target_id=h.target_id AND p.target_kind=h.target_kind AND p.action='purge')
-              AND (h.target_kind='project' OR EXISTS (SELECT 1 FROM backend.chats c WHERE c.id=h.target_id))
+              AND (h.target_kind IN ('project','file') OR EXISTS (SELECT 1 FROM backend.chats c WHERE c.id=h.target_id))
               AND NOT EXISTS (SELECT 1 FROM backend.requests r JOIN backend.chats c ON c.id=r.chat_id
                 WHERE r.status IN ('queued','processing') AND
-                  ((h.target_kind='chat' AND c.id=h.target_id) OR (h.target_kind='project' AND c.project_id=h.target_id)))
+                  ((h.target_kind='chat' AND c.id=h.target_id) OR (h.target_kind='project' AND c.project_id=h.target_id)
+                   OR (h.target_kind='file' AND (
+                       EXISTS (SELECT 1 FROM backend.request_files f WHERE f.request_id=r.id AND f.file_id=h.target_id)
+                       OR EXISTS (SELECT 1 FROM backend.request_sources s WHERE s.request_id=r.id
+                                  AND s.source_kind='file' AND s.source_id=h.target_id)))))
             ORDER BY h.created_at LIMIT 10
             """).ToListAsync(ct);
         foreach (var op in due)
         {
-            if (!await CanPurgeAsync(db, op, now, ct)) continue;
+            if (op.TargetKind == "file")
+            {
+                if (!await db.FileAccessRevocations.AnyAsync(v => v.FileId == op.TargetId && v.ChatId == null, ct))
+                    continue;
+            }
+            else if (!await CanPurgeAsync(db, op, now, ct)) continue;
             // Do not race a project-wide purge against a pending purge of one of its rooms.
             if (op.TargetKind == "project" && (due.Any(other => other.TargetKind == "chat" &&
                     JsonSerializer.Deserialize<DeletionScope>(other.TargetScope, Wire)?.ProjectId == op.TargetId) ||
