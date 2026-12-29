@@ -15,7 +15,7 @@ public sealed class HealthController(HealthCheckService healthChecks) : Controll
     [ProducesResponseType(StatusCodes.Status200OK)]
     public IActionResult Live() => Ok("Healthy");
 
-    /// <summary>Проверить доступ к PostgreSQL и наличие стартовых настроек.</summary>
+    /// <summary>Проверить PostgreSQL, стартовые настройки и группы очередей Redis Q1 и Q3.</summary>
     [HttpGet("ready")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]

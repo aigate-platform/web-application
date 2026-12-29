@@ -34,7 +34,8 @@ services:
     build: ./backend
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ASPNETCORE_HTTP_PORTS: 8080
+      ASPNETCORE_HTTP_PORTS: "8080;9101"
+      Metrics__AllowedPeer: ${METRICS_ALLOWED_PEER:-}
       # The local PostgreSQL container uses password authentication without Kerberos.
       PGGSSENCMODE: disable
       Redis__ConnectionString: redis:6379

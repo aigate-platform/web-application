@@ -1,3 +1,4 @@
+using Gateway.Api.Services.Generation;
 using System.Text.Json;
 using Gateway.DataAccess.Contexts;
 using Microsoft.EntityFrameworkCore;
@@ -6,7 +7,7 @@ using StackExchange.Redis;
 namespace Gateway.Api.Workers;
 
 // Uses the cleanup ACL, never the publishing credential. Q1 has a hard cap of 64 entries.
-internal sealed class GenerationCleanup(IConfiguration configuration, IDbContextFactory<GatewayDbContext> factory,
+internal sealed class GenerationCleanup(QueueConnections connections, IDbContextFactory<GatewayDbContext> factory,
     ILogger<GenerationCleanup> logger) : BackgroundService
 {
     internal const string Stream = "jobs:generation";
@@ -15,12 +16,7 @@ internal sealed class GenerationCleanup(IConfiguration configuration, IDbContext
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var address = configuration["Redis:CleanupConnectionString"];
-        if (string.IsNullOrWhiteSpace(address)) return;
-        var options = ConfigurationOptions.Parse(address);
-        options.AbortOnConnectFail = false;
-        options.BacklogPolicy = BacklogPolicy.FailFast;
-        using var redis = await ConnectionMultiplexer.ConnectAsync(options);
+        if (await connections.Cleanup is not { } redis) return;
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {

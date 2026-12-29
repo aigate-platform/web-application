@@ -14,7 +14,7 @@ internal static class ServiceCollectionExtensions
     public static IServiceCollection AddGatewayApi(this IServiceCollection services)
     {
         services.AddScoped<SettingsInitializer>();
-        services.AddHealthChecks().AddCheck<PostgresHealthCheck>("postgresql");
+        services.AddHealthChecks().AddCheck<PostgresHealthCheck>("postgresql", timeout: TimeSpan.FromSeconds(3));
         services.AddControllers()
             .ConfigureApiBehaviorOptions(options =>
             {

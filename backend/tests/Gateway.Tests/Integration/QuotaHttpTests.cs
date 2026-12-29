@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Gateway.Api.Contracts;
+using Gateway.Api.Services;
 using Gateway.Api.Services.Generation;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -94,6 +96,72 @@ public sealed partial class GenerationTests
         Assert.Equal(10 * row.HourLimit, row.DayLimit);
         Assert.Equal(70 * row.HourLimit, row.WeekLimit);
         Assert.Equal(3, await db.AuditEvents.CountAsync(e => e.ActorId == adminId && e.Action == "quota.set"));
+    }
+
+    [Fact]
+    public async Task QuotaHttpConcurrentReservationsAllowOneDispatchAndPreserveOverrunAfterLimitChange()
+    {
+        await Seed();
+        await using var app = await CatalogApp();
+        using var admin = await InboxClient(app, await QuotaAdmin());
+        using var user = await InboxClient(app, actor);
+        var path = $"{QuotaUrl(actor)}/{model}";
+        await CatalogResponse(await admin.PutAsJsonAsync(path, new { hour = 100, day = 100, week = 100 }));
+
+        // IT-10: both chats need 70 tokens from the same 100-token allowance.
+        Claim[] claims = [await Start(chat), await Start(other)];
+        var contexts = await Task.WhenAll(claims.Select(c => Work.ContextAsync(c.RequestId, c.ExecutionId, default)));
+        var check = ValidCheck("check") with { ReplacementCount = 0, RuleIds = [], EntityCounts = [] };
+        foreach (var claim in claims) await StoreCheck(claim, check);
+        var holds = await Task.WhenAll(claims.Select(c =>
+            Quota.ReserveAsync(c.RequestId, c.ExecutionId, model, new(40, 30), default)));
+        var hold = Assert.Single(holds, h => h.Eligible);
+        Assert.All(hold.Periods, p => Assert.Equal(70, p.Reserved));
+        var winner = Array.IndexOf(holds, hold);
+        var allowed = claims[winner];
+        var denied = claims[1 - winner];
+        Assert.Equal("QUOTA_EXCEEDED", holds[1 - winner].ReasonCode);
+
+        Task<Dispatch> DispatchWithHold(int index)
+        {
+            var c = claims[index];
+            var context = contexts[index];
+            return Work.DispatchAsync(c.RequestId, c.ExecutionId, new(model, hold.ReservationId!.Value,
+                check.CheckId, check.PayloadSha256!, [], context.SettingsVersion, context.Models.Single().ModelConfigVersion), default);
+        }
+
+        await Assert.ThrowsAsync<GenerationConflictException>(() => DispatchWithHold(1 - winner));
+        var dispatch = await DispatchWithHold(winner);
+        await Finish.FinishAsync(denied.RequestId, denied.ExecutionId, new("failed", ErrorCode: "QUOTA_EXCEEDED"), default);
+        Assert.True(await Finish.FinishAsync(allowed.RequestId, allowed.ExecutionId, new("completed", model,
+            dispatch.DispatchId, "provider_responded", "answer", new(60, 50, "actual")), default));
+
+        var mine = await CatalogResponse(await user.GetAsync("me/quotas"));
+        var quota = Assert.Single(mine.GetProperty("items").EnumerateArray());
+        Assert.All(quota.GetProperty("periods").EnumerateArray(), period =>
+        {
+            Assert.Equal(110, period.GetProperty("used").GetInt64());
+            Assert.Equal(0, period.GetProperty("reserved").GetInt64());
+            Assert.Equal(0, period.GetProperty("remaining").GetInt64());
+        });
+        var next = Assert.IsType<ServiceResult<AcceptedMessage>.Success>(
+            await Api.AcceptAsync(actor, chat, "after-overrun", Text, default)).Value;
+        var retry = await Work.ClaimAsync(next.RequestId, "worker", default);
+        var refused = await Quota.ReserveAsync(retry.RequestId, retry.ExecutionId, model, new(1, 1), default);
+        Assert.False(refused.Eligible);
+        Assert.Equal("QUOTA_EXCEEDED", refused.ReasonCode);
+        await Finish.FinishAsync(retry.RequestId, retry.ExecutionId, new("failed", ErrorCode: "QUOTA_EXCEEDED"), default);
+
+        var updated = await CatalogResponse(await admin.PutAsJsonAsync(path, new { hour = 120, day = 120, week = 120 }));
+        Assert.All(updated.GetProperty("periods").EnumerateArray(), period =>
+        {
+            Assert.Equal(110, period.GetProperty("used").GetInt64());
+            Assert.Equal(10, period.GetProperty("remaining").GetInt64());
+        });
+        await using var db = pg.OpenContext();
+        Assert.Equal(1, await db.Requests.CountAsync(r => (r.ChatId == chat || r.ChatId == other) && r.DispatchId != null));
+        Assert.Equal(110, await db.RequestAccounting.Where(a => a.ActorId == actor).SumAsync(a => a.ChargedTokens));
+        Assert.Single(await db.Messages.Where(m => m.RequestId == allowed.RequestId && m.Role == "assistant").ToArrayAsync());
     }
 
     [Fact]

@@ -55,6 +55,7 @@ if (seedSettings)
     return;
 }
 
+app.UseGatewayMonitoring();
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
