@@ -21,7 +21,7 @@ public sealed record QuotaResult(bool Eligible, QuotaPeriod[] Periods,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? ReservationId = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ReasonCode = null);
 
-public sealed class QuotaService(IDbContextFactory<GatewayDbContext> factory)
+public sealed partial class QuotaService(IDbContextFactory<GatewayDbContext> factory)
 {
     internal static (string Name, DateTime Start, DateTime End, long Limit)[] Periods(DateTime accepted, QuotaLimit limits)
     {
@@ -65,16 +65,8 @@ public sealed class QuotaService(IDbContextFactory<GatewayDbContext> factory)
 
         await using var db = await factory.CreateDbContextAsync(ct);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        await db.LockAccessAsync(ct);
-        var admin = await db.Users.AsNoTracking().Where(u => u.Id == administratorId &&
-                u.Role == "administrator" && u.BlockedAt == null && u.DeletedAt == null && !u.MustChangePassword)
-            .Select(u => new { u.IsPrimaryAdmin, u.DisplayName }).SingleOrDefaultAsync(ct)
-            ?? throw new AccessDeniedException();
-        var target = await db.Users.Where(u => u.Id == userId && u.DeletedAt == null)
-            .Select(u => u.Role).SingleOrDefaultAsync(ct);
-        if (target == null) return null;
-        if (target == "administrator" && userId != administratorId && !admin.IsPrimaryAdmin)
-            throw new AccessDeniedException();
+        var label = await AuthorizeQuotaWriteAsync(db, administratorId, userId, ct);
+        if (label == null) return null;
 
         var limits = (await db.LockLimitsAsync(userId, modelId, modelId, ct)).SingleOrDefault();
         if (limits == null) return null;
@@ -89,19 +81,14 @@ public sealed class QuotaService(IDbContextFactory<GatewayDbContext> factory)
             bucket.UsedTokens = 0;
             bucket.LastResetAt = now;
         }
-        var ttl = await db.GatewaySettings.Select(s => s.AuditRetentionSeconds).SingleAsync(ct);
-        db.AuditEvents.Add(new AuditEvent
-        {
-            ActorId = administratorId, ActorLabel = admin.DisplayName, Action = "quota.reset",
-            TargetKind = "user", TargetId = userId.ToString(), CreatedAt = now, ExpiresAt = now.AddSeconds(ttl),
-            SafeDetails = System.Text.Json.JsonSerializer.Serialize(new { model_id = modelId, periods = selected })
-        });
+        await AuditQuotaAsync(db, administratorId, label, userId, "quota.reset", now,
+            new { model_id = modelId, periods = selected }, ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return Snapshot(periods, buckets);
     }
 
-    // Finalization holds the limit and bucket locks until usage and inbox entries commit together.
+    // Both finalization and limit updates hold the limit and bucket locks until inbox entries commit.
     internal static async Task WarnAsync(GatewayDbContext db, QuotaLimit limits, QuotaBucket[] buckets,
         CancellationToken ct)
     {

@@ -75,7 +75,7 @@ public sealed class GenerationService(IDbContextFactory<GatewayDbContext> factor
         var job = new GenerationRequest { Id = requestId, ChatId = chatId, Status = "queued", DeadlineAt = now.AddSeconds(600),
             UpdatedAt = now, SelectionMode = input.Model.Mode, SelectedModelId = chosen, SelectedSkillIds = input.SkillIds };
         db.RequestAccounting.Add(new RequestAccounting { ActorId = actor, RequestId = requestId, Status = "queued",
-            IdempotencyDigest = digest, PayloadFingerprint = fingerprint, AcceptedAt = now });
+            IdempotencyDigest = digest, PayloadFingerprint = fingerprint, AcceptedAt = now, ModelId = chosen });
         db.Requests.Add(job);
         db.Messages.Add(message);
         for (var i = 0; i < input.FileIds.Length; i++)

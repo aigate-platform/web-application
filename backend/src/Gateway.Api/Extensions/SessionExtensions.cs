@@ -39,6 +39,7 @@ internal static class SessionExtensions
         services.AddHttpContextAccessor();
         services.AddScoped(provider => CurrentUser.FromPrincipal(
             provider.GetRequiredService<IHttpContextAccessor>().HttpContext!.User));
+        services.AddScoped<UsageService>();
         services.AddSingleton(provider =>
         {
             var file = config["SESSION_HMAC_KEY_FILE"];

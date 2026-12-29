@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Gateway.Api.Contracts;
 using Gateway.Api.Health;
 using Gateway.Api.Mappings;
 using Gateway.Api.Services.Settings;
@@ -22,7 +23,11 @@ internal static class ServiceCollectionExtensions
                     ApiErrors.FromStatus(400).Result(action.HttpContext);
             })
             .AddJsonOptions(options =>
-                options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower);
+            {
+                options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower;
+                options.JsonSerializerOptions.Converters.Add(new QuotaInputConverter<QuotaLimits>());
+                options.JsonSerializerOptions.Converters.Add(new QuotaInputConverter<QuotaReset>());
+            });
         services.AddSwaggerGen(options => options.IncludeXmlComments(
             Path.Combine(AppContext.BaseDirectory, "Gateway.Api.xml")));
         return services;
