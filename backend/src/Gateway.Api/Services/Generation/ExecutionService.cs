@@ -172,6 +172,11 @@ public sealed class ExecutionService(IDbContextFactory<GatewayDbContext> factory
         }
         await db.LockLimitsAsync(receipt.ActorId, hold.ModelId, hold.ModelId, ct);
         await QuotaService.ItemsAsync(db, hold, receipt.ActorId, receipt.AcceptedAt, ct);
+        // Auto can keep the earlier reservation after a failed switch. The aggregate refers
+        // to the authorized model, while individual checks and technical errors keep theirs.
+        if (job.SelectionMode == "auto")
+            await db.Incidents.Where(i => i.RequestId == id && i.Kind == "dlp_detection" && i.ModelId != hold.ModelId)
+                .ExecuteUpdateAsync(set => set.SetProperty(i => i.ModelId, hold.ModelId), ct);
         var now = await db.NowAsync(ct);
         if (now >= job.DeadlineAt) throw new GenerationConflictException();
         job.DispatchId = Guid.NewGuid();
