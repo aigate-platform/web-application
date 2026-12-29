@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
-using Gateway.Api.Auth;
 using Gateway.Api.Contracts;
 using Gateway.Api.Services;
 using Gateway.Api.Services.Generation;
@@ -61,11 +60,26 @@ public sealed partial class GenerationTests
     {
         await Seed();
         await using var db = pg.OpenContext();
-        var stale = new CurrentUser(actor, Guid.NewGuid(), "administrator", false, false);
-        var service = new UsageService(db, stale, new EphemeralDataProtectionProvider());
+        var stale = (await LifecycleActorAsync(actor)) with { Role = "administrator" };
+        var service = new UsageService(db, stale, new EphemeralDataProtectionProvider(), TimeProvider.System);
         var query = new UsageQuery { From = "2026-03-01T00:00:00Z", To = "2026-03-02T00:00:00Z", GroupBy = "hour" };
         await Assert.ThrowsAsync<AccessDeniedException>(() => service.OrganizationAsync(query, null, default));
         Assert.False(await db.AuditEvents.AnyAsync(e => e.ActorId == actor));
+    }
+
+    [Fact]
+    public async Task UsageReportsRejectRevokedSessionAfterAuthentication()
+    {
+        await Seed();
+        var stale = await QuotaAdminSessionAsync();
+        await using var db = pg.OpenContext();
+        await db.Sessions.Where(s => s.Id == stale.SessionId)
+            .ExecuteUpdateAsync(set => set.SetProperty(s => s.RevokedAt, s => s.CreatedAt));
+        var service = new UsageService(db, stale, new EphemeralDataProtectionProvider(), TimeProvider.System);
+        var query = new UsageQuery { From = "2026-03-01T00:00:00Z", To = "2026-03-02T00:00:00Z", GroupBy = "hour" };
+        await Assert.ThrowsAsync<AccessDeniedException>(() => service.PersonalAsync(query, default));
+        await Assert.ThrowsAsync<AccessDeniedException>(() => service.OrganizationAsync(query, null, default));
+        Assert.False(await db.AuditEvents.AnyAsync(e => e.ActorId == stale.UserId));
     }
 
     [Fact]
@@ -131,7 +145,7 @@ public sealed partial class GenerationTests
         Assert.Equal(2, row.GetProperty("completed_requests").GetInt64());
         Assert.Equal(2, row.GetProperty("failed_requests").GetInt64());
 
-        Assert.NotNull(await Quota.ResetAsync(await QuotaAdmin(), actor, model, ["day"], default));
+        Assert.NotNull(await Quota.ResetAsync(await QuotaAdminSessionAsync(), actor, model, ["day"], default));
         var after = await client.GetFromJsonAsync<JsonElement>(path);
         Assert.Equal(report.GetRawText(), after.GetRawText());
     }

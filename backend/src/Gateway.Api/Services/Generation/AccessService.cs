@@ -15,32 +15,50 @@ public sealed record AccessDecision(bool Allowed, SourceDecision[] Sources,
 
 public sealed class AccessService(IDbContextFactory<GatewayDbContext> factory)
 {
+    // Both dispatch and response projections may contain chat and corporate sources in the same list.
     internal static async Task<SourceDecision[]> SourcesAsync(GatewayDbContext db, Scope scope,
-        SourceRef[] sources, CancellationToken ct)
+        SourceRef[] sources, CancellationToken ct, bool includeKnowledge = true, Guid? requestId = null)
     {
         if (sources.Length == 0) return [];
         var ids = sources.Select(s => s.SourceId).Distinct().ToArray();
-        var rows = await (from m in db.Messages join c in db.Chats on m.ChatId equals c.Id
-            where ids.Contains(m.Id) && c.DeletedAt == null &&
-                (scope.ProjectId != null ? c.ProjectId == scope.ProjectId : c.Id == scope.ChatId)
-            select new { m.Id, m.Version, m.ChatId, c.ProjectId }).ToDictionaryAsync(m => m.Id, ct);
+        var rows = !sources.Any(s => s.Kind == "message") ? null :
+            await (from m in db.Messages join c in db.Chats on m.ChatId equals c.Id
+                where ids.Contains(m.Id) && c.DeletedAt == null &&
+                    (scope.ProjectId != null ? c.ProjectId == scope.ProjectId : c.Id == scope.ChatId)
+                select new { m.Id, m.Version, m.ChatId, c.ProjectId }).ToDictionaryAsync(m => m.Id, ct);
         var revoked = await db.FileAccessRevocations.Where(r => ids.Contains(r.FileId))
-            .Select(r => new { r.FileId, r.ChatId }).ToArrayAsync(ct);
+            .Select(r => new { r.FileId, r.ChatId }).ToHashSetAsync(ct);
+        var linkedFiles = sources.Where(s => s.Kind == "file" && s.ChatId.HasValue)
+            .Select(s => s.SourceId).Concat(revoked.Select(r => r.FileId)).ToHashSet();
+        if (includeKnowledge && requestId is Guid id &&
+            sources.Any(s => s.Kind == "file" && s.ChatId == null && s.ProjectId == null))
+        {
+            // A file attached to this request cannot be relabelled as a corporate document.
+            linkedFiles.UnionWith(await db.RequestFiles.Where(f => f.RequestId == id && ids.Contains(f.FileId))
+                .Select(f => f.FileId).ToArrayAsync(ct));
+        }
         var paths = sources.Where(s => s.ChatId.HasValue).Select(s => s.ChatId!.Value).Distinct().ToArray();
         var chats = await db.Chats.Where(c => paths.Contains(c.Id) && c.DeletedAt == null &&
             (scope.ProjectId != null ? c.ProjectId == scope.ProjectId : c.Id == scope.ChatId))
             .Select(c => c.Id).ToHashSetAsync(ct);
-        // File Service verifies actual file links and versions. Backend checks the path and revocations.
+        // F07 verifies the actual file scope, links and version. No calls back to File under access_gate.
         bool FileAllowed(SourceRef s)
         {
-            if (string.IsNullOrWhiteSpace(s.Version) || s.SourceId == Guid.Empty || s.ProjectId != scope.ProjectId ||
-                revoked.Any(r => r.FileId == s.SourceId && (r.ChatId == null || r.ChatId == s.ChatId))) return false;
-            if (scope.Kind == "knowledge") return !s.ChatId.HasValue;
-            return s.ChatId.HasValue && chats.Contains(s.ChatId.Value);
+            if (string.IsNullOrWhiteSpace(s.Version) || s.SourceId == Guid.Empty) return false;
+            if (!s.ChatId.HasValue)
+            {
+                // A knowledge file has no chat or project. An explicit link or link revocation for the
+                // same ID contradicts such a claim, even if the caller omits both IDs on another ref.
+                return includeKnowledge && !s.ProjectId.HasValue && !linkedFiles.Contains(s.SourceId);
+            }
+            return scope.Kind != "knowledge" && s.ProjectId == scope.ProjectId && chats.Contains(s.ChatId.Value) &&
+                !revoked.Contains(new { FileId = s.SourceId, ChatId = (Guid?)null }) &&
+                !revoked.Contains(new { FileId = s.SourceId, s.ChatId });
         }
-        return sources.Select(s => new SourceDecision(s, s.Kind == "file" ? FileAllowed(s) : s.Kind == "message" && rows.TryGetValue(s.SourceId, out var m)
-            && m.Version == s.Version && (s.ChatId is null || s.ChatId == m.ChatId)
-            && (s.ProjectId is null || s.ProjectId == m.ProjectId))).ToArray();
+        return sources.Select(s => new SourceDecision(s, s.Kind == "file" ? FileAllowed(s) :
+            s.Kind == "message" && scope.Kind != "knowledge" && rows != null && rows.TryGetValue(s.SourceId, out var m) &&
+            m.Version == s.Version && (s.ChatId is null || s.ChatId == m.ChatId) &&
+            (s.ProjectId is null || s.ProjectId == m.ProjectId))).ToArray();
     }
 
     public async Task<AccessDecision> CheckAsync(AccessInput input, CancellationToken ct)
@@ -61,8 +79,20 @@ public sealed class AccessService(IDbContextFactory<GatewayDbContext> factory)
             var (job, receipt) = await ExecutionService.CurrentAsync(db, id, input.ExecutionId!.Value, ct);
             if (actor.HasValue && actor != receipt.ActorId) throw new AccessDeniedException();
             actor = receipt.ActorId;
-            if (scope.ChatId != null && scope.ChatId != job.ChatId) return Deny();
-            scope = scope with { ChatId = job.ChatId };
+            if (input.OwnerId.HasValue || input.IncludeDeleted || input.IncidentId.HasValue) return Deny();
+            if (scope.Kind == "knowledge")
+            {
+                // The caller must still be able to generate in the original chat. The knowledge
+                // scope itself stays unbound, so a deleted room or revoked editor cannot use it.
+                if (scope.ChatId.HasValue || scope.ProjectId.HasValue || input.Action is not ("read" or "retrieve" or "dispatch") ||
+                    await ChatAccessService.ResolveAsync(db, receipt.ActorId, job.ChatId, ct) is not { CanWrite: true })
+                    return Deny();
+            }
+            else
+            {
+                if (scope.ChatId != null && scope.ChatId != job.ChatId) return Deny();
+                scope = scope with { ChatId = job.ChatId };
+            }
         }
         var role = await db.Users.Where(u => u.Id == actor && u.BlockedAt == null && u.DeletedAt == null &&
             !u.MustChangePassword).Select(u => u.Role).SingleOrDefaultAsync(ct);
@@ -112,7 +142,8 @@ public sealed class AccessService(IDbContextFactory<GatewayDbContext> factory)
         if (scope.Kind == "knowledge")
         {
             if (scope.ProjectId != null || scope.ChatId != null || input.OwnerId != null ||
-                !(read || role == "administrator" && input.Action == "manage_knowledge")) return Deny();
+                !(read || input.RequestId.HasValue && input.Action == "dispatch" ||
+                  role == "administrator" && input.Action == "manage_knowledge")) return Deny();
         }
         else
         {
@@ -128,7 +159,8 @@ public sealed class AccessService(IDbContextFactory<GatewayDbContext> factory)
             if (scope.ChatId is { } chatId)
             {
                 var access = await ChatAccessService.ResolveAsync(db, actor!.Value, chatId, ct);
-                if (access is null || access.Chat.ProjectId != scope.ProjectId || write && !access.CanWrite) return Deny();
+                if (access is null || access.Chat.ProjectId != scope.ProjectId ||
+                    (write || input.RequestId.HasValue) && !access.CanWrite) return Deny();
             }
             else if (scope.ProjectId is { } projectId)
             {
@@ -137,7 +169,9 @@ public sealed class AccessService(IDbContextFactory<GatewayDbContext> factory)
                         (!write || m.Role == "editor"))), ct)) return Deny();
             }
         }
-        var decisions = await SourcesAsync(db, scope, sources, ct);
+        var includeKnowledge = scope.Kind == "knowledge" ||
+            input.RequestId.HasValue && input.Action is ("retrieve" or "dispatch");
+        var decisions = await SourcesAsync(db, scope, sources, ct, includeKnowledge, input.RequestId);
         return new(true, decisions, scope);
     }
 }

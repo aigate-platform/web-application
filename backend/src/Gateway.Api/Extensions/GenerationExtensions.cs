@@ -55,6 +55,16 @@ internal static class GenerationExtensions
         services.AddHttpClient<IFileBinding, FileBinding>()
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
             .RemoveAllLoggers();
+        services.AddHttpClient<SourceFileClient>(c =>
+            {
+                c.Timeout = TimeSpan.FromSeconds(10);
+                c.MaxResponseContentBufferSize = 64 * 1024;
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = TimeSpan.FromSeconds(3)
+            })
+            .RemoveAllLoggers();
         services.AddScoped<GenerationService>();
         services.AddScoped<ExecutionService>();
         services.AddScoped<AccessService>();

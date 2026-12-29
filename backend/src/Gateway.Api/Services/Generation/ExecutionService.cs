@@ -157,10 +157,11 @@ public sealed class ExecutionService(IDbContextFactory<GatewayDbContext> factory
             throw new GenerationConflictException();
         var project = await db.Chats.Where(c => c.Id == job.ChatId).Select(c => c.ProjectId).SingleAsync(ct);
         var scope = new Scope(project.HasValue ? "project" : "personal", job.ChatId, project);
-        if (await db.RequestFiles.AnyAsync(f => f.RequestId == id &&
-            db.FileAccessRevocations.Any(r => r.FileId == f.FileId && (r.ChatId == null || r.ChatId == job.ChatId)), ct))
+        // Routing has checked actual file versions with F07. Recheck local revocations under access_gate.
+        if (await db.RequestFiles.AnyAsync(f => f.RequestId == id && db.FileAccessRevocations.Any(r =>
+            r.FileId == f.FileId && (r.ChatId == null || r.ChatId == job.ChatId)), ct))
             throw new AccessDeniedException();
-        var allowed = await AccessService.SourcesAsync(db, scope, input.Sources, ct);
+        var allowed = await AccessService.SourcesAsync(db, scope, input.Sources, ct, requestId: id);
         if (allowed.Any(a => !a.Allowed)) throw new AccessDeniedException();
         for (var i = 0; i < input.Sources.Length; i++)
         {

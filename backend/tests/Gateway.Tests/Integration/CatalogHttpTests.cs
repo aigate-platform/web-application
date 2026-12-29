@@ -33,7 +33,7 @@ public sealed partial class GenerationTests
         price_rub_per_token = 0.00000001m
     };
 
-    private async Task<WebApplication> CatalogApp(string? policy = null)
+    private async Task<WebApplication> CatalogApp(string? policy = null, SourceFileClient? sourceFiles = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
         builder.WebHost.UseTestServer();
@@ -53,6 +53,7 @@ public sealed partial class GenerationTests
         builder.Services.AddSingleton<IDbContextFactory<GatewayDbContext>>(factory);
         builder.Services.AddGatewaySessions(config);
         builder.Services.AddGeneration(config);
+        if (sourceFiles != null) builder.Services.AddSingleton(sourceFiles);
         builder.Services.AddSingleton(new ProviderKeys(RandomNumberGenerator.GetBytes(32)));
         var file = Path.GetTempFileName();
         try

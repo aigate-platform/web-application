@@ -1,3 +1,4 @@
+using Gateway.Api.Auth;
 using Gateway.Api.Contracts;
 using Gateway.Api.Services;
 using Gateway.Api.Services.Generation;
@@ -20,6 +21,12 @@ public sealed partial class GenerationTests
         return admin.Id;
     }
 
+    private async Task<CurrentUser> QuotaAdminSessionAsync()
+    {
+        var session = await LifecycleActorAsync(await QuotaAdmin());
+        return session with { Role = "administrator" };
+    }
+
     private async Task<(Claim Claim, FinalResult Result)> PrepareCharge(Guid room, long charge)
     {
         var accepted = Assert.IsType<ServiceResult<AcceptedMessage>.Success>(
@@ -40,7 +47,7 @@ public sealed partial class GenerationTests
     public async Task QuotaResetKeepsReservationsReceiptsAndHistoricalBuckets()
     {
         await Seed();
-        var admin = await QuotaAdmin();
+        var admin = await QuotaAdminSessionAsync();
         var (first, result) = await PrepareCharge(chat, 40);
         await Finish.FinishAsync(first.RequestId, first.ExecutionId, result, default);
         var (second, next) = await PrepareCharge(other, 11);
@@ -70,30 +77,31 @@ public sealed partial class GenerationTests
             Assert.Equal(b.Period == "hour" ? 51 : 11, b.UsedTokens);
             Assert.Equal(b.Period != "hour", b.LastResetAt.HasValue);
         });
-        Assert.Single(await db.AuditEvents.Where(e => e.ActorId == admin && e.Action == "quota.reset").ToArrayAsync());
+        Assert.Single(await db.AuditEvents.Where(e => e.ActorId == admin.UserId && e.Action == "quota.reset").ToArrayAsync());
     }
 
     [Fact]
     public async Task QuotaResetRejectsUnprivilegedAndInvalidRequests()
     {
         await Seed();
-        var admin = await QuotaAdmin();
+        var admin = await QuotaAdminSessionAsync();
         var otherAdmin = await QuotaAdmin();
-        await Assert.ThrowsAsync<AccessDeniedException>(() => Quota.ResetAsync(actor, actor, model, ["day"], default));
+        var user = await LifecycleActorAsync(actor);
+        await Assert.ThrowsAsync<AccessDeniedException>(() => Quota.ResetAsync(user, actor, model, ["day"], default));
         await Assert.ThrowsAsync<AccessDeniedException>(() => Quota.ResetAsync(admin, otherAdmin, model, ["week"], default));
         foreach (var periods in new string[][] { [], ["day", "day"], ["month"] })
             await Assert.ThrowsAsync<BadHttpRequestException>(() => Quota.ResetAsync(admin, actor, model, periods, default));
         Assert.Null(await Quota.ResetAsync(admin, actor, Guid.NewGuid(), ["hour"], default));
         await using var db = pg.OpenContext();
         Assert.False(await db.QuotaBuckets.AnyAsync(b => b.UserId == actor));
-        Assert.False(await db.AuditEvents.AnyAsync(e => e.ActorId == admin));
+        Assert.False(await db.AuditEvents.AnyAsync(e => e.ActorId == admin.UserId));
     }
 
     [Fact]
     public async Task QuotaResetRacingFinalizationNeverLosesUsageOrReleasesTwice()
     {
         await Seed();
-        var admin = await QuotaAdmin();
+        var admin = await QuotaAdminSessionAsync();
         var (claim, result) = await PrepareCharge(chat, 30);
         var reset = Quota.ResetAsync(admin, actor, model, ["day"], default);
         var finish = Finish.FinishAsync(claim.RequestId, claim.ExecutionId, result, default);
@@ -111,7 +119,7 @@ public sealed partial class GenerationTests
     public async Task QuotaWarningsAreUniqueAcrossConcurrentChargesReplayAndManualReset()
     {
         await Seed();
-        var admin = await QuotaAdmin();
+        var admin = await QuotaAdminSessionAsync();
         var (one, a) = await PrepareCharge(chat, 50);
         var (two, b) = await PrepareCharge(other, 50);
         await Task.WhenAll(Finish.FinishAsync(one.RequestId, one.ExecutionId, a, default),

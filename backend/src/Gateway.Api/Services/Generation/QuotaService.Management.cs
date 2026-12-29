@@ -1,5 +1,6 @@
 using System.Data;
 using System.Text.Json;
+using Gateway.Api.Auth;
 using Gateway.Api.Contracts;
 using Gateway.DataAccess.Contexts;
 using Gateway.DataAccess.Entities;
@@ -10,25 +11,25 @@ namespace Gateway.Api.Services.Generation;
 
 public sealed partial class QuotaService
 {
-    internal async Task<QuotaList> ListMineAsync(Guid userId, CancellationToken ct)
+    internal async Task<QuotaList> ListMineAsync(CurrentUser user, CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-        var result = await ReadAsync(db, userId, await db.NowAsync(ct), ct);
+        await AccountingAccess.RequireAsync(db, user, clock, false, ct);
+        var result = await ReadAsync(db, user.UserId, await db.NowAsync(ct), ct);
         await tx.CommitAsync(ct);
         return result;
     }
 
-    internal async Task<QuotaList?> ListForAdminAsync(Guid administratorId, Guid userId, CancellationToken ct)
+    internal async Task<QuotaList?> ListForAdminAsync(CurrentUser administrator, Guid userId, CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-        var label = await ActiveAdmins(db).Where(u => u.Id == administratorId)
-            .Select(u => u.DisplayName).SingleOrDefaultAsync(ct) ?? throw new AccessDeniedException();
+        var admin = await AccountingAccess.RequireAsync(db, administrator, clock, true, ct);
         if (!await db.Users.AnyAsync(u => u.Id == userId && u.DeletedAt == null, ct)) return null;
         var now = await db.NowAsync(ct);
         var result = await ReadAsync(db, userId, now, ct);
-        await AuditQuotaAsync(db, administratorId, label, userId, "quota.read", now, new { }, ct);
+        await AuditQuotaAsync(db, admin.Id, admin.DisplayName, userId, "quota.read", now, new { }, ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return result;
@@ -46,7 +47,7 @@ public sealed partial class QuotaService
             Snapshot(Periods(now, l), byModel[l.ModelId].ToArray()))).ToArray());
     }
 
-    internal async Task<QuotaPeriod[]?> SetAsync(Guid administratorId, Guid userId, Guid modelId,
+    internal async Task<QuotaPeriod[]?> SetAsync(CurrentUser administrator, Guid userId, Guid modelId,
         QuotaLimits input, CancellationToken ct)
     {
         if (input.Hour < 0 || input.Day < 0 || input.Week < 0)
@@ -54,7 +55,7 @@ public sealed partial class QuotaService
 
         await using var db = await factory.CreateDbContextAsync(ct);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var label = await AuthorizeQuotaWriteAsync(db, administratorId, userId, ct);
+        var label = await AuthorizeQuotaWriteAsync(db, administrator, userId, ct);
         if (label == null || !await db.Models.AnyAsync(m => m.Id == modelId, ct)) return null;
 
         // The access gate also serializes first assignments, where no limit row exists to lock yet.
@@ -71,24 +72,18 @@ public sealed partial class QuotaService
         limit.WeekLimit = input.Week;
         limit.UpdatedAt = now;
         if (buckets.Length > 0) await WarnAsync(db, limit, buckets, ct);
-        await AuditQuotaAsync(db, administratorId, label, userId, "quota.set", now,
+        await AuditQuotaAsync(db, administrator.UserId, label, userId, "quota.set", now,
             new { model_id = modelId, hour = input.Hour, day = input.Day, week = input.Week }, ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return Snapshot(Periods(now, limit), buckets);
     }
 
-    private static IQueryable<User> ActiveAdmins(GatewayDbContext db) =>
-        db.Users.Where(u => u.Role == "administrator" && u.BlockedAt == null && u.DeletedAt == null &&
-            !u.MustChangePassword);
-
-    private static async Task<string?> AuthorizeQuotaWriteAsync(GatewayDbContext db, Guid administratorId,
+    private async Task<string?> AuthorizeQuotaWriteAsync(GatewayDbContext db, CurrentUser administrator,
         Guid userId, CancellationToken ct)
     {
         await db.LockAccessAsync(ct);
-        var admin = await ActiveAdmins(db).Where(u => u.Id == administratorId)
-            .Select(u => new { u.IsPrimaryAdmin, u.DisplayName }).SingleOrDefaultAsync(ct)
-            ?? throw new AccessDeniedException();
+        var admin = await AccountingAccess.RequireAsync(db, administrator, clock, true, ct);
         var targetRole = await db.Users.Where(u => u.Id == userId && u.DeletedAt == null)
             .Select(u => u.Role).SingleOrDefaultAsync(ct);
         if (targetRole == "administrator" && !admin.IsPrimaryAdmin) throw new AccessDeniedException();

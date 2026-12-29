@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Gateway.Api.Services.Generation;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
@@ -13,6 +14,25 @@ public sealed partial class GenerationTests
     private static string QuotaUrl(Guid userId) => $"admin/users/{userId}/quotas";
     private object DayReset => new { model_id = model, periods = new[] { "day" } };
     private static object TestLimits => new { hour = 5, day = 25, week = 300 };
+
+    [Fact]
+    public async Task QuotaOperationsRejectRevokedSessionEvenWithAnotherLiveSession()
+    {
+        await Seed();
+        var stale = await QuotaAdminSessionAsync();
+        await LifecycleActorAsync(stale.UserId);
+        await using var db = pg.OpenContext();
+        await db.Sessions.Where(s => s.Id == stale.SessionId)
+            .ExecuteUpdateAsync(set => set.SetProperty(s => s.RevokedAt, s => s.CreatedAt));
+
+        await Assert.ThrowsAsync<AccessDeniedException>(() => Quota.ListMineAsync(stale, default));
+        await Assert.ThrowsAsync<AccessDeniedException>(() => Quota.ListForAdminAsync(stale, actor, default));
+        await Assert.ThrowsAsync<AccessDeniedException>(() => Quota.SetAsync(stale, actor, model, new(1, 2, 3), default));
+        await Assert.ThrowsAsync<AccessDeniedException>(() => Quota.ResetAsync(stale, actor, model, ["day"], default));
+        Assert.Equal(100, (await db.QuotaLimits.SingleAsync(l => l.UserId == actor)).HourLimit);
+        Assert.False(await db.QuotaBuckets.AnyAsync(b => b.UserId == actor));
+        Assert.False(await db.AuditEvents.AnyAsync(e => e.ActorId == stale.UserId));
+    }
 
     [Fact]
     public async Task QuotaHttpAssignsThreePeriodsAndIsolatesPersonalReads()

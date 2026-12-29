@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Gateway.Api.Auth;
 using Gateway.DataAccess.Contexts;
 using Gateway.DataAccess.Entities;
 using Gateway.DataAccess.Repositories;
@@ -21,7 +22,7 @@ public sealed record QuotaResult(bool Eligible, QuotaPeriod[] Periods,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? ReservationId = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ReasonCode = null);
 
-public sealed partial class QuotaService(IDbContextFactory<GatewayDbContext> factory)
+public sealed partial class QuotaService(IDbContextFactory<GatewayDbContext> factory, TimeProvider clock)
 {
     internal static (string Name, DateTime Start, DateTime End, long Limit)[] Periods(DateTime accepted, QuotaLimit limits)
     {
@@ -55,8 +56,7 @@ public sealed partial class QuotaService(IDbContextFactory<GatewayDbContext> fac
                 p.Limit, used, held, Math.Max(0, Math.Max(0, p.Limit - used) - held));
         }).ToArray();
 
-    // Caller supplies the authenticated administrator ID, never an ID from the request body.
-    public async Task<QuotaPeriod[]?> ResetAsync(Guid administratorId, Guid userId, Guid modelId,
+    public async Task<QuotaPeriod[]?> ResetAsync(CurrentUser administrator, Guid userId, Guid modelId,
         string[] selected, CancellationToken ct)
     {
         if (selected is not { Length: >= 1 and <= 3 } ||
@@ -65,7 +65,7 @@ public sealed partial class QuotaService(IDbContextFactory<GatewayDbContext> fac
 
         await using var db = await factory.CreateDbContextAsync(ct);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var label = await AuthorizeQuotaWriteAsync(db, administratorId, userId, ct);
+        var label = await AuthorizeQuotaWriteAsync(db, administrator, userId, ct);
         if (label == null) return null;
 
         var limits = (await db.LockLimitsAsync(userId, modelId, modelId, ct)).SingleOrDefault();
@@ -81,7 +81,7 @@ public sealed partial class QuotaService(IDbContextFactory<GatewayDbContext> fac
             bucket.UsedTokens = 0;
             bucket.LastResetAt = now;
         }
-        await AuditQuotaAsync(db, administratorId, label, userId, "quota.reset", now,
+        await AuditQuotaAsync(db, administrator.UserId, label, userId, "quota.reset", now,
             new { model_id = modelId, periods = selected }, ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);

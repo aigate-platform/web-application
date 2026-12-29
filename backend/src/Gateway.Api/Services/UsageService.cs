@@ -13,24 +13,43 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Gateway.Api.Services;
 
-public sealed class UsageService(GatewayDbContext db, CurrentUser user, IDataProtectionProvider protection)
+// Recheck the exact session inside the transaction that reads or changes accounting data.
+internal static class AccountingAccess
 {
-    public Task<UsageReport> PersonalAsync(UsageQuery query, CancellationToken ct) =>
-        ReportAsync(query, user.UserId, false, ct);
+    internal static async Task<User> RequireAsync(GatewayDbContext db, CurrentUser actor, TimeProvider clock,
+        bool administrator, CancellationToken ct)
+    {
+        var session = await new SessionRepository(db).ProfileAsync(actor.UserId, actor.SessionId,
+            clock.GetUtcNow().UtcDateTime, ct);
+        if (session == null || session.User.MustChangePassword ||
+            administrator && (actor.Role != "administrator" || session.User.Role != "administrator"))
+            throw new AccessDeniedException();
+        return session.User;
+    }
+}
+
+public sealed class UsageService(GatewayDbContext db, CurrentUser user, IDataProtectionProvider protection,
+    TimeProvider clock)
+{
+    public async Task<UsageReport> PersonalAsync(UsageQuery query, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
+        await AccountingAccess.RequireAsync(db, user, clock, false, ct);
+        var report = await ReportAsync(query, user.UserId, false, ct);
+        await tx.CommitAsync(ct);
+        return report;
+    }
 
     public async Task<UsageReport> OrganizationAsync(UsageQuery query, Guid? userId, CancellationToken ct)
     {
-        if (user.Role != "administrator") throw new AccessDeniedException();
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-        var label = await db.Users.Where(u => u.Id == user.UserId && u.Role == "administrator" &&
-            u.BlockedAt == null && u.DeletedAt == null && !u.MustChangePassword)
-            .Select(u => u.DisplayName).SingleOrDefaultAsync(ct) ?? throw new AccessDeniedException();
+        var admin = await AccountingAccess.RequireAsync(db, user, clock, true, ct);
         var report = await ReportAsync(query, userId, true, ct);
         var now = await db.NowAsync(ct);
         var ttl = await db.GatewaySettings.Select(s => s.AuditRetentionSeconds).SingleAsync(ct);
         db.AuditEvents.Add(new AuditEvent
         {
-            ActorId = user.UserId, ActorLabel = label, Action = "usage.read", TargetKind = "usage",
+            ActorId = admin.Id, ActorLabel = admin.DisplayName, Action = "usage.read", TargetKind = "usage",
             TargetId = userId?.ToString() ?? "organization", CreatedAt = now, ExpiresAt = now.AddSeconds(ttl)
         });
         await db.SaveChangesAsync(ct);

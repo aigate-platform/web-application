@@ -58,7 +58,7 @@ public sealed partial class GenerationTests(PostgresFixture pg) : IClassFixture<
     private GenerationService Api => new(factory, keys, queue, Finish, binding);
     private FinalizationService Finish => new(factory, keys);
     private ExecutionService Work => new(factory);
-    private QuotaService Quota => new(factory);
+    private QuotaService Quota => new(factory, TimeProvider.System);
     private MessageSend Text => new("Hello", new("manual", model), [], []);
     private static User Person(Guid id) => new() { Id = id, Login = id.ToString(), DisplayName = "Test",
         PasswordHash = "test", Role = "user", MustChangePassword = false };
@@ -203,7 +203,7 @@ public sealed partial class GenerationTests(PostgresFixture pg) : IClassFixture<
             Assert.Equal(0, b.ReservedTokens);
             Assert.Equal(receipt.ChargedTokens, b.UsedTokens);
         });
-        var state = Assert.IsType<ServiceResult<RequestState>.Success>(await Api.GetAsync(actor, c.RequestId, default)).Value;
+        var state = Assert.IsType<ServiceResult<RequestState>.Success>(await Api.GetAsync(await LifecycleActorAsync(actor), c.RequestId, default)).Value;
         Assert.Equal(result.Status, state.Status);
         Assert.Equal(result.Answer, state.Answer?.Text);
     }
@@ -241,7 +241,7 @@ public sealed partial class GenerationTests(PostgresFixture pg) : IClassFixture<
         Assert.All(revoked.Sources, s => Assert.False(s.Allowed));
         await Assert.ThrowsAsync<AccessDeniedException>(() => Work.DispatchAsync(c.RequestId, c.ExecutionId,
             new(model, Guid.NewGuid(), "check", new string('a', 64), [], 1, 1), default));
-        Assert.IsType<ServiceResult<RequestState>.Failure>(await Api.GetAsync(actor, c.RequestId, default));
+        Assert.IsType<ServiceResult<RequestState>.Failure>(await Api.GetAsync(await LifecycleActorAsync(actor), c.RequestId, default));
     }
 
     [Theory]

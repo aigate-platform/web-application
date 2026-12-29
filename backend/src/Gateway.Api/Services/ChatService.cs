@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace Gateway.Api.Services;
 
 public sealed class ChatService(GatewayDbContext db, ChatRepository chats,
-    SessionRepository sessions, TimeProvider clock)
+    SessionRepository sessions, TimeProvider clock, SourceFileClient? sourceFiles = null)
 {
     // Hold the access gate until all projections (including attachments) have been read.
     private async Task<IDbContextTransaction> BeginAsync(CurrentUser user, CancellationToken ct)
@@ -131,11 +131,16 @@ public sealed class ChatService(GatewayDbContext db, ChatRepository chats,
         }).ToArray(), next);
     }
 
-    public async Task<JournalPage<ChatMessage>> MessagesAsync(CurrentUser user, Guid chatId, Guid? cursor, int limit, CancellationToken ct)
+    public Task<JournalPage<ChatMessage>> MessagesAsync(CurrentUser user, Guid chatId, Guid? cursor, int limit,
+        CancellationToken ct) => AnswerSources.ReadAsync(user.UserId, sourceFiles,
+            sources => ReadMessagesAsync(user, chatId, cursor, limit, sources, ct), ct);
+
+    private async Task<JournalPage<ChatMessage>> ReadMessagesAsync(CurrentUser user, Guid chatId, Guid? cursor,
+        int limit, AnswerSources sources, CancellationToken ct)
     {
         await using var tx = await BeginAsync(user, ct);
-        var actor = user.UserId;
-        var access = await ChatAccessService.ResolveAsync(db, actor, chatId, ct) ?? throw new ResourceNotFoundException();
+        var access = await ChatAccessService.ResolveAsync(db, user.UserId, chatId, ct, track: false)
+            ?? throw new ResourceNotFoundException();
         var rows = chats.Published.Where(m => m.ChatId == chatId);
         if (cursor is Guid id)
         {
@@ -157,15 +162,8 @@ public sealed class ChatService(GatewayDbContext db, ChatRepository chats,
             !db.FileAccessRevocations.Any(r => r.FileId == f.FileId && (r.ChatId == null || r.ChatId == chatId)))
             .OrderBy(f => f.Ordinal).Select(f => new { f.RequestId, f.FileId }).ToArrayAsync(ct);
         var fileIds = files.ToLookup(f => f.RequestId, f => f.FileId);
-        var project = access.Chat.ProjectId;
-        var sources = await (from s in db.RequestSources
-            join m in db.Messages on s.SourceId equals m.Id
-            join c in db.Chats on m.ChatId equals c.Id
-            where requests.Contains(s.RequestId) && s.SourceKind == "message" && s.Version == m.Version &&
-                c.DeletedAt == null && (project != null ? c.ProjectId == project : c.Id == chatId)
-            orderby s.Ordinal select new { s.RequestId, m.Id, m.Version, m.ChatId }).ToArrayAsync(ct);
-        var links = sources.ToLookup(s => s.RequestId, s => new PublicSource("message", s.Id, s.Version, s.ChatId,
-            "Сообщение", $"/chats/{s.ChatId}#message-{s.Id}"));
+        var links = await sources.LoadAsync(db, access.Chat,
+            items.Where(m => m.Role == "assistant").Select(m => m.RequestId).ToArray(), ct);
         var notices = await db.Requests.Where(r => requests.Contains(r.Id)).ToDictionaryAsync(r => r.Id, r => r.Warnings, ct);
         return new(items.Select(m =>
         {
