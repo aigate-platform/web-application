@@ -13,7 +13,7 @@ public static class ChatAccessService
 {
     // Caller holds access_gate in the same transaction as the protected operation.
     public static async Task<ChatAccess?> ResolveAsync(GatewayDbContext db, Guid actorId, Guid chatId,
-        CancellationToken ct)
+        CancellationToken ct, bool track = true)
     {
         if (db.Database.CurrentTransaction is null)
             throw new InvalidOperationException("Access checks require an active transaction.");
@@ -21,8 +21,8 @@ public static class ChatAccessService
             u.Id == actorId && u.BlockedAt == null && u.DeletedAt == null && !u.MustChangePassword)
             .Select(u => u.DisplayName).SingleOrDefaultAsync(ct);
         if (user is null) return null;
-        var chat = await db.Chats.FromSql($"SELECT * FROM backend.chats WHERE id = {chatId} FOR UPDATE")
-            .SingleOrDefaultAsync(ct);
+        var query = db.Chats.FromSql($"SELECT * FROM backend.chats WHERE id = {chatId} FOR UPDATE");
+        var chat = await (track ? query : query.AsNoTracking()).SingleOrDefaultAsync(ct);
         if (chat is null || chat.DeletedAt.HasValue) return null;
         if (chat.PersonalOwnerId.HasValue)
             return chat.PersonalOwnerId == actorId ? new(chat, user, "owner") : null;

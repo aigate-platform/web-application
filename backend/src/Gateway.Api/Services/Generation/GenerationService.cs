@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using Gateway.Api.Auth;
 using Gateway.Api.Contracts;
 using Gateway.DataAccess.Contexts;
 using Gateway.DataAccess.Entities;
@@ -15,7 +16,8 @@ public sealed class RequestFingerprint(byte[] key)
 }
 
 public sealed class GenerationService(IDbContextFactory<GatewayDbContext> factory, RequestFingerprint fingerprints,
-    IGenerationQueue queue, FinalizationService finalization, IFileBinding binding, IndexingService? indexing = null)
+    IGenerationQueue queue, FinalizationService finalization, IFileBinding binding, IndexingService? indexing = null,
+    SourceFileClient? sourceFiles = null, TimeProvider? clock = null)
 {
     private static string Status(GenerationRequest request) =>
         request.Status == "processing" ? request.Stage ?? "preparing" : request.Status;
@@ -75,7 +77,7 @@ public sealed class GenerationService(IDbContextFactory<GatewayDbContext> factor
         var job = new GenerationRequest { Id = requestId, ChatId = chatId, Status = "queued", DeadlineAt = now.AddSeconds(600),
             UpdatedAt = now, SelectionMode = input.Model.Mode, SelectedModelId = chosen, SelectedSkillIds = input.SkillIds };
         db.RequestAccounting.Add(new RequestAccounting { ActorId = actor, RequestId = requestId, Status = "queued",
-            IdempotencyDigest = digest, PayloadFingerprint = fingerprint, AcceptedAt = now });
+            IdempotencyDigest = digest, PayloadFingerprint = fingerprint, AcceptedAt = now, ModelId = chosen });
         db.Requests.Add(job);
         db.Messages.Add(message);
         for (var i = 0; i < input.FileIds.Length; i++)
@@ -103,11 +105,19 @@ public sealed class GenerationService(IDbContextFactory<GatewayDbContext> factor
         return new ServiceResult<AcceptedMessage>.Success(new(requestId, message.Id, chatId, "queued", now));
     }
 
-    public async Task<ServiceResult<RequestState>> GetAsync(Guid actor, Guid requestId, CancellationToken ct)
+    public Task<ServiceResult<RequestState>> GetAsync(CurrentUser user, Guid requestId, CancellationToken ct) =>
+        AnswerSources.ReadAsync(user.UserId, sourceFiles, sources => ReadRequestAsync(user, requestId, sources, ct), ct);
+
+    private async Task<ServiceResult<RequestState>> ReadRequestAsync(CurrentUser user, Guid requestId,
+        AnswerSources sources, CancellationToken ct)
     {
+        var actor = user.UserId;
         await using var db = await factory.CreateDbContextAsync(ct);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await db.LockAccessAsync(ct);
+        var session = await new SessionRepository(db).ProfileAsync(actor, user.SessionId,
+            (clock ?? TimeProvider.System).GetUtcNow().UtcDateTime, ct);
+        if (session == null || session.User.MustChangePassword) throw new AccessDeniedException();
         var chatId = await db.Requests.Where(r => r.Id == requestId).Select(r => (Guid?)r.ChatId).SingleOrDefaultAsync(ct);
         if (!chatId.HasValue || await ChatAccessService.ResolveAsync(db, actor, chatId.Value, ct) is not { } access)
             return new ServiceResult<RequestState>.Failure(ServiceError.NotFound);
@@ -122,17 +132,10 @@ public sealed class GenerationService(IDbContextFactory<GatewayDbContext> factor
         if (job.Status == "completed")
         {
             var row = messages.Single(m => m.Role == "assistant");
-            var project = access.Chat.ProjectId;
-            var sources = await (from s in db.RequestSources
-                join m in db.Messages on s.SourceId equals m.Id
-                join c in db.Chats on m.ChatId equals c.Id
-                where s.RequestId == requestId && s.SourceKind == "message" && s.Version == m.Version &&
-                    c.DeletedAt == null && (project != null ? c.ProjectId == project : c.Id == job.ChatId)
-                orderby s.Ordinal select new { m.Id, m.Version, m.ChatId }).ToArrayAsync(ct);
+            var links = await sources.LoadAsync(db, access.Chat, [requestId], ct);
             answer = new AnswerMessage(row.Id, row.ChatId, requestId, row.Text, row.ModelId!.Value, row.CreatedAt, warnings)
             {
-                Sources = sources.Select(s => new PublicSource("message", s.Id, s.Version, s.ChatId,
-                    "Сообщение", $"/chats/{s.ChatId}#message-{s.Id}")).ToArray()
+                Sources = links[requestId].ToArray()
             };
             usage = new(receipt.InputTokens, receipt.OutputTokens, receipt.UsageKind);
         }

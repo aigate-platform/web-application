@@ -148,7 +148,7 @@ public sealed partial class GenerationTests
         Assert.Equal(purge, room.PurgeAfter);
         Assert.Equal(3, (await db.RequestAccounting.SingleAsync(a => a.RequestId == c.RequestId)).ChargedTokens);
         Assert.Equal(1, await db.Messages.CountAsync(m => m.ChatId == chat && m.Role == "assistant"));
-        Assert.IsType<ServiceResult<RequestState>.Failure>(await Api.GetAsync(actor, c.RequestId, default));
+        Assert.IsType<ServiceResult<RequestState>.Failure>(await Api.GetAsync(await LifecycleActorAsync(actor), c.RequestId, default));
     }
 
     [Fact]
@@ -181,8 +181,8 @@ public sealed partial class GenerationTests
         await CatalogResponse(await removedClient.GetAsync($"requests/{c.RequestId}"), HttpStatusCode.NotFound);
         await Finish.FinishAsync(c.RequestId, c.ExecutionId, new("completed", model, dispatch.DispatchId,
             "provider_responded", "shared answer", new(1, 2, "actual")), default);
-        Assert.IsType<ServiceResult<RequestState>.Failure>(await Api.GetAsync(actor, c.RequestId, default));
-        var state = Assert.IsType<ServiceResult<RequestState>.Success>(await Api.GetAsync(owner.Id, c.RequestId, default));
+        Assert.IsType<ServiceResult<RequestState>.Failure>(await Api.GetAsync(await LifecycleActorAsync(actor), c.RequestId, default));
+        var state = Assert.IsType<ServiceResult<RequestState>.Success>(await Api.GetAsync(await LifecycleActorAsync(owner.Id), c.RequestId, default));
         Assert.Equal("shared answer", state.Value.Answer!.Text);
         await CatalogResponse(await removedClient.GetAsync($"requests/{c.RequestId}"), HttpStatusCode.NotFound);
         await CatalogResponse(await ownerClient.GetAsync($"requests/{c.RequestId}"));

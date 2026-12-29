@@ -73,8 +73,9 @@ public sealed partial class GenerationTests
         var accepted = Assert.IsType<ServiceResult<AcceptedMessage>.Success>(
             await api.AcceptAsync(actor, chat, "local-test", input, default)).Value;
         var id = accepted.RequestId;
+        var viewer = await LifecycleActorAsync(actor);
         async Task<RequestState> State() => Assert.IsType<ServiceResult<RequestState>.Success>(
-            await api.GetAsync(actor, id, default)).Value;
+            await api.GetAsync(viewer, id, default)).Value;
 
         await using var db = pg.OpenContext();
         var deadline = await db.Requests.Where(r => r.Id == id).Select(r => r.DeadlineAt).SingleAsync();

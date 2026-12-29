@@ -32,8 +32,16 @@ public sealed class ExecutionController(ExecutionService work, QuotaService quot
     }
 
     [HttpPost("access/check"), ServiceOperation("access/check")]
-    public async Task<IActionResult> CheckAccess(AccessInput input, CancellationToken ct) =>
-        Ok(await access.CheckAsync(input, ct));
+    public async Task<IActionResult> CheckAccess(AccessInput input, CancellationToken ct)
+    {
+        // B05 carries the execution in the body. If the caller repeats it in headers it must match.
+        if (Request.Headers.ContainsKey("X-Request-Id") || Request.Headers.ContainsKey("X-Execution-Id"))
+        {
+            if (input.RequestId is not Guid id || Execution(id) != input.ExecutionId)
+                throw new BadHttpRequestException("Inconsistent execution headers.");
+        }
+        return Ok(await access.CheckAsync(input, ct));
+    }
 
     [HttpPost("requests/{id}/claim"), ServiceOperation("claim")]
     public async Task<IActionResult> Claim(Guid id, Worker input, CancellationToken ct) =>

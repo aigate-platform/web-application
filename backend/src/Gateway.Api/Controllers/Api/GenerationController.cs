@@ -26,5 +26,5 @@ public sealed class GenerationController(GenerationService service, CurrentUser 
     [HttpGet("requests/{id}")]
     [ProducesResponseType<RequestState>(200)]
     public async Task<IActionResult> GetRequest(Guid id, CancellationToken ct) =>
-        (await service.GetAsync(user.UserId, id, ct)).ToActionResult(HttpContext, Ok);
+        (await service.GetAsync(user, id, ct)).ToActionResult(HttpContext, Ok);
 }
