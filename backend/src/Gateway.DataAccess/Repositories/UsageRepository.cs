@@ -31,7 +31,9 @@ public static class UsageRepository
                     COALESCE(sum(output_tokens) FILTER (WHERE status = 'completed' AND usage_kind = 'actual'), 0) AS actual_output,
                     COALESCE(sum(input_tokens) FILTER (WHERE status = 'completed' AND usage_kind = 'estimated'), 0) AS estimated_input,
                     COALESCE(sum(output_tokens) FILTER (WHERE status = 'completed' AND usage_kind = 'estimated'), 0) AS estimated_output,
-                    count(*) FILTER (WHERE attempted AND usage_kind = 'unknown') AS unknown_count,
+                    -- An estimate on failure is neither provider usage nor a charged estimate.
+                    count(*) FILTER (WHERE attempted AND (usage_kind = 'unknown'
+                        OR (status = 'failed' AND usage_kind = 'estimated'))) AS unknown_count,
                     count(*) FILTER (WHERE status = 'completed') AS completed_count,
                     count(*) FILTER (WHERE status = 'failed') AS failed_count,
                     count(*) AS accepted_count

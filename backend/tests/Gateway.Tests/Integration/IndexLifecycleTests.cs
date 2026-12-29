@@ -116,16 +116,23 @@ public sealed partial class GenerationTests
         await db.SaveChangesAsync();
     }
 
-    [Fact]
-    public async Task PurgeWaitsForTerminalAndKeepsSharedLinkAndAccounting()
+    private async Task<Guid> MoveBothChatsToProjectAsync()
     {
-        await Seed();
         await using var db = pg.OpenContext();
         var project = Guid.NewGuid();
         db.Projects.Add(new Project { Id = project, OwnerId = actor, Title = "Shared" });
         await db.SaveChangesAsync();
         await db.Chats.Where(c => c.Id == chat || c.Id == other).ExecuteUpdateAsync(set =>
             set.SetProperty(c => c.PersonalOwnerId, (Guid?)null).SetProperty(c => c.ProjectId, project));
+        return project;
+    }
+
+    [Fact]
+    public async Task PurgeWaitsForTerminalAndKeepsSharedLinkAndAccounting()
+    {
+        await Seed();
+        var project = await MoveBothChatsToProjectAsync();
+        await using var db = pg.OpenContext();
         var first = await Start(chat);
         var second = await Start(other);
         var shared = Guid.NewGuid();
@@ -174,6 +181,7 @@ public sealed partial class GenerationTests
     public async Task MissingSharedFileConfirmationBlocksDeletion()
     {
         await Seed();
+        await MoveBothChatsToProjectAsync();
         var first = await Start(chat);
         var second = await Start(other);
         var shared = Guid.NewGuid();
@@ -189,6 +197,54 @@ public sealed partial class GenerationTests
         Assert.Single(clients.Calls, c => c.OperationId == hide.Id && c.TargetId == chat);
         Assert.True(await db.Chats.AnyAsync(c => c.Id == chat && c.DeletedAt != null));
         Assert.Equal(2, await db.RequestFiles.CountAsync(f => f.FileId == shared));
+    }
+
+    [Fact]
+    public async Task FailedBindingsAndRevokedLinksDoNotBlockFileCleanup()
+    {
+        await Seed();
+        await MoveBothChatsToProjectAsync();
+        await using var db = pg.OpenContext();
+        var failedHere = Guid.NewGuid();
+        var failedElsewhere = Guid.NewGuid();
+        var revokedHere = Guid.NewGuid();
+        var revokedElsewhere = Guid.NewGuid();
+        var revokedGlobally = Guid.NewGuid();
+        var stillShared = Guid.NewGuid();
+        // A queue refusal leaves a real File binding intact, unlike an F01 refusal.
+        queue.Outcome = PublishOutcome.Rejected;
+        foreach (var room in new[] { chat, other })
+        {
+            binding.Accept = false;
+            var rejected = Text with { FileIds = [room == chat ? failedHere : failedElsewhere] };
+            var failed = Assert.IsType<ServiceResult<AcceptedMessage>.Success>(
+                await Api.AcceptAsync(actor, room, $"failed-{room}", rejected, default)).Value;
+            Assert.Equal("FILE_BIND_FAILED", (await db.Requests.SingleAsync(r => r.Id == failed.RequestId)).ErrorCode);
+            binding.Accept = true;
+            var linked = new[] { room == chat ? failedElsewhere : failedHere, revokedHere, revokedElsewhere, revokedGlobally, stillShared };
+            foreach (var file in linked)
+            {
+                var accepted = Assert.IsType<ServiceResult<AcceptedMessage>.Success>(
+                    await Api.AcceptAsync(actor, room, $"{room}-{file}", Text with { FileIds = [file] }, default)).Value;
+                Assert.Equal("QUEUE_UNAVAILABLE", (await db.Requests.SingleAsync(r => r.Id == accepted.RequestId)).ErrorCode);
+            }
+        }
+        db.FileAccessRevocations.AddRange(new FileAccessRevocation { FileId = revokedHere, ChatId = chat },
+            new FileAccessRevocation { FileId = revokedElsewhere, ChatId = other },
+            new FileAccessRevocation { FileId = revokedGlobally });
+        await db.SaveChangesAsync();
+        var service = new LifecycleService(factory, TimeProvider.System);
+        var clients = new Participants(stillShared);
+        await service.HideAsync(await LifecycleActorAsync(actor), chat, false, default);
+        var hide = await db.LifecycleOperations.AsNoTracking().SingleAsync(o => o.TargetId == chat);
+        Assert.Equal(stillShared, Assert.Single(await LifecycleService.SharedFilesAsync(db, hide, default)));
+        await LifecycleWorker.ProcessAsync(factory, clients, default);
+        Assert.Equal("completed", (await db.LifecycleOperations.SingleAsync(o => o.TargetId == chat)).State);
+        await MakeDue(chat);
+        await service.ScheduleAsync(default);
+        await LifecycleWorker.ProcessAsync(factory, clients, default);
+        Assert.False(await db.Chats.AnyAsync(c => c.Id == chat));
+        Assert.True(await db.Chats.AnyAsync(c => c.Id == other && c.DeletedAt == null));
     }
 
     [Fact]

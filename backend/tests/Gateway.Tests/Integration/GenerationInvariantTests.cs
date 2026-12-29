@@ -246,6 +246,48 @@ public sealed partial class GenerationTests
     }
 
     [Fact]
+    public async Task AutoIncidentTracksDispatchedModelWhenReplacementReservationIsDenied()
+    {
+        await Seed();
+        await using var db = pg.OpenContext();
+        var alternative = await db.Models.AsNoTracking().SingleAsync(m => m.Id == model);
+        alternative.Id = Guid.NewGuid();
+        alternative.ProviderModelId = "alternative";
+        db.Models.Add(alternative);
+        db.QuotaLimits.Add(new QuotaLimit { UserId = actor, ModelId = alternative.Id, HourLimit = 5, DayLimit = 10, WeekLimit = 20 });
+        await db.SaveChangesAsync();
+
+        var accepted = Assert.IsType<ServiceResult<AcceptedMessage>.Success>(await Api.AcceptAsync(actor, chat,
+            "auto-fallback", Text with { Model = new("auto") }, default)).Value;
+        var id = accepted.RequestId;
+        var claim = await Work.ClaimAsync(id, "worker", default);
+        var context = await Work.ContextAsync(id, claim.ExecutionId, default);
+        var first = ValidCheck("initial");
+        await StoreCheck(claim, first);
+        var hold = await Quota.ReserveAsync(id, claim.ExecutionId, model, new(3, 5), default);
+        var second = ValidCheck("alternative") with
+        {
+            ModelId = alternative.Id, RuleIds = ["r2"], PayloadSha256 = new string('c', 64),
+            PreparedPayload = System.Text.Json.JsonSerializer.SerializeToElement(new
+            {
+                model = alternative.ProviderModelId, messages = new[] { new { role = "user", content = "MASKED_DATA" } },
+                stream = false, max_tokens = 20
+            })
+        };
+        await StoreCheck(claim, second);
+        Assert.False((await Quota.ReserveAsync(id, claim.ExecutionId, alternative.Id, new(3, 5), default)).Eligible);
+
+        await Work.DispatchAsync(id, claim.ExecutionId, new(model, hold.ReservationId!.Value,
+            first.CheckId, first.PayloadSha256!, [], context.SettingsVersion, 1), default);
+        var incident = await db.Incidents.SingleAsync(i => i.RequestId == id);
+        Assert.Equal(model, incident.ModelId);
+        Assert.Equal(4, incident.ReplacementCount);
+        Assert.Equal(new[] { "r1", "r2" }, incident.RuleIds);
+        Assert.Equal(alternative.Id, (await db.DlpChecks.SingleAsync(d =>
+            d.RequestId == id && d.CheckId == second.CheckId)).ModelId);
+    }
+
+    [Fact]
     public async Task AutoReplacementAndChargeStayInOriginalUtcPeriods()
     {
         await Seed();

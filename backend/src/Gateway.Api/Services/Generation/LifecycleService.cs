@@ -128,11 +128,19 @@ public sealed class LifecycleService(IDbContextFactory<GatewayDbContext> factory
 
     internal static async Task<Guid[]> SharedFilesAsync(GatewayDbContext db, LifecycleOperation op, CancellationToken ct)
     {
-        var rooms = Rooms(db, op);
-        var links = from f in db.RequestFiles join r in db.Requests on f.RequestId equals r.Id
-                    join c in db.Chats on r.ChatId equals c.Id select new { f.FileId, c.Id, c.DeletedAt };
-        return await links.Where(l => rooms.Any(c => c.Id == l.Id)).Select(l => l.FileId)
-            .Intersect(links.Where(l => l.DeletedAt == null).Select(l => l.FileId)).ToArrayAsync(ct);
+        // F03 retains a file through another live room in the same project only. RequestFiles
+        // is written before F01, so a failed binding is not evidence of a shared link.
+        if (op.TargetKind != "chat") return [];
+        var links = from f in db.RequestFiles
+                    join r in db.Requests on f.RequestId equals r.Id
+                    join c in db.Chats on r.ChatId equals c.Id
+                    where c.ProjectId != null && r.ErrorCode != "FILE_BIND_FAILED" &&
+                        !db.FileAccessRevocations.Any(v => v.FileId == f.FileId && (v.ChatId == null || v.ChatId == c.Id))
+                    select new { f.FileId, c.Id, c.ProjectId, c.DeletedAt };
+        var origin = links.Where(l => l.Id == op.TargetId).Select(l => new { l.ProjectId, l.FileId });
+        var active = links.Where(l => l.Id != op.TargetId && l.DeletedAt == null)
+            .Select(l => new { l.ProjectId, l.FileId });
+        return await origin.Intersect(active).Select(l => l.FileId).ToArrayAsync(ct);
     }
 
     // Final ACK and local cascade share a transaction. An interrupted purge cannot be reported as completed.

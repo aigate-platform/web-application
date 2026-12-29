@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Gateway.Api.Health;
 using DotNet.Testcontainers.Builders;
 using Gateway.Api.Services.Generation;
 using Microsoft.Extensions.Configuration;
@@ -18,7 +19,8 @@ public sealed class GenerationQueueTests(PostgresFixture pg) : IClassFixture<Pos
         await container.StartAsync();
         var address = $"{container.Hostname}:{container.GetMappedPublicPort(6379)}";
         var config = new ConfigurationManager { ["Redis:ConnectionString"] = address };
-        using var queue = new GenerationQueue(config);
+        await using var connections = new QueueConnections(config);
+        var queue = new GenerationQueue(connections, new GatewayMetrics());
         using var redis = await ConnectionMultiplexer.ConnectAsync(address);
         var db = redis.GetDatabase();
         var deadline = DateTime.UtcNow.AddMinutes(10);

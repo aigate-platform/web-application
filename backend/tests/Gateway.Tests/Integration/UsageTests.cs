@@ -56,6 +56,38 @@ public sealed partial class GenerationTests
     }
 
     [Fact]
+    public async Task UsageCountsFailedAttemptWithUnchargedEstimateAsUnknown()
+    {
+        await Seed();
+        var (claim, dispatched) = await PrepareCharge(chat, 0);
+        var failed = new FinalResult("failed", model, dispatched.DispatchId, "attempted_unknown",
+            Usage: new(3, 5, "estimated"), ErrorCode: "MODEL_TIMEOUT");
+        Assert.True(await Finish.FinishAsync(claim.RequestId, claim.ExecutionId, failed, default));
+        await using var db = pg.OpenContext();
+        var receipt = await db.RequestAccounting.SingleAsync(a => a.RequestId == claim.RequestId);
+        Assert.True(receipt.Attempted);
+        Assert.Equal("estimated", receipt.UsageKind);
+        Assert.Equal(0, receipt.ChargedTokens);
+
+        await using var app = await JournalApp();
+        using var user = await InboxClient(app, actor);
+        using var admin = await InboxClient(app, await QuotaAdmin());
+        var range = $"from={receipt.AcceptedAt:O}&to={receipt.AcceptedAt.AddSeconds(1):O}&group_by=hour&model_id={model}";
+        var personal = await user.GetFromJsonAsync<JsonElement>($"me/usage?{range}");
+        var organization = await admin.GetFromJsonAsync<JsonElement>($"admin/usage?{range}&user_id={actor}");
+        foreach (var report in new[] { personal, organization })
+        {
+            var row = Assert.Single(report.GetProperty("items").EnumerateArray());
+            Assert.Equal(1, row.GetProperty("failed_requests").GetInt64());
+            Assert.Equal(1, row.GetProperty("unknown_usage_requests").GetInt64());
+            Assert.Equal(0, row.GetProperty("estimated_input_tokens").GetInt64());
+            Assert.Equal(0, row.GetProperty("estimated_output_tokens").GetInt64());
+            Assert.Equal(0, row.GetProperty("actual_input_tokens").GetInt64());
+            Assert.Equal(0, row.GetProperty("actual_output_tokens").GetInt64());
+        }
+    }
+
+    [Fact]
     public async Task UsageRechecksAdministratorBeforeReadingOrganizationData()
     {
         await Seed();

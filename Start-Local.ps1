@@ -21,10 +21,14 @@ try {
     dotnet tool restore
     dotnet build backend/src/Gateway.Api/Gateway.Api.csproj
     docker compose up -d --wait postgres redis
-    $group = docker compose exec -T redis redis-cli XGROUP CREATE jobs:generation routing-workers 0 MKSTREAM
-    if ($group -ne 'OK' -and $group -notmatch '^BUSYGROUP') { throw "Cannot initialize Q1 group" }
-    $indexGroup = docker compose exec -T redis redis-cli XGROUP CREATE jobs:indexing ml-workers 0 MKSTREAM
-    if ($indexGroup -ne 'OK' -and $indexGroup -notmatch '^BUSYGROUP') { throw "Cannot initialize Q3 group" }
+    # Never replay a nonempty stream by recreating a lost group at 0-0.
+    $bootstrap = Get-Content -Raw -LiteralPath 'database/bootstrap-queue.lua'
+    function Initialize-GatewayStream([string]$Stream, [string]$Group) {
+        $result = docker compose exec -T redis redis-cli --raw EVAL $bootstrap 1 $Stream $Group
+        if ($result -ne 'OK') { throw "Cannot initialize $Stream safely. Check the existing Redis stream and groups." }
+    }
+    Initialize-GatewayStream 'jobs:generation' 'routing-workers'
+    Initialize-GatewayStream 'jobs:indexing' 'ml-workers'
     $postgres = (docker compose config --format json | ConvertFrom-Json).services.postgres.environment
     $address = docker compose port postgres 5432
     if ($address -notmatch '^127\.0\.0\.1:(\d+)$') { throw "Unexpected PostgreSQL address: $address" }

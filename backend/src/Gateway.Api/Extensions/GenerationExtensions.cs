@@ -1,4 +1,5 @@
 using Gateway.Api.Auth;
+using Gateway.Api.Health;
 using Microsoft.AspNetCore.Authentication;
 using System.Security.Cryptography;
 using Gateway.Api.Services.Generation;
@@ -43,8 +44,7 @@ internal static class GenerationExtensions
         services.AddScoped<InvitationService>();
         services.AddScoped<ProjectRepository>();
         services.AddScoped<ProjectService>();
-        services.AddSingleton<IGenerationQueue, GenerationQueue>();
-        services.AddSingleton<IIndexQueue, GenerationQueue>();
+        services.AddQueueInfrastructure();
         services.AddSingleton<IndexingService>();
         services.AddHostedService(sp => sp.GetRequiredService<IndexingService>());
         services.AddSingleton<LifecycleService>();
@@ -72,5 +72,15 @@ internal static class GenerationExtensions
         services.AddScoped<QuotaService>();
         services.AddHostedService<GenerationWatchdog>();
         services.AddHostedService<GenerationCleanup>();
+    }
+
+    internal static void AddQueueInfrastructure(this IServiceCollection services)
+    {
+        services.AddSingleton<GatewayMetrics>();
+        services.AddSingleton<QueueConnections>();
+        services.AddSingleton<GenerationQueue>();
+        services.AddSingleton<IGenerationQueue>(sp => sp.GetRequiredService<GenerationQueue>());
+        services.AddSingleton<IIndexQueue>(sp => sp.GetRequiredService<GenerationQueue>());
+        services.AddHealthChecks().AddCheck<RedisHealthCheck>("redis", timeout: TimeSpan.FromSeconds(3));
     }
 }

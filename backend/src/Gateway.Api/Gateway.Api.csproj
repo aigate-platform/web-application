@@ -9,6 +9,7 @@
     <InternalsVisibleTo Include="Gateway.Tests" />
     <InternalsVisibleTo Include="Gateway.QaSeed" />
     <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
+    <PackageReference Include="prometheus-net" Version="8.2.1" />
     <PackageReference Include="StackExchange.Redis" Version="3.5.15" />
     <ProjectReference Include="../Gateway.DataAccess/Gateway.DataAccess.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" PrivateAssets="all" />

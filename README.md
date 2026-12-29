@@ -19,7 +19,9 @@ pwsh -File ./Start-Local.ps1
 |---|---|
 | [Swagger UI](http://127.0.0.1:8082/swagger) | Документация доступных методов в Development |
 | [GET /health/live](http://127.0.0.1:8082/health/live) | Процесс API отвечает |
-| [GET /health/ready](http://127.0.0.1:8082/health/ready) | API читает настройки из базы. До инициализации возвращает 503 |
+| [GET /health/ready](http://127.0.0.1:8082/health/ready) | Проверяет настройки в PostgreSQL, подключения Redis и группы Q1 и Q3. Возвращает 503 при сбое любой из проверок. |
+
+[Проверка сборки и метрик](docs/qa/LK-36/README.md) · [Покрытие API и недостающие операции](docs/qa/LK-36/api-coverage.md)
 
 Остановка с сохранением данных — `docker compose down`. При первом создании базы EF может показать неудачный запрос к `__EFMigrationsHistory` до создания таблицы. Успешный запуск завершается ответом `Healthy` и ссылкой на Swagger.
 

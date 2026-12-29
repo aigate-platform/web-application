@@ -11,5 +11,5 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app/ ./
 USER $APP_UID
-EXPOSE 8080
+EXPOSE 8080 9101
 ENTRYPOINT ["dotnet", "Gateway.Api.dll"]

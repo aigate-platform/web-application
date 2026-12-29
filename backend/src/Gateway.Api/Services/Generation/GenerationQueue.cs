@@ -1,5 +1,6 @@
 using System.Text.Json;
 using StackExchange.Redis;
+using Gateway.Api.Health;
 
 namespace Gateway.Api.Services.Generation;
 
@@ -9,20 +10,8 @@ public interface IGenerationQueue
     Task<PublishOutcome> PublishAsync(Guid requestId, DateTime deadline);
 }
 
-internal sealed class GenerationQueue(IConfiguration config) : IGenerationQueue, IIndexQueue, IDisposable
+internal sealed class GenerationQueue(QueueConnections connections, GatewayMetrics metrics) : IGenerationQueue, IIndexQueue
 {
-    private readonly Lazy<ConnectionMultiplexer?> connection = new(() =>
-    {
-        var address = config["Redis:ConnectionString"];
-        if (string.IsNullOrWhiteSpace(address)) return null;
-        var options = ConfigurationOptions.Parse(address);
-        options.AbortOnConnectFail = false;
-        options.BacklogPolicy = BacklogPolicy.FailFast;
-        options.ConnectRetry = 0;
-        options.ConnectTimeout = 3000;
-        return ConnectionMultiplexer.Connect(options);
-    });
-
     private static readonly string Script = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Redis", "publish.lua"));
 
     public async Task<PublishOutcome> PublishAsync(Guid requestId, DateTime deadline)
@@ -36,9 +25,16 @@ internal sealed class GenerationQueue(IConfiguration config) : IGenerationQueue,
 
     private async Task<PublishOutcome> PublishAsync(string stream, byte[] payload)
     {
+        var outcome = await TryPublishAsync(stream, payload);
+        metrics.ObservePublish(stream == "jobs:generation", outcome);
+        return outcome;
+    }
+
+    private async Task<PublishOutcome> TryPublishAsync(string stream, byte[] payload)
+    {
         try
         {
-            if (connection.Value is not { IsConnected: true } redis) return PublishOutcome.Rejected;
+            if (await connections.Publisher is not { IsConnected: true } redis) return PublishOutcome.Rejected;
             await redis.GetDatabase(0).ScriptEvaluateAsync(Script, [stream], [payload]);
             return PublishOutcome.Published;
         }
@@ -51,10 +47,5 @@ internal sealed class GenerationQueue(IConfiguration config) : IGenerationQueue,
             // An acknowledged write may have lost its reply. Never republish automatically.
             return PublishOutcome.Unknown;
         }
-    }
-
-    public void Dispose()
-    {
-        if (connection.IsValueCreated) connection.Value?.Dispose();
     }
 }
